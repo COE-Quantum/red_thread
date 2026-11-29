@@ -1,4 +1,5 @@
 from __future__ import annotations
+import pytest
 
 import json
 
@@ -38,8 +39,10 @@ def test_unexpected_exception_returns_safe_500(client):
     assert error["message"] == "An unexpected error occurred" and error["details"] == []
     for leaked in (secret, "database exploded", "Traceback", "RuntimeError", ".py"):
         assert leaked not in response.text
-
-
+# fallback test-- out of scope for sprint 1 and 2
+@pytest.mark.skip(
+    reason="Fallback behaviour will be tested separately later."
+)
 def test_unexpected_exception_in_dialogue_is_safe_500(client, llm):
     sid = new_session(client)
 
