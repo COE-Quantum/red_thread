@@ -25,6 +25,8 @@ It is a deterministic rules layer. It does not generate dialogue or own the pers
 | `progression_manager.py` | Evaluates requirements and advances stages on immutable `GameState` values. |
 | `gate.py` | Convenience bundle of manager and authorization service. |
 | `__init__.py` | Public exports. |
+| `epistemic_engine.py`, `epistemic_models.py` | `EpistemicEngine` / `NpcBelief`: a richer belief and per-fact reveal model built on `AuthorizationService`. **Not connected to the API**; used only by `tests/test_epistemic_engine.py`. |
+| `init.py` | An exact duplicate of `__init__.py`; nothing imports it. Safe to delete. |
 
 ## 3. Initialization
 
@@ -89,7 +91,7 @@ Re-evaluation is idempotent.
 
 - `load_progression_rules(engine, data_root=None)`
 - `rules_from_dict(data, case_id)`
-- `default_rules(engine)` — fallback rules when no authored progression file is present. Do not rely on fallback when case-specific progression is required.
+- `default_rules(engine)` — fallback rules when no authored progression file is present: stage 1, then stage 2 once every suspect is interviewed. A missing `progression.json` only logs a **warning**, while a missing `npc_knowledge.json` is an error (`NPC_KNOWLEDGE_MISSING`). Do not rely on the fallback when case-specific progression is required.
 - `current_stage(state, rules)`
 - `unlocked_stage_ids(state, rules)`
 - `is_stage_reached(state, rules, stage_id)`
@@ -111,6 +113,24 @@ Functions:
 
 In normal application flow, use `GameStateManager` for persisted transitions. It coordinates progression evaluation and revision updates.
 
+**What the application actually calls:**
+- `initial_state` and `evaluate`, through `GameStateManager`
+- `get_current_stage` and `rules`, through the API presenters
+
+`unlock_stage`, `record_interview` and `discover_clue` on `ProgressionManager` are **not used by the application**. `GameStateManager` performs those checks itself, using `AuthorizationService.require_clue_discoverable`, and then calls `evaluate`.
+
+The revision values these methods set are overwritten by `GameStateManager._save`, which always stores `stored revision + 1`.
+
+`case_001` defines 5 stages:
+
+| Stage | Requires | Releases |
+|---|---|---|
+| `stage_1` | nothing (initial) | nothing |
+| `stage_2` | 3 clues | 7 clues |
+| `stage_3` | 3 clues + all 3 interviews | 7 clues, 2 facts |
+| `stage_4` | 3 clues | 7 facts |
+| `stage_5` | 4 clues | 5 facts |
+
 ## 6. Clue and fact authorization
 
 `AuthorizationService` (`gate.authorization`) is the security boundary for dialogue context.
@@ -118,7 +138,7 @@ In normal application flow, use `GameStateManager` for persisted transitions. It
 Important methods:
 
 - `validate_state(state)` — verifies case ownership and all referenced IDs/stage markers.
-- `is_clue_unlocked(state, clue_id)` / `unlocked_clue_ids(state)` — stage/interview gate status.
+- `is_clue_unlocked(state, clue_id)` / `unlocked_clue_ids(state)` — stage/interview gate status. A clue is unlocked when (a) the stage that releases it (if any) is reached, and (b) for a `witness_statement` clue whose `source_entity_id` is a suspect, that suspect has been interviewed.
 - `discoverable_clue_ids(state)` — clues currently available to discover.
 - `require_clue_discoverable(state, clue_id)` — reject attempts to discover locked clues.
 - `require_clue_presentable(state, clue_id)` — require a clue to be discovered before it can be presented in dialogue.
@@ -138,7 +158,7 @@ A fact must pass all relevant checks:
 2. It is unlocked:
    - A stage-gated fact requires its stage.
    - Clue-linked facts require an appropriate discovered clue.
-   - Baseline facts are handled by the authorization service's baseline rule.
+   - Baseline facts (facts that no clue relates to and that are no suspect's secret, and that no stage gates) are unlocked from the start. For `case_001`, 7 of 44 facts are baseline; the API also publishes them via `GET /cases/{id}/facts`.
 3. The target suspect explicitly permits it through `known_fact_ids` or `secret_fact_ids`.
 
 Unknown or unlisted facts are not permitted.
@@ -170,7 +190,9 @@ The resolver only returns a reaction when:
 3. The reaction's required stage has been reached.
 4. The facts survive authorization filtering.
 
-One-time reactions use backend-owned markers:
+Allowed values: `reaction_type` ∈ {`acknowledge`, `deflect`, `conceal`, `no_recognition`}; `statement_change` ∈ {`none`, `acknowledges_discrepancy`}. A fact cannot be both revealed and concealed; a `no_recognition` reaction reveals and conceals nothing; a reaction may reveal only facts the suspect is permitted to know **and** that the clue relates to.
+
+One-time reactions (`repeatable: false`) use backend-owned markers:
 
 `reaction:<suspect_id>:<clue_id>`
 

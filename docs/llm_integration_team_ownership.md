@@ -1,151 +1,165 @@
 # LLM Integration Team Specification & Ownership
 
-**Project:** Red Thread AI Detective  
-**Team Track:** LLM Integration & Character Interrogation Engine  
-**Target Milestone:** Sprint 2 (Sub-800ms Streaming Latency & Fact-ID Gated Interrogation)  
-**Target Model:** `Qwen2.5-3B-Instruct` (`Q4_K_M` GGUF, ~3.09B params)  
-**Inference Engine:** Local Ollama (`http://127.0.0.1:11434`) / `llama.cpp`  
+**Project:** Red Thread AI Detective
+**Team track:** LLM Integration & Character Interrogation Engine
+**Milestone:** Sprint 2 (sub-800 ms streaming latency and fact-ID-gated interrogation)
+**Model:** `qwen2.5:3b-instruct-q4_K_M` (Qwen2.5-3B-Instruct, Q4_K_M)
+**Inference engine:** local Ollama (`http://127.0.0.1:11434`) or llama.cpp
 
 ---
 
-## 1. Executive Summary & Team Charter
+## 1. Team charter
 
-The **LLM Integration Team** connects the deterministic backend Case Engine with local open-source Large Language Models. The team is composed of three specialized engineers working across three distinct layers of the pipeline:
+The **LLM Integration Team** connects the deterministic backend (Case Engine and Progression Gate) with a local open-source LLM. Three engineers own three layers of the pipeline:
 
 ```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                        LLM INTEGRATION TEAM RESPONSIBILITY PIPELINE                    │
-├──────────────────────────────┬─────────────────────────────┬───────────────────────────┤
-│     ANSHUL PRAJAPATI         │  ANAND SAHNI & DEVANSH V.   │      DEVANSH VINAYAK      │
-│ (Engine & Streaming Runtime) │(Prompt Synthesizer & Spec)  │(Extraction, Facade & QA)  │
-├──────────────────────────────┼─────────────────────────────┼───────────────────────────┤
-│ • Local Ollama / llama.cpp   │ • System Architecture Spec  │ • Unified Interrogate Facade│
-│ • Model Quantization (Q4)    │ • Direct Contract Prompts   │ • Multi-Strategy Parser   │
-│ • Socket Streaming Pipeline  │ • Anti-Spoiler Delimiters   │ • Fact-ID Sanitization    │
-│ • Low-Latency KV-Cache Tuning│ • Dynamic Case/Clue Engine  │ • TTFT Latency Profiler   │
-│ • Engine Latency Probes      │ • Production Prompt Tests   │ • Live Benchmark & Dash   │
-└──────────────────────────────┴─────────────────────────────┴───────────────────────────┘
+┌──────────────────────────────┬──────────────────────────────┬──────────────────────────────┐
+│      ANSHUL PRAJAPATI        │  ANAND SAHNI & DEVANSH V.    │       DEVANSH VINAYAK        │
+│ Engine & Streaming Runtime   │ Prompt Synthesizer & Spec    │ Extraction, Facade & QA      │
+├──────────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│ • Local Ollama / llama.cpp   │ • Contract-driven prompts    │ • InterrogationService facade│
+│ • Quantized model (Q4_K_M)   │ • Player-input fencing       │ • Multi-strategy parser      │
+│ • Token streaming            │ • Persona & speech directives│ • Citation sanitization      │
+│ • Timeouts & typed errors    │ • Few-shot JSON examples     │ • TTFT profiler & benchmark  │
+│ • Latency probe script       │ • Prompt assembly tests      │ • Telemetry dashboard        │
+└──────────────────────────────┴──────────────────────────────┴──────────────────────────────┘
 ```
 
 ---
 
-## 2. Team Member Ownership & Deliverables Breakdown
+## 2. Ownership and deliverables
 
-### 👤 Member 1: Anshul Prajapati
-**Role:** Local Engine & Streaming Runtime Lead  
-**Core Responsibility:** Ensure the local inference engine runs offline with zero cloud API dependencies, executes quantized weights reliably on consumer hardware, and streams tokens fast enough to satisfy the sub-800ms TTFT SLA.
+### Member 1: Anshul Prajapati
+**Role:** Local Engine & Streaming Runtime Lead
+**Responsibility:** Run inference fully offline on consumer hardware and stream tokens fast enough for the < 800 ms TTFT target.
 
-#### Key Deliverables & Responsibilities:
-1. **Local Serving Infrastructure:** Wraps local Ollama (`http://127.0.0.1:11434`) with a standalone `llama.cpp` server binary fallback, toggled via environment variable `LLM_BACKEND`.
-2. **Model Selection & Quantization Tuning:** Standardized on `Qwen2.5-3B-Instruct` in `Q4_K_M` GGUF (~2.1 GB) with GPU offload layer tuning (`-ngl 99`) and thread allocation.
-3. **Low-Latency Streaming Pipeline:** Implemented Server-Sent Events (SSE) and NDJSON socket streaming for frontend typewriter rendering starting from Token 1.
-4. **KV-Cache Optimization:** Structured prompt headers to preserve static system instructions in cache, dropping subsequent turn compute from ~600ms to ~150ms.
-5. **Generation Budget Controls:** Clamped generation parameters (`temperature=0.3`, `top_p=0.9`, `num_predict=140`) to eliminate runaways.
+1. **Local serving.**
+   - `LocalLLMEngine` talks to Ollama, or to a llama.cpp server when `LLM_BACKEND=llama_cpp`.
+   - Base URLs must be local addresses; `_validate_local_url` rejects anything else.
+2. **Model choice.** `qwen2.5:3b-instruct-q4_K_M` (about 2 GB).
+3. **Streaming.**
+   - `stream_generate` yields token events followed by one completion event, and turns every failure into an error event.
+   - `stream_sse` and `stream_ndjson` serialize the stream for HTTP. These helpers exist, but **no API route uses them yet**.
+4. **Robustness.**
+   - Separate connect, read, total-deadline and cold-start timeouts (`LLM_*` variables).
+   - `warmup()` pre-loads the model.
+   - Typed errors: `EngineUnavailableError`, `ModelNotFoundError`, `EngineTimeoutError`, `EngineRuntimeError`, `EmptyCompletionError`, `IncompleteStreamError`.
+5. **Generation budget.** `temperature=0.3`, `top_p=0.9`, `num_predict=140`, `num_ctx=4096`, all set by environment variables.
 
-#### Associated File Locations:
-* [`backend/src/llm/engine_runner.py`](file:///D:/red_thread/backend/src/llm/engine_runner.py) — Unified Ollama & `llama.cpp` streaming engine wrapper.
-* [`backend/scripts/setup_models.ps1`](file:///D:/red_thread/backend/scripts/setup_models.ps1) — One-click PowerShell script to pull and verify `qwen2.5:3b`.
-* [`backend/tests/test_engine_latency.py`](file:///D:/red_thread/backend/tests/test_engine_latency.py) — Direct socket latency probes measuring TTFT against the engine.
-
----
-
-### 👤 Member 2: Anand Kumar Sahni & Devansh Vinayak
-**Track:** Persona Engineering, Epistemic Prompt Synthesis & Architecture  
-**Pull Request:** [GitHub PR #10](https://github.com/LNCT-Quantum/red_thread/pull/10)  
-* **Original Assignee & Initial Draft:** Anand Kumar Sahni  
-* **Production Refactor & Implementation Lead:** Devansh Vinayak  
-**Core Responsibility:** Author character prompt assembly, enforce epistemic fact reveal-level gating, inject sensory speech directives, and assemble dynamic LLM prompts directly from backend `DialogueRequest` and `Suspect` contracts with zero hardcoded defaults.
-
-#### Key Deliverables & Responsibilities:
-1. **Dynamic Prompt Synthesizer (`prompt_synthesizer.py`):**
-   * *Initial Draft:* Authored initial structure under PR #10 (Anand Kumar Sahni).
-   * *Production Refactor (Devansh Vinayak):* Completely re-architected to ingest backend `Suspect` and `DialogueRequest` contracts directly without intermediate static templates. Audited and deleted divergent `persona_templates.py`. Removed hardcoded clue fallbacks and static case titles in favor of dynamic resolution from `case_data/{case_id}/case.json` and automatic clue description loading from `clues.json`.
-   * *Epistemic Fact Gating:* Filters facts against current investigation stage (`int(reveal_level) <= int(revision)`), guaranteeing future mystery secrets are physically withheld.
-   * *Prompt Injection Boundary:* Wraps untrusted detective input within `<player_question>...</player_question>` tags and neutralizes closing delimiter attempts (`</player_question>` $\rightarrow$ `<\/player_question>`).
-   * *Context History Limiting:* Implements a sliding window capturing the last 4 turns (`_history_text(..., limit=4)`).
-   * *Strict Schema Directives:* Appends explicit JSON output format instructions with `content`, `cited_fact_ids`, and `cited_clue_ids`.
-2. **Few-Shot In-Context Demonstrations (`few_shot_examples.py`):**
-   * Compact few-shot demonstrations teaching small 3B models how to output valid JSON while answering in sensory, non-visual character voice.
-   * Exposes `render_few_shot_examples()`.
-3. **Prompt Assembly Test Suite (`test_prompt_assembly.py`):**
-   * *Authored by Devansh Vinayak:* 14 automated unit tests covering direct backend suspect loading, fact reveal gating, sensory constraint verification, history sliding window limits, suspect rejection, empty clues handling, dynamic clue loading, and dynamic case title resolution.
-4. **Repository Architecture Blueprint (`README.md`):**
-   * *Initial Draft:* Anand Kumar Sahni.
-   * *Production Overhaul (Devansh Vinayak):* Replaced all AI placeholders (`need to update`, `...`, `----`, `gardener`) with concrete system architecture, verified tech stack, the complete 12-endpoint API specification, and authentic Case 001 payloads.
-
-#### Associated File Locations:
-* [`backend/src/llm/prompt_synthesizer.py`](file:///D:/red_thread/backend/src/llm/prompt_synthesizer.py) — Dynamic prompt synthesizer consuming backend contracts and facts.
-* [`backend/src/llm/few_shot_examples.py`](file:///D:/red_thread/backend/src/llm/few_shot_examples.py) — Few-shot demonstrations for 3B model grounding.
-* [`backend/tests/test_prompt_assembly.py`](file:///D:/red_thread/backend/tests/test_prompt_assembly.py) — Unit tests for prompt assembly and direct fact/suspect filtering.
-* [`README.md`](file:///D:/red_thread/README.md) — Root architecture blueprint, Mermaid diagrams, API specs, and tech stack.
+Files:
+- [`backend/src/llm/engine_runner.py`](../backend/src/llm/engine_runner.py): Ollama / llama.cpp streaming engine
+- [`backend/scripts/setup_models.ps1`](../backend/scripts/setup_models.ps1): pulls and verifies `qwen2.5:3b-instruct-q4_K_M`
+- [`backend/tests/test_engine_latency.py`](../backend/tests/test_engine_latency.py): command-line latency probe against a live engine. It is a script, not a pytest test.
 
 ---
 
-### 👤 Member 3: Devansh Vinayak
-**Role:** Fact-ID Extraction, Telemetry & Quality Lead  
-**Core Responsibility:** Build the extraction and telemetry subsystem that intercepts raw LLM outputs, strips hallucinated or out-of-bounds facts, validates sub-800ms TTFT SLA compliance, provides the unified interrogation facade, and exports auditable telemetry reports.
+### Member 2: Anand Kumar Sahni & Devansh Vinayak
+**Track:** Persona engineering and prompt synthesis
+**Pull request:** [PR #10](https://github.com/LNCT-Quantum/red_thread/pull/10)
+- Original assignee and initial draft: Anand Kumar Sahni
+- Production refactor and implementation lead: Devansh Vinayak
 
-#### Key Deliverables & Responsibilities:
-1. **Unified Facade (`InterrogationService` in `service.py`):** Orchestrates the prompt synthesizer, streaming engine runner, latency profiler, and fact extractor into single-point synchronous and streaming endpoints (`generate_reply` and `stream_reply`) with automatic safe deflection fallbacks.
-2. **Multi-Strategy JSON & Text Parser (`extractor.py`):** Developed a 4-stage cascade (`exact_json` $\rightarrow$ `markdown_fence` $\rightarrow$ `enclosed_object` $\rightarrow$ `fallback_regex`) that guarantees zero unhandled parse crashes even with irregular model outputs.
-3. **Reasoning Tag Stripping:** Automatically removes `<think>...</think>` tags emitted by reasoning models (DeepSeek-R1, Qwen-Thinking).
-4. **Citation Sanitization:** Verifies model-cited `used_fact_ids` against `DialogueRequest.authorized_fact_ids` and `used_clue_ids` against `presented_clue_ids`, dropping any unauthorized facts to prevent narrative sequence breaks.
-5. **Streaming Socket Latency Profiler (`profiler.py`):** Instruments token streams using high-precision monotonic timers (`time.perf_counter()`), measuring TTFT, duration, throughput (tok/s), and asserting `ttft_ms < 800.0 ms`.
-6. **GPU Benchmarking & Performance Visualizer:** Executed 50 live inference turns on NVIDIA RTX 4050 GPU, generated `sprint2_benchmark_report.csv`, and built an interactive dark-mode HTML dashboard (`benchmark_visualizer.html`) with Chart.js telemetry charts.
+**Responsibility:** Build the suspect's prompt directly from backend contracts (`DialogueRequest`, `Suspect`, `Fact`, `Clue`, `ResolvedReaction`), with no hard-coded case content.
 
-#### Associated File Locations:
-* [`backend/src/llm/service.py`](file:///D:/red_thread/backend/src/llm/service.py) — `InterrogationService` unified integration facade.
-* [`backend/src/llm/extractor.py`](file:///D:/red_thread/backend/src/llm/extractor.py) — `FactExtractor` and citation boundary sanitizer.
-* [`backend/src/llm/profiler.py`](file:///D:/red_thread/backend/src/llm/profiler.py) — `LatencyProfiler` and TTFT SLA checker.
-* [`backend/src/llm/__init__.py`](file:///D:/red_thread/backend/src/llm/__init__.py) — Module exports.
-* [`backend/benchmarks/run_latency_benchmark.py`](file:///D:/red_thread/backend/benchmarks/run_latency_benchmark.py) — Live socket benchmark runner.
-* [`backend/benchmarks/sprint2_benchmark_report.csv`](file:///D:/red_thread/backend/benchmarks/sprint2_benchmark_report.csv) — 50-turn live GPU benchmark dataset.
-* [`backend/benchmarks/visualize_performance.py`](file:///D:/red_thread/backend/benchmarks/visualize_performance.py) — Telemetry stats engine and CLI card.
-* [`backend/benchmarks/benchmark_visualizer.html`](file:///D:/red_thread/backend/benchmarks/benchmark_visualizer.html) — Interactive Chart.js dashboard.
-* [`backend/tests/test_interrogation_service.py`](file:///D:/red_thread/backend/tests/test_interrogation_service.py) — 3 unit tests for end-to-end service facade.
-* [`backend/tests/test_fact_extractor.py`](file:///D:/red_thread/backend/tests/test_fact_extractor.py) — 7 unit tests for parsing and citation integrity.
-* [`backend/tests/test_latency_profiler.py`](file:///D:/red_thread/backend/tests/test_latency_profiler.py) — 3 unit tests for streaming profiling.
-* [`backend/tests/test_benchmark_visualizer.py`](file:///D:/red_thread/backend/tests/test_benchmark_visualizer.py) — 2 unit tests for report generation.
-* [`backend/docs/backend_integration_guide.md`](file:///D:/red_thread/backend/docs/backend_integration_guide.md) — Backend developer integration guide.
-* [`backend/docs/llm_pipeline.md`](file:///D:/red_thread/backend/docs/llm_pipeline.md) — Comprehensive technical documentation.
+1. **`prompt_synthesizer.py` (`build_prompt`)**
+   - It renders:
+     - the persona (name, age, occupation, background, relationship to the victim)
+     - speech style and personality traits
+     - authorized facts, with secrets marked "you are hiding this"
+     - resolved evidence reactions
+     - presented clues
+     - recent history
+   - The case title is loaded from `case_data/{case_id}/case.json`.
+   - **Player-input fence.** Player text is wrapped in `<player_question>…</player_question>` and declared untrusted. A closing tag inside the text is escaped (`</player_question>` → `<\/player_question>`).
+   - **History window.** The last **6** history messages, which is 3 exchanges.
+   - **Fact gating.**
+     - The facts come from `DialogueRequest.authorized_fact_ids`, which the Progression Gate (`src/progression/authorization.py`) decides.
+     - A legacy `reveal_level <= revision` filter is still in the code, but current case data has no `reveal_level`, so every authorized fact passes it.
+   - **Output schema.** One JSON object with `content`, `cited_fact_ids` and `cited_clue_ids`. Attempt 2 uses a stricter variant (`strict=True`).
+2. **`few_shot_examples.py`**
+   - Two short examples that teach a 3B model to answer in valid JSON and in voice.
+   - Exposes `render_few_shot_examples()`.
+3. **`test_prompt_assembly.py`**: 14 tests.
+   - Two of them (`test_history_is_limited_to_last_four_turns`, `test_includes_only_authorized_and_revealed_facts`) are out of date: they expect a 4-message window and a `fact_001: …` format.
+4. **Root `README.md`**: initial draft by Anand Kumar Sahni, overhaul by Devansh Vinayak. It has since been updated to match the implemented `/api/v1` endpoints.
+
+Files:
+- [`backend/src/llm/prompt_synthesizer.py`](../backend/src/llm/prompt_synthesizer.py)
+- [`backend/src/llm/few_shot_examples.py`](../backend/src/llm/few_shot_examples.py)
+- [`backend/tests/test_prompt_assembly.py`](../backend/tests/test_prompt_assembly.py)
+- [`README.md`](../README.md)
 
 ---
 
-## 3. End-to-End Interrogation Data Flow
+### Member 3: Devansh Vinayak
+**Role:** Fact-ID Extraction, Telemetry & Quality Lead
+**Responsibility:** Turn raw model output into a safe `DialogueDraft`, measure latency against the SLA, provide the single facade the backend calls, and export auditable telemetry.
 
-The three engineers' components operate in harmony during a single interrogation turn:
+1. **Facade: `InterrogationService` (`service.py`).**
+   - `generate_reply` runs prompt → engine → extract → check, with up to 2 attempts and a safe fallback. The API uses this for every dialogue turn.
+   - `stream_reply` yields token events. It isn't exposed by an API route yet.
+2. **Parser: `FactExtractor` (`extractor.py`).** Tries `exact_json` → `markdown_fence` → `enclosed_object` → `fallback_regex` in order, so model output never causes an unhandled parse crash.
+3. **Reasoning-tag stripping.** Removes `<think>…</think>`.
+4. **Citation sanitization (inside `extract`).** Checks the model's `cited_fact_ids` against `authorized_fact_ids` and `cited_clue_ids` against `presented_clue_ids`, and drops anything unauthorized. `DialogueDraft.validate_against_request` re-checks the result.
+5. **Reply checks: `check_reply` (`reply_checks.py`).** Rejects:
+   - empty or overlong replies
+   - AI-speak
+   - internal IDs in the spoken text
+   - 5 or more consecutive words copied from a fact the suspect may not reveal
+6. **Profiler: `LatencyProfiler` (`profiler.py`).** Uses `time.perf_counter()` for TTFT, duration and tokens/sec, against an 800 ms SLA, with CSV export.
+7. **Benchmark and dashboard.** 50 live turns on an NVIDIA RTX 4050 laptop GPU → `sprint2_benchmark_report.csv` → `benchmark_visualizer.html` (Chart.js).
+
+Files:
+- [`backend/src/llm/service.py`](../backend/src/llm/service.py), [`extractor.py`](../backend/src/llm/extractor.py), [`reply_checks.py`](../backend/src/llm/reply_checks.py), [`profiler.py`](../backend/src/llm/profiler.py), [`__init__.py`](../backend/src/llm/__init__.py)
+- [`backend/benchmarks/run_latency_benchmark.py`](../backend/benchmarks/run_latency_benchmark.py), [`sprint2_benchmark_report.csv`](../backend/benchmarks/sprint2_benchmark_report.csv), [`visualize_performance.py`](../backend/benchmarks/visualize_performance.py), [`benchmark_visualizer.html`](../backend/benchmarks/benchmark_visualizer.html)
+- Tests:
+  - [`test_interrogation_service.py`](../backend/tests/test_interrogation_service.py) (3)
+  - [`test_fact_extractor.py`](../backend/tests/test_fact_extractor.py) (7)
+  - [`test_latency_profiler.py`](../backend/tests/test_latency_profiler.py) (3)
+  - [`test_benchmark_visualizer.py`](../backend/tests/test_benchmark_visualizer.py) (2)
+- Docs: [`backend/docs/backend_integration_guide.md`](../backend/docs/backend_integration_guide.md), [`backend/docs/llm_pipeline.md`](../backend/docs/llm_pipeline.md)
+
+---
+
+## 3. End-to-end interrogation flow
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Player as Detective (Frontend)
-    participant Engine as Case & Game Engine
-    participant Synthesizer as Anand & Devansh (Prompt & Spec)
-    participant Anshul as Anshul (Engine Runner)
-    participant Devansh as Devansh (Extractor & Profiler)
+    actor Player as Detective (frontend)
+    participant API as DialogueService (backend API)
+    participant Gate as GameStateManager + Progression Gate
+    participant Prompt as build_prompt (Anand & Devansh)
+    participant Engine as LocalLLMEngine (Anshul)
+    participant QA as Profiler, FactExtractor, check_reply (Devansh)
 
-    Player->>Engine: Send Interrogation Question
-    Engine->>Synthesizer: Provide Authorized Facts & Suspect State
-    Synthesizer->>Anshul: Synthesize Persona Prompt & Strict Fact-ID Directives
-    Anshul->>Anshul: Execute Local Qwen2.5-3B (Ollama / llama.cpp)
-    Anshul-->>Devansh: Stream Raw Chunks via HTTP Socket
-    Devansh->>Devansh: LatencyProfiler measures TTFT (< 800ms SLA)
-    Devansh->>Devansh: FactExtractor parses JSON, strips <think>, drops unauthorized facts
-    Devansh->>Engine: Return validated DialogueDraft & TurnMetricRecord
-    Engine->>Player: Stream typewriter dialogue to UI
+    Player->>API: POST /sessions/{id}/dialogue
+    API->>Gate: prepare_dialogue_turn
+    Gate-->>API: DialogueRequest (authorized facts) + reactions
+    API->>Prompt: InterrogationService.generate_reply
+    Prompt->>Engine: persona prompt with fenced player question
+    Engine-->>QA: streamed tokens (TTFT measured)
+    QA->>QA: parse, strip <think>, drop unauthorized citations, check leaks
+    QA-->>API: InterrogationResponse (draft or fallback)
+    API->>Gate: complete_dialogue_turn + append both messages
+    API-->>Player: npc_response + updated state (single JSON response)
 ```
 
 ---
 
-## 4. Subsystem Verification & Benchmark Results
+## 4. Verification results
 
-| Member Subsystem | Core Metric | Measured Result | SLA Target | Status |
+From the 50-turn benchmark CSV, recomputed with `compute_summary_metrics`:
+
+| Subsystem | Metric | Result | Target | Status |
 |---|---|:---:|:---:|:---:|
-| **Anshul Prajapati** (Engine Runner) | Inference Engine Stability | Ollama `127.0.0.1:11434` | Offline Local Engine | **PASS** |
-| **Anshul Prajapati** (Engine Runner) | Quantized Model Class | `qwen2.5:3b` (Q4_K_M) | 3B Parameter Class | **PASS** |
-| **Devansh Vinayak** (Profiler & Extractor) | Mean Time to First Token (TTFT) | **45.96 ms** | $< 800.0\text{ ms}$ | **PASS (17.4x margin)** |
-| **Devansh Vinayak** (Profiler & Extractor) | 95th Percentile Latency (P95) | **72.47 ms** | $< 800.0\text{ ms}$ | **PASS** |
-| **Devansh Vinayak** (Profiler & Extractor) | SLA Pass Rate (50 Live Turns) | **100.0% (50/50)** | $\ge 95.0\%$ | **PASS** |
-| **Devansh Vinayak** (Profiler & Extractor) | Streaming Throughput | **30.92 tokens/sec** | $> 20.0\text{ tok/s}$ | **PASS** |
-| **Devansh Vinayak** (Profiler & Extractor) | Parse Reliability | **100% (46 exact, 4 fallback)** | Zero Unhandled Crashes | **PASS** |
-| **Anand Sahni & Devansh Vinayak** (Prompt & Architecture) | Contract Integration & Spec | Complete `README.md` & Dynamic Synthesizer | Zero Hardcoded Data | **PASS** |
+| Engine runner | Local inference | Ollama `127.0.0.1:11434` | Offline | PASS |
+| Engine runner | Model class | `qwen2.5:3b` (Q4_K_M) | 3B | PASS |
+| Profiler | Mean TTFT | 45.96 ms | < 800 ms | PASS |
+| Profiler | P95 TTFT | 65.56 ms | < 800 ms | PASS |
+| Profiler | SLA pass rate | 100% (50/50) | ≥ 95% | PASS |
+| Profiler | Throughput | 30.92 tokens/s | > 20 tokens/s | PASS |
+| Extractor | Parse robustness | No unhandled parse errors (by design: plain-text fallback) | No crashes | PASS |
+| Prompt | Contract-driven prompt | Built from backend contracts; case title loaded from data | No hard-coded case data | PASS (2 stale tests to update) |
+
+These figures used the benchmark's short prompt (42 tokens per turn); the full in-game interrogation prompt is longer.

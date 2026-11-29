@@ -34,7 +34,7 @@ flowchart TD
   REPO[GameStateRepository] <--> GSM
   GSM -->|prepare_dialogue_turn| AUTH[Authorization + Evidence Reactions]
   AUTH --> REQ[DialogueRequest + PreparedDialogueTurn]
-  REQ --> LLM[LLM provider / Dialogue Generator]
+  REQ --> LLM[InterrogationService: src/llm]
   LLM --> DRAFT[DialogueDraft]
   DRAFT -->|validate + complete| GSM
   GSM --> HIST[DialogueMessage history]
@@ -78,6 +78,10 @@ The in-memory repository is not durable.
 
 ## 5. Dialogue request/response lifecycle
 
+In the running application this whole sequence is implemented by
+`api/services/dialogue_service.py` (`DialogueService.take_turn`) for `POST /sessions/{id}/dialogue`.
+In the diagram below, "Client" means that service, not the browser.
+
 ```mermaid
 sequenceDiagram
   participant Client
@@ -109,10 +113,10 @@ Its fields include:
 
 - `authorized_fact_ids`: computed by the backend.
 - `presented_clue_ids`: clues verified as discovered and eligible for presentation.
-- `dialogue_history`: bounded recent history for the selected dialogue session.
+- `dialogue_history`: bounded recent history for the selected dialogue session (up to 5 turns from `GameStateManager`; `build_prompt` then keeps the last 6 messages).
 - `player_message`: current player input.
 - `suspect_id`: target NPC.
-- `generation_limits`: generation configuration.
+- `generation_limits`: generation configuration. **Note:** the current engine ignores these values and uses its own `LLM_*` environment settings (`LLM_NUM_PREDICT=140`, `LLM_TEMPERATURE=0.3`, `LLM_TOP_P=0.9`).
 
 Evidence reactions are returned separately in:
 
@@ -121,8 +125,8 @@ Evidence reactions are returned separately in:
 Pass their relevant fields to the dialogue prompt without treating them as new canonical facts.
 
 The backend contract does not define a provider-specific prompt string or a particular Ollama/OpenAI SDK call.
-
-The integration team owns that adapter while preserving the contract boundary.
+The LLM team's adapter is `src/llm`: `build_prompt` (prompt), `LocalLLMEngine` (Ollama or llama.cpp over local HTTP),
+`FactExtractor` and `check_reply` (output), all orchestrated by `InterrogationService`.
 
 ### Output from the model
 
@@ -135,11 +139,10 @@ Parse the model output into `DialogueDraft` with:
 - `cited_clue_ids` drawn only from `request.presented_clue_ids`.
 - `GenerationMetrics` populated from actual inference telemetry where available.
 
-Use:
-
-- `DialogueDraft.from_json()`
-- `DialogueDraft.from_dict()`
-- `draft.validate_against_request(request)`
+In the current code `FactExtractor.extract()` parses the raw model text (exact JSON, markdown fence,
+enclosed object, then plain-text fallback), drops citations that are not in the request, builds the
+`DialogueDraft` directly and calls `draft.validate_against_request(request)`.
+`DialogueDraft.from_json()` / `from_dict()` remain available for JSON boundaries but are not used on this path.
 
 Do not accept model-supplied authorization fields.
 

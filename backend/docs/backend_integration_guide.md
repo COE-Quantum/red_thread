@@ -1,124 +1,155 @@
 # LLM Integration Subsystem: Backend Integration Guide
 
-**Module:** `src.llm`  
-**Target Milestone:** Sprint 2 (Local LLM Interrogation Pipeline)  
-**Target Model:** `Qwen2.5-3B-Instruct` (`Q4_K_M` GGUF) via local Ollama (`http://127.0.0.1:11434`)  
-**Performance SLA:** First Token Latency (TTFT) < 800ms  
+**Module:** `src.llm`
+**Model:** `qwen2.5:3b-instruct-q4_K_M` via local Ollama (`http://127.0.0.1:11434`), or llama.cpp
+**Performance SLA:** time to first token (TTFT) < 800 ms
+
+> In the running app you normally don't call this directly: `api/services/dialogue_service.py`
+> already wires it into `POST /sessions/{id}/dialogue`. Use this guide when you work on that service,
+> write tests, or build tooling.
 
 ---
 
-## 1. Quick Start: The Single Entry Point
-
-The backend and game state modules interact with the LLM Integration team through **one single facade class**:
+## 1. The single entry point
 
 ```python
 from src.llm import InterrogationService
 
-# Initialize the service once (connects to local Ollama/llama.cpp)
-llm_service = InterrogationService()
+service = InterrogationService()          # creates a LocalLLMEngine from the LLM_* environment variables
+# or share an existing engine (what the API does):
+service = InterrogationService(engine=existing_engine)
 ```
+
+Creating the service does **not** contact the model server. Use `engine.check_health()` for that.
+`InterrogationService(max_attempts=2)` is the default number of generation attempts before falling back.
 
 ---
 
-## 2. Available Methods (Endpoints)
-
-### `llm_service.generate_reply(...)` -- Complete Synchronous Turn
-
-Use this when you want the complete, validated reply in a single call.
+## 2. `generate_reply(...)`: one complete turn
 
 ```python
-response = llm_service.generate_reply(
-    request=dialogue_request,  # Instance of shared.contracts.dialogue.DialogueRequest
-    suspect=suspect_contract,  # Instance of shared.contracts.suspect.Suspect (or None)
-    knowledge=knowledge_data,  # In-memory dict or loaded from npc_knowledge.json
-    clues=clues_data,          # In-memory dict or loaded from clues.json
-    revision=current_revision, # GameState.revision (int) for fact reveal gating
+response = service.generate_reply(
+    prepared_turn.request,                 # DialogueRequest built by the Progression Gate
+    suspect=engine.get_suspect(suspect_id),
+    knowledge=tuple(engine.get_fact(f) for f in prepared_turn.request.authorized_fact_ids),
+    clues=tuple(engine.get_clue(c) for c in prepared_turn.request.presented_clue_ids),
+    revision=state.revision,
+    reactions=prepared_turn.reactions,     # ResolvedReaction tuple from the gate
+    concealed_fact_ids=fact_auth.concealed_fact_ids,   # authorized facts that are this suspect's secrets
+    hidden_statements=hidden,              # statements of every NON-authorized fact (leak detection)
 )
 
-# Access the validated DialogueDraft
-draft = response.draft
-print(draft.content)          # "I heard footsteps at 9:40 PM..." (In-character dialogue)
-print(draft.cited_fact_ids)   # ("fact_001",) (Sanitized; zero hallucinated facts)
-print(draft.cited_clue_ids)   # ("clue_006",) (Presented clues only)
-print(draft.metrics)          # GenerationMetrics(time_to_first_token_ms=45.2, ...)
+draft = response.draft                     # DialogueDraft
+draft.content                              # in-character reply
+draft.cited_fact_ids                       # only IDs from request.authorized_fact_ids
+draft.cited_clue_ids                       # only IDs from request.presented_clue_ids
+draft.metrics                              # GenerationMetrics (model_id, TTFT, generation time, tokens)
 
-# Fallback status
-if response.is_fallback:
-    print("Safe fallback used due to:", response.fallback_reason)
+if response.is_fallback:                   # safe deflection was used
+    print(response.fallback_reason, response.attempts, response.problems)
 ```
+
+**It never raises for model problems.** For each attempt it:
+
+1. **Builds the prompt** with `build_prompt(...)`. The second attempt uses `strict=True`.
+2. **Streams the generation** through `LocalLLMEngine.stream_generate`, timed by `LatencyProfiler`.
+3. **Retries** if the output was cut off.
+4. **Parses** with `FactExtractor.extract`, which also strips unauthorized citations.
+5. **Checks the reply** with `check_reply(content, hidden_statements)`:
+   - empty replies
+   - AI-speak, or internal `fact_###` / `clue_###` IDs in the spoken text
+   - over 600 characters
+   - 5 or more consecutive words copied from a hidden fact
+   - plain-text output that still contains JSON fragments
+
+**When it falls back.** It returns `fallback_reply(...)` (`is_fallback=True`, cites nothing) in three cases:
+- prompt synthesis fails
+- the engine reports an error (unavailable, timeout, crash); there is no retry in this case
+- every attempt has problems
+
+The fallback line is `SAFE_FALLBACK_TEXT`.
+
+`InterrogationResponse` fields: `draft`, `extraction_result`, `prompt_used`, `is_fallback`, `fallback_reason`, `attempts`, `problems`.
 
 ---
 
-### `llm_service.stream_reply(...)` -- Live Typewriter Streaming
+## 3. `stream_reply(...)`: token streaming
 
-Use this when streaming tokens to the web/terminal UI typewriter in real time.
+`stream_reply` yields:
+- `{"type": "token", "token": str, "ttft_ms": float | None}` for each token
+- `{"type": "error", "error": {...}}` on failure
+- one final `{"type": "done", "response": InterrogationResponse}`
 
 ```python
-for event in llm_service.stream_reply(request=dialogue_request, suspect=suspect_contract, revision=1):
+for event in service.stream_reply(prepared_turn.request, suspect=suspect, revision=state.revision):
     if event["type"] == "token":
-        # Stream text token directly to player's screen
         print(event["token"], end="", flush=True)
-        # Optional socket TTFT telemetry on chunk 1
-        if event["ttft_ms"] is not None:
-            log.info("First token latency: %s ms", event["ttft_ms"])
-
     elif event["type"] == "done":
-        # Turn finished: access the finalized, validated InterrogationResponse
-        final_response = event["response"]
-        draft = final_response.draft
-        games.complete_dialogue_turn(game_id, turn, draft)
+        final = event["response"]
 ```
+
+**Not exposed by the API yet.** No route streams to the frontend; dialogue is returned in one response.
 
 ---
 
-## 3. Data Flow & Subsystem Responsibilities
-
-Under the hood, `InterrogationService` orchestrates all three team members' work:
+## 4. What happens inside
 
 ```
-[Backend: DialogueRequest + Suspect]
+DialogueRequest + Suspect + facts + clues + reactions
                  │
                  ▼
-┌─────────────────────────────────────────────────────────────┐
-│                 InterrogationService Facade                 │
-│                                                             │
-│ 1. Dynamic Prompt Synthesis (Anand)                         │
-│    • Ingests Suspect traits & speech style                  │
-│    • Fact reveal-level gating (reveal_level <= revision)    │
-│    • Escapes <player_question> injection boundaries         │
-│    • Appends few-shot JSON formatting examples              │
-│                                                             │
-│ 2. Local Streaming Inference (Anshul)                       │
-│    • LocalLLMEngine streams tokens via local Ollama socket  │
-│    • Evaluates Qwen2.5-3B-Instruct (Q4_K_M)                 │
-│                                                             │
-│ 3. Latency & TTFT Profiling (Devansh)                       │
-│    • LatencyProfiler measures socket TTFT (Target < 800ms)  │
-│    • Tracks decoding throughput (tokens/sec)                │
-│                                                             │
-│ 4. Fact Extraction & Sanitization (Devansh)                 │
-│    • FactExtractor strips <think> reasoning tags            │
-│    • Multi-strategy parser (exact_json, fence, regex)       │
-│    • Citation Sanitizer: drops unauthorized fact citations  │
-│    • Packages strict DialogueDraft contract                 │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────── InterrogationService ────────────────────┐
+│ 1. build_prompt (prompt_synthesizer.py + few_shot_examples)   │
+│    • persona, background, speech style, traits                │
+│    • authorized facts; secrets marked "you are hiding this"   │
+│    • resolved evidence reactions and presented clues          │
+│    • last 6 history messages                                  │
+│    • player text fenced in <player_question> (closing tag     │
+│      escaped) and declared untrusted                          │
+│ 2. LocalLLMEngine.stream_generate (engine_runner.py)          │
+│    • Ollama or llama.cpp, local URLs only, typed errors       │
+│ 3. LatencyProfiler (profiler.py): TTFT, tokens/sec            │
+│ 4. FactExtractor (extractor.py)                               │
+│    • strips <think> tags; parses exact_json → markdown_fence  │
+│      → enclosed_object → fallback_regex                       │
+│    • drops unauthorized fact/clue citations                   │
+│ 5. check_reply (reply_checks.py)                              │
+└───────────────────────────────────────────────────────────────┘
                  │
                  ▼
-     [Backend: DialogueDraft]
+        InterrogationResponse (draft, is_fallback, …)
 ```
+
+**Who decides which facts are allowed?** The Progression Gate (`src/progression/authorization.py`) does, before this service is called.
+
+`build_prompt` still contains a legacy `reveal_level <= revision` filter. Current case data has no `reveal_level` field, so every authorized fact passes it.
 
 ---
 
-## 4. Contract Verification Matrix
+## 5. Engine configuration (environment variables)
 
-| Sprint 2 Requirement | Implementation | Status |
-|---|---|:---:|
-| **Sub-800ms Latency SLA** | Measured Mean TTFT: **45.96 ms** (RTX 4050 GPU) | **PASSED** |
-| **Local Offline Inference** | Ollama loopback (`127.0.0.1:11434`) / `llama.cpp` | **PASSED** |
-| **Model Quantization** | `qwen2.5:3b-instruct-q4_K_M` (~2.1 GB) | **PASSED** |
-| **Temporal Fact Gating** | `int(reveal_level) <= int(revision)` | **PASSED** |
-| **Zero Fact Hallucinations** | `FactExtractor._sanitize_citations()` drops unauthorized IDs | **PASSED** |
-| **Prompt Injection Protection** | Enforces `<player_question>` tags with escaped closing delimiters | **PASSED** |
-| **Sensory Voice Fidelity** | Ingests `suspects.json` non-visual acoustics & alibi directives | **PASSED** |
-| **Graceful Crash Handling** | Returns in-character deflection draft if model times out | **PASSED** |
-| **Automated Test Coverage** | 38 automated unit tests across extractor, engine, synthesizer, and service | **100% PASS** |
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_BACKEND` | `ollama` | `ollama` or `llama_cpp` |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Must be a local address |
+| `OLLAMA_MODEL` | `qwen2.5:3b-instruct-q4_K_M` | Model tag |
+| `LLAMA_CPP_BASE_URL` | `http://127.0.0.1:8080` | llama.cpp server |
+| `LLM_CONNECT_TIMEOUT_S` / `LLM_READ_TIMEOUT_S` | `5` / `10` | Connect timeout / max silence between streamed chunks |
+| `LLM_TOTAL_DEADLINE_S` | `30` | Hard cap on one streamed generation |
+| `LLM_COLD_START_TIMEOUT_S` | `120` | First request while the model loads |
+| `LLM_NUM_PREDICT` / `LLM_TEMPERATURE` / `LLM_TOP_P` | `140` / `0.3` / `0.9` | Generation settings (used instead of `DialogueRequest.generation_limits`) |
+| `LLM_NUM_CTX` | `4096` | Context window |
+
+---
+
+## 6. Verification status
+
+| Requirement | Implementation | Evidence |
+|---|---|---|
+| TTFT < 800 ms | Mean 45.96 ms, max 217.19 ms over 50 live turns | `benchmarks/sprint2_benchmark_report.csv` (RTX 4050 laptop GPU) |
+| Local-only inference | `_validate_local_url` rejects non-local URLs | `engine_runner.py` |
+| No unauthorized citations | Stripped in `FactExtractor.extract`; re-checked by `DialogueDraft.validate_against_request` and again at commit | `test_fact_extractor.py`, `tests/api/test_dialogue.py` |
+| Hidden-fact leak detection | `check_reply` with `LEAK_WINDOW = 5` words | `reply_checks.py` |
+| Prompt-injection fence | `<player_question>` with an escaped closing tag | `prompt_synthesizer.py` |
+| Graceful failure | Fallback draft on engine errors or bad output | `test_interrogation_service.py` |
+| Unit tests | `test_fact_extractor` (7), `test_latency_profiler` (3), `test_interrogation_service` (3), `test_prompt_assembly` (14, **2 currently failing**: they expect an older prompt layout), `test_benchmark_visualizer` (2) | `python -m pytest -q` |

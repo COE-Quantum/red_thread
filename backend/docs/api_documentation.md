@@ -43,13 +43,13 @@ Everything except dialogue works without it. `GET /health/ready` reports the LLM
 
 ```bash
 cd backend
-python -m pytest tests/api -q                              # API tests (no LLM, no network)
-python -m pytest -q --ignore=tests/test_engine_latency.py  # API + existing backend tests
+python -m pytest tests/api -q      # API tests (scripted fake LLM, no network)
+python -m pytest -q                # everything
 ```
 
-`tests/test_engine_latency.py` already failed to import before the API existed
-(`from engine_runner import ...` instead of `src.llm.engine_runner`). It is a latency benchmark
-that needs a live model, so it is excluded above.
+`tests/test_engine_latency.py` is a command-line latency probe that needs a live model, not a pytest
+test file; pytest collects no tests from it. Known issue: two tests in `tests/test_prompt_assembly.py`
+expect an older prompt layout and currently fail.
 
 ---
 
@@ -92,7 +92,7 @@ progression markers or the solution. Details of what is public:
 | Endpoint | What is returned |
 |---|---|
 | suspects | name, age, occupation, public description, relationship (not background / speech style / traits) |
-| case `clues` | clues collectable at the start: **title, type, location only** |
+| case `clues` | clues collectable at the start (5 of 23 in `case_001`): **title, type, location only** |
 | case `facts` | baseline background facts only (7 of 44 in `case_001`) |
 | case `timeline` | events whose facts are all public backstory (4 of 16); crime events withheld |
 | session `clues` / `evidence` | full description **only for clues the player discovered** |
@@ -202,10 +202,15 @@ History message: `{message_id, conversation_id, npc_id, speaker_type: player|sus
 `message`: 1-500 characters (the prompt builder's limit). `presented_clue_ids` (optional, max 10) must be clues the
 player has already discovered. `expected_revision` optional.
 
-Flow (all existing modules): validate session/NPC/clues → `GameStateManager.prepare_dialogue_turn` (the
-`ProgressionGate` chooses facts and evidence reactions) → `DialoguePipeline.generate` (prompt, LLM, parse,
-leak/format validation, retry, fallback) → `complete_dialogue_turn` (re-validates, records one-time reactions)
-→ both messages appended to history.
+Flow (`api/services/dialogue_service.py`): validate session/NPC/clues/revision and LLM health →
+`GameStateManager.prepare_dialogue_turn` (the `ProgressionGate` chooses facts and evidence reactions, plus up to
+5 recent turns of this conversation) → `InterrogationService.generate_reply` in a worker thread, bounded by
+`API_DIALOGUE_TIMEOUT_S` (prompt, LLM, parse, citation stripping, leak/format checks, up to 2 attempts, fallback;
+the prompt itself keeps the last 6 history messages) → `complete_dialogue_turn` (re-validates, records one-time
+reactions; skipped for a fallback) → player and NPC messages appended to history.
+
+One turn raises the session `revision` by 2 (the two history messages), or by 3 when a one-time reaction is
+recorded. Use the `revision` returned in the response for your next `expected_revision`.
 
 ```json
 { "npc_id":"suspect_002", "npc_response":"I was at the gallery all evening, detective. Ask anyone.",
@@ -325,7 +330,7 @@ backend/
     schemas/                   requests.py (validation), responses.py (public models)
     services/                  runtime (per-case wiring), case_service, game_service,
                                dialogue_service, system_service, guards, llm_gateway
-  tests/api/                   73 tests (scripted fake LLM engine, no network)
+  tests/api/                   64 test functions, some parametrized (scripted fake LLM engine, no network)
 ```
 
 | Endpoint group | Existing module used |
@@ -334,7 +339,7 @@ backend/
 | sessions, history | `GameStateManager` + `InMemoryGameStateRepository` |
 | discover clue | `GameStateManager.discover_clue` → `ProgressionGate` (`require_clue_discoverable`) |
 | interview complete | `GameStateManager.record_interview` → stage evaluation in `ProgressionGate` |
-| dialogue | `prepare_dialogue_turn` → `DialoguePipeline` (`LLMAdapter`, `LocalLLMEngine`) → `complete_dialogue_turn` → `append_dialogue_message` |
+| dialogue | `prepare_dialogue_turn` → `InterrogationService.generate_reply` (`build_prompt`, `LocalLLMEngine`, `FactExtractor`, `check_reply`) → `complete_dialogue_turn` → `append_dialogue_message` |
 | progression, unlocks, progress | `ProgressionGate.manager`, `authorization`, `progression_rules` |
 | health/ready | case runtimes + `LocalLLMEngine.check_health` |
 
@@ -351,4 +356,7 @@ backend/
 * **Epistemic Engine** (`src/progression/epistemic_engine.py`) is not connected to dialogue anywhere in the repository, so it is not used here.
 * Request-size guard relies on `Content-Length`; put a reverse proxy in front for chunked uploads in production.
 * `current_suspect_id` is never updated by the API (always `null`); the client tracks the active NPC.
-* Pre-existing: `tests/test_engine_latency.py` cannot be imported (see section 1).
+* No streaming endpoint: `InterrogationService.stream_reply` and the engine's SSE/NDJSON helpers exist but no route exposes them.
+* Each dialogue turn performs an LLM health probe before generating, which adds one extra local HTTP call per question.
+* After `503 LLM_TIMEOUT` the generation thread cannot be cancelled; it keeps one of the `API_LLM_CONCURRENCY`
+  slots busy until the engine's own deadline (`LLM_TOTAL_DEADLINE_S`, default 30 s) ends it.

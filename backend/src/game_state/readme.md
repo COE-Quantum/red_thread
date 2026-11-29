@@ -87,7 +87,7 @@ Stage markers and one-time reaction markers are backend-owned entries in `comple
 ### Dialogue history
 
 - `get_dialogue_history(game_id)` — complete history, oldest first.
-- `get_recent_dialogue_history(game_id, dialogue_session_id, max_turns=5)` — bounded history for one conversation. A turn is a player message plus a suspect reply; default is 5 turns, maximum is 10.
+- `get_recent_dialogue_history(game_id, dialogue_session_id, max_turns=5)` — bounded history for one conversation. A turn is a player message plus a suspect reply; default is 5 turns, maximum is 10. (The prompt builder then keeps only the last 6 messages, so the model effectively sees the last 3 exchanges.)
 - `append_dialogue_message(game_id, message, expected_revision=None)` — validates and appends a `DialogueMessage`.
 
 Message IDs are idempotent if the exact same message is re-sent.
@@ -121,6 +121,14 @@ Use `append_dialogue_message` for history persistence.
 - `changed`
 - `newly_unlocked_stage_ids`
 
+### Which methods the API actually uses
+
+| Used by the API (`api/services/`) | Not called by the API yet |
+|---|---|
+| `create_game_session`, `get_game_state`, `delete_game_session`, `get_dialogue_history`, `prepare_dialogue_turn`, `complete_dialogue_turn`, `append_dialogue_message`, `discover_clue`, `record_interview` | `build_dialogue_request` (superseded by `prepare_dialogue_turn`), `update_game_state`, `increment_revision`, `get_current_stage_id` |
+
+Because nothing calls `update_game_state`, `status` never leaves `active` and `current_suspect_id` stays `None`. The `completed` and `failed` endings need a future accusation feature.
+
 ## 6. State transition and concurrency model
 
 Mutations are computed from immutable values and saved as one logical transition.
@@ -129,7 +137,15 @@ A successful state change increments revision exactly once.
 
 Idempotent no-ops and failures do not increment it.
 
-The manager uses a re-entrant lock for in-process coordination.
+The manager uses a re-entrant lock for in-process coordination. There is one lock per case runtime, shared by all sessions of that case. The API adds per-session guards on top (`api/services/guards.py`).
+
+`InMemoryGameStateRepository.save` enforces four rules:
+- the stored revision equals `expected_revision` (`REVISION_CONFLICT`)
+- the new revision is exactly +1 (`REVISION_INVALID`)
+- the case is unchanged (`SESSION_CASE_CHANGED`)
+- the existing history is an unchanged prefix of the new one (`DIALOGUE_HISTORY_REWRITTEN`)
+
+One API dialogue turn raises the revision by 2 (two history messages), or by 3 when a one-time evidence reaction is recorded.
 
 The repository's `save` also checks an expected revision, so stale writes raise `StateConflictError` (`REVISION_CONFLICT`).
 
@@ -152,7 +168,9 @@ A production multi-process deployment needs a durable repository implementation 
 9. Persist the player and suspect messages using `append_dialogue_message(...)`.
 10. Use unique message IDs and strictly increasing sequence numbers per dialogue session.
 
-The exact orchestration layer may batch these operations into a service transaction later, but the current public methods should not be bypassed.
+This sequence is implemented by `api/services/dialogue_service.py` (`DialogueService.take_turn`).
+The LLM step runs **between** steps 2 and 7 without holding the manager's lock. That is why step 7 re-validates and can raise `DIALOGUE_TURN_STALE`.
+For a fallback reply, the service skips step 7 so that one-time reactions are not consumed. It still stores both history messages.
 
 ## 8. Important integration constraints
 
