@@ -25,7 +25,8 @@ The engine turns the JSON files under `case_data/<case_id>/` into typed contract
 | `timeline.py` | Typed timeline event record. |
 | `temporal.py` | Timestamp interpretation, certainty, ordering relations and optional ordering assumptions. |
 | `validation.py` | Cross-record validation and structured validation report. |
-| `proposals.py` | Proposed temporal-order assumptions; these are not automatically treated as established facts. |
+| `proposals.py` | `PROPOSED_ORDERING_ASSUMPTIONS`: 4 proposed event-order assumptions. Exported but **not applied anywhere**; pass them to `CaseEngine.load(..., ordering_assumptions=...)` only after they are approved. |
+| `__init__.py` | Public exports of the package. |
 
 ## 3. Loading a case
 
@@ -42,7 +43,16 @@ victim_id = engine.victim_id
 report = engine.validation_report
 ```
 
-`CaseEngine.load(case_id="case_001", data_root=None, ordering_assumptions=())` calls the case-data loader, builds indexes and validates the complete case.
+`CaseEngine.load(case_id="case_001", data_root=None, ordering_assumptions=())`:
+
+1. calls `load_case_data` (files → typed records)
+2. checks that `case.json` declares the requested ID (`CASE_ID_MISMATCH`)
+3. runs `validate_case_data` (cross-record checks)
+4. builds the indexes and freezes the engine
+
+Note that `case_id` defaults to `"case_001"`, so always pass it explicitly.
+
+`data_root` defaults to `DEFAULT_DATA_ROOT`, which is `backend/case_data`, found from the module's own location.
 
 `CaseEngine.from_case_data(data, ordering_assumptions=())` builds an engine from an already-loaded `CaseData` object. This is useful for tests and tooling.
 
@@ -68,9 +78,24 @@ The loader rejects:
 - Unknown fields.
 - Invalid record values.
 
-Cross-record validation is available through `validation_report`. Callers should not silently proceed when the report contains errors.
+Problems are **collected, not raised one by one**: each stage raises a single error listing everything it found (`CASE_JSON_INVALID`, `CASE_DATA_MALFORMED`), with labels such as `clues.json[4] (clue_005): ...`.
+
+Cross-record validation (`validate_case_data`) reports `ERROR`, `WARNING` and `INFO` issues.
+**Any ERROR stops the load** with `ContractValidationError` `CASE_DATA_INVALID`.
+A loaded engine's `validation_report` therefore contains only warnings and INFO items.
+For `case_001`, it currently has 29 INFO items and no errors or warnings.
+
+ERROR codes include:
+- `UNKNOWN_FACT_REFERENCE`, `UNKNOWN_EVENT_REFERENCE`
+- `DUPLICATE_ID`, `MISSING_RECORD`, `RECORD_NOT_LISTED_IN_CASE`
+- `CASE_ID_MISMATCH`, `UNSUPPORTED_SCHEMA_VERSION`
+- `VICTIM_LISTED_AS_SUSPECT`, `INVALID_ENTITY_REFERENCE`
+- `TIMESTAMP_INVALID`
+- ordering-assumption cycles and conflicts
 
 Errors use the shared exception types in `shared/contracts/errors.py`.
+
+The engine is read-only: setting or deleting an attribute raises `PermissionDeniedError` (`CASE_ENGINE_READ_ONLY`), and its internal lookup tables are `MappingProxyType` views.
 
 ## 4. Public API
 
@@ -79,7 +104,7 @@ Errors use the shared exception types in `shared/contracts/errors.py`.
 - `engine.case` — typed `Case` record.
 - `engine.case_id` — loaded case identifier.
 - `engine.victim_id` — victim entity identifier.
-- `engine.registry` — immutable `CaseRegistry` containing case, suspects, facts, clues, timeline events and entity references.
+- `engine.registry()` — **a method**; returns the immutable `CaseRegistry` containing case, suspects, facts, clues, timeline events and entity references.
 - `engine.validation_report` — structured validation result.
 - `engine.ordering_assumptions` — assumptions supplied to temporal ordering.
 
@@ -118,7 +143,9 @@ These are strict lookups. Do not treat a missing record as an empty result. Hand
 - `compare_events(first_event_id, second_event_id)`
 - `unresolved_ordering_pairs()`
 
-The returned records preserve canonical case ordering where documented by the implementation.
+Canonical order is the ID order in `case.json`, not the order of records inside each file.
+
+In the running API, mainly `get_clue`, `get_suspect`, `get_fact`, `list_*` and `temporal_descriptor` are used. The relationship indexes and the ordering functions (`compare_events`, `unresolved_ordering_pairs`) are used by validation, tests and tooling.
 
 Query methods are read-only. They never mark clues as discovered or change player state.
 
@@ -132,7 +159,16 @@ A `Clue` is evidence that can be linked to one or more facts.
 
 A `TimelineEvent` may have uncertain timing.
 
-`compare_events` reports the engine's temporal relation and basis rather than inventing a definitive order.
+Every timestamp ends in a certainty tag: `[approximate]`, `[estimated]`, `[unverified]` or `[undetermined]`. A timestamp without a tag is rejected.
+`parse_timestamp` places each event `PRE_DAY_1` (with a numeric offset when the text gives one), `DAY_1`, `DAY_1_TO_DAY_4` or `UNANCHORED`.
+
+`compare_events` returns `BEFORE`, `AFTER` or `UNDETERMINED`, together with its basis, rather than inventing a definitive order. For `case_001`, 56 of the 120 event pairs are undetermined.
+
+Entity IDs are classified by `classify_entity_id`:
+- a suspect ID
+- the victim ID
+- an external reference with an `entity_`, `object_`, `location_` or `player_` prefix, which is allowed without a record
+- otherwise an error, e.g. `suspect_009` with no matching record
 
 Explicit `OrderingAssumption` values are assumptions and must remain distinguishable from source-established chronology.
 

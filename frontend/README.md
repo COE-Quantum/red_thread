@@ -1,39 +1,82 @@
-# Red Thread — The Last Three Days
+# Red Thread — Frontend
 
-Standalone React/Vite frontend for **Case 001: The Silent Witness**. The app now follows a direct flow: landing page → game dashboard → NPC interviews, evidence, timeline, notes, and case theory. No account, login, or external identity provider is required.
+React 19 + Vite 7 client for **Case 001: The Silent Witness**.
+All case content (suspects, clues, timeline, dialogue and progression) comes from the backend REST API. No login is required.
+
+## Requirements
+
+- Node.js **20.19+ or 22.12+** (required by Vite 7)
+- The backend running and reachable (see the root `README.md`), started with CORS allowed for this origin:
+
+```powershell
+cd backend
+$env:API_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+python main.py
+```
 
 ## Run
 
-**Windows:** open the `frontend` folder and double-click `start-windows.bat`. It installs dependencies if needed, starts Vite, and opens the landing page. Keep its server window open. Node.js 20.19+ or 22.12+ must already be installed.
+**Windows:** double-click `frontend\start-windows.bat`. It checks for Node.js, runs `npm ci` the first time, starts Vite on `127.0.0.1` and opens `http://127.0.0.1:5173/`. Keep its server window open.
 
-**Terminal (Windows/macOS/Linux):**
+**Terminal (any OS):**
 
-```sh
+```powershell
+cd frontend
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually `http://localhost:5173`. Do not double-click `index.html`; the Vite app must be served.
+Open the URL Vite prints (usually `http://localhost:5173`). Don't open `index.html` directly; the app must be served by Vite.
 
-Build and test with:
+### Backend address
 
-```sh
-npm run test:smoke
-npm run build
+The API base URL defaults to `http://127.0.0.1:8000/api/v1`. To change it, set `VITE_API_BASE_URL` before starting Vite:
+
+```powershell
+$env:VITE_API_BASE_URL = "http://127.0.0.1:8000/api/v1"
+npm run dev
 ```
 
-The production files are generated in `dist/` and use relative asset paths for subpath hosting.
+## Build and test
 
-## What works in the preview
+```powershell
+npm run test:smoke   # server-side render of the game shell; checks API routes are wired and image assets exist
+npm run build        # production files in dist/ (relative asset paths for subpath hosting)
+npm run preview      # serve the production build locally
+```
 
-- Clicking **Start Game** on the landing page opens the investigation dashboard immediately.
-- The suspects are Anaya Kapoor, Kabir Malhotra, and Dr. Nisha Verma.
-- Prepared questions return scripted sample responses; custom questions receive a safe preview response.
-- The first clue starts available and the remaining nine are revealed in story order.
-- Notes, interviews, clues, links, and the current theory persist in this browser under `red-thread-demo-v2`.
-- The 72-hour indicator is a story label rather than a ticking timer.
-- Connections and theories are player hypotheses; this preview does not declare an official culprit.
+## How it works
 
-## Integration boundary
+| File | Role |
+|---|---|
+| `src/main.jsx` | Landing screen. Loads the playable case from `GET /cases` and `GET /cases/{id}`, keeps local notes and theory in `localStorage`, and switches to the game |
+| `src/Game.jsx` | Game screens: Dashboard, NPCs (interrogation), Evidence, Timeline, Notes, Solve the case |
+| `src/api.js` | `api()` client: unwraps the `{success, data, error}` envelope, throws `ApiError`, and aborts after a timeout. `getOrCreateSession()` resumes or creates a session |
+| `src/story.js` | Presentation-only mapping of API data to UI fields (portraits, icons, suggested questions) |
+| `public/` | Images: `anaya.png`, `kabir.png`, `nisha.png`, `crime-study.png`, `detective-office.png` |
 
-Replace scripted interviews and local case data with the game manager API when backend integration is ready. The backend should own NPC knowledge, authorized clues, authoritative state, timeline, and accusation grading. The current frontend is a local story preview.
+### Backend calls
+
+| Screen or action | Endpoint |
+|---|---|
+| Start | `GET /cases`, `GET /cases/{case_id}` |
+| Session | `GET /sessions/{id}` (resume), otherwise `POST /sessions` |
+| Suspects, timeline | `GET /cases/{case_id}/suspects`, `GET /cases/{case_id}/timeline` |
+| Interrogate | `POST /sessions/{id}/dialogue`; `GET /sessions/{id}/history` to rebuild chats |
+| Finish an interview | `POST /sessions/{id}/interviews/{suspect_id}/complete` |
+| Evidence | `GET /sessions/{id}/evidence`; `POST /sessions/{id}/clues/{clue_id}/discover` |
+
+### What is stored in the browser
+
+| `localStorage` key | Contents |
+|---|---|
+| `red-thread-session-v1` | The backend `session_id` |
+| `red-thread-local-v3` | The player's notes, connections and current theory (client-only; never sent to the backend) |
+
+Sessions live in backend memory. If the backend restarts, `GET /sessions/{id}` returns 404 and the app creates a new session automatically.
+
+## Current limitations
+
+- **"Solve the case" is local only.** It records the player's theory, but the backend has no accusation or grading endpoint yet, so no official culprit is declared.
+- **Replies arrive in one piece.** NPC answers are not streamed; a reply can take several seconds, longer on the first request while the model loads.
+- **Notes stay on one device.** Notes and theory are saved only in this browser.

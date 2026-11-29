@@ -10,6 +10,7 @@ The Case Engine loads the canonical case records. Progression separately loads `
 These files are data, not Python logic.
 
 Current example: `case_data/case_001/` (The Silent Witness).
+It has 3 suspects, 44 facts, 23 clues, 16 timeline events and 5 progression stages.
 
 ## 2. Files
 
@@ -105,15 +106,27 @@ A clue's existence does not mean it has been discovered in a particular game.
 
 ### `timeline.json` — array of timeline records
 
-Timeline records are parsed as `TimelineEvent` in:
+Each record (`TimelineEvent` in `src/case_engine/timeline.py`) contains:
 
-`src/case_engine/timeline.py`
+- `timeline_event_id`
+- `case_id`
+- `timestamp`: free text that **must end in a certainty tag**, e.g. `"approx. 7 years before Day 1 [approximate]"`. Allowed tags: `[approximate]`, `[estimated]`, `[unverified]`, `[undetermined]`. A timestamp without a tag is rejected.
+- `event_description`
+- `involved_entity_ids` (may be empty when the people involved are unknown)
+- `related_fact_ids`
+- `schema_version`
 
-Inspect that class before authoring or changing its fields.
+Ordering is derived only from what the timestamp text states (`src/case_engine/temporal.py`); events on the same day, or with unanchored text, remain unordered.
+The API publishes an event only if **all** its `related_fact_ids` are public baseline facts, so link crime events to gated facts to keep them hidden.
 
-Temporal certainty and ordering are represented separately by:
+### Entity IDs
 
-`src/case_engine/temporal.py`
+IDs in `related_entity_ids`, `source_entity_id` and `involved_entity_ids` must be one of the following:
+- a suspect ID
+- the case's `victim_id`
+- an external reference with the prefix `entity_`, `object_`, `location_` or `player_`; these need no record
+
+An ID with a reserved prefix (`suspect_`, `victim_`, `fact_`, `clue_`, `event_`) that matches no record is an error. So is any other prefix.
 
 ### `progression.json` — one object
 
@@ -176,6 +189,8 @@ Facts explicitly outside the NPC's knowledge. They must not be supplied to that 
 
 Facts the NPC knows but conceals. They are only eligible for dialogue context once unlocked and authorized.
 
+A fact may appear in **at most one** of the three lists for a suspect.
+
 Unlisted facts are not automatically known.
 
 The authorization service only permits the suspect's explicitly permitted known/secret facts.
@@ -198,7 +213,9 @@ Each reaction may include:
 - `required_stage_id`
 - `repeatable`
 
-The runtime validates suspect IDs, clue IDs, fact IDs and required stages.
+Required: `clue_id`, `reaction_type`, `emotional_response`. Allowed `reaction_type`: `acknowledge`, `deflect`, `conceal`, `no_recognition`. Allowed `statement_change`: `none` (default), `acknowledges_discrepancy`. `repeatable` defaults to `true`; set it to `false` for a reaction whose revelations happen only once.
+
+The runtime validates suspect IDs, clue IDs, fact IDs and required stages. A reaction may only reveal facts that the suspect is permitted to know **and** that the clue's `related_fact_ids` include, and there may be at most one reaction per clue per suspect.
 
 Keep reaction claims within the canonical case source.
 
@@ -238,3 +255,12 @@ The LLM must not expand `limits` into invented facts.
 - [ ] Unknown facts are not accidentally placed in known/secret lists.
 - [ ] Reactions do not reveal facts outside the suspect's knowledge or stage authorization.
 - [ ] New schema fields are implemented in shared contracts and loaders before data starts using them.
+- [ ] Spoiler facts are gated (by a stage, a clue link or an NPC secret). Any un-gated fact counts as public and is shown by `GET /cases/{id}/facts`.
+- [ ] Every timeline timestamp ends with a certainty tag.
+
+### Quick validation
+
+```powershell
+cd backend
+python -c "from src.case_engine import CaseEngine; from src.progression import ProgressionGate; e = CaseEngine.load('case_001'); ProgressionGate.from_engine(e); print(e)"
+```

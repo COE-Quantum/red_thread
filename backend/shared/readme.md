@@ -9,9 +9,9 @@ Treat these classes as the backend's interface/ABI at the Python-object level.
 
 The LLM integration team should consume and return these contracts instead of inventing parallel dictionaries or private schemas.
 
-Contracts validate their own fields in `__post_init__`.
+Contracts validate their own fields in `__post_init__` and raise plain `TypeError` / `ValueError`; loaders and services turn those into `ContractValidationError`.
 
-They are generally frozen dataclasses. Construct new values rather than mutating existing instances.
+They are frozen, slotted dataclasses (`@dataclass(frozen=True, slots=True)`). Collections are tuples, never lists. Construct new values with `dataclasses.replace()` rather than mutating existing instances.
 
 ## 2. Contract inventory
 
@@ -22,7 +22,7 @@ They are generally frozen dataclasses. Construct new values rather than mutating
 | `fact.py` | `Fact` | Canonical fact statement and related entities. |
 | `clue.py` | `Clue` | Evidence metadata and fact links. |
 | `game_state.py` | `GameState` | Immutable per-game progress snapshot. |
-| `progression.py` | `ProgressionStage`, `Progression` | Basic typed progression document representation. |
+| `progression.py` | `ProgressionStage`, `Progression` | Typed progression document. **Currently not imported anywhere**; runtime progression uses `src/progression/progression_rules.py`. |
 | `dialogue.py` | `DialogueMessage`, `GenerationLimits`, `DialogueRequest`, `GenerationMetrics`, `DialogueDraft` | Conversation history and LLM request/response boundary. |
 | `api.py` | `APIError`, `APIResponse` | API response envelope. |
 | `errors.py` | `RedThreadError`, `ContractValidationError`, `ResourceNotFoundError`, `PermissionDeniedError`, `StateConflictError`, `ExternalServiceError` | Typed failures. |
@@ -85,9 +85,11 @@ Fields:
 
 `generation_limits` contains:
 
-- `max_tokens`
-- `temperature`
-- `top_p`
+- `max_tokens` (default 512)
+- `temperature` (default 0.7)
+- `top_p` (default 1.0)
+
+Note: the current LLM engine does not read `generation_limits`; it uses its own `LLM_*` environment settings.
 
 #### DialogueDraft
 
@@ -147,9 +149,10 @@ Use these methods at JSON boundaries rather than hand-writing serializers.
 
 The parsers validate object shape and reject duplicate JSON keys.
 
-`DialogueMessage` and history have internal serialization helpers used by the state repository.
+`dialogue.py` also has private helpers to convert `DialogueMessage` history to and from dicts; they are used only by these methods.
+The in-memory repository stores contract objects directly and does not serialize them.
 
-Use the repository's public APIs rather than reaching into those helpers.
+In the current application these JSON methods are not on the request path: requests and drafts are passed as Python objects, and `FactExtractor` builds `DialogueDraft` directly. They exist for a future process or network boundary.
 
 ## 5. Error types
 
@@ -159,7 +162,10 @@ Use the repository's public APIs rather than reaching into those helpers.
 | `ResourceNotFoundError` | Unknown game/case/suspect/clue or missing resource. |
 | `PermissionDeniedError` | Operation is not allowed by progression/authorization policy. |
 | `StateConflictError` | Stale revision, invalid transition, inactive game or stale prepared turn. |
-| `ExternalServiceError` | Failure at an external dependency boundary. |
+| `ExternalServiceError` | Failure at an external dependency boundary. (Defined and mapped to 503, but not raised anywhere yet; LLM failures use `EngineError` in `src/llm/engine_runner.py`.) |
+
+Every error carries `message`, `code` (a specific machine-readable reason, e.g. `REVISION_CONFLICT`) and `details` (a **tuple** of strings: write `details=(text,)` with the trailing comma).
+The class is the category; the code is the reason. `api/errors.py` maps known codes to safe public messages and HTTP statuses; the domain `message` is never sent to clients.
 
 Catch typed errors at service/API boundaries.
 
@@ -173,8 +179,8 @@ Do not convert authorization failures into a normal LLM prompt or silently drop 
 4. `cited_fact_ids` must be a subset of `authorized_fact_ids`.
 5. `cited_clue_ids` must be a subset of `presented_clue_ids`.
 6. Preserve `request_id` and `suspect_id` exactly.
-7. Use `DialogueDraft.from_json()` or `from_dict()` to parse model output.
-8. Call `validate_against_request()` after parsing.
+7. Parse model output with `src.llm.FactExtractor` (or `DialogueDraft.from_json()` / `from_dict()` at a JSON boundary).
+8. Call `validate_against_request()` after parsing (`FactExtractor` already does).
 9. The state manager also validates at completion.
 10. Do not persist raw unvalidated model JSON as a trusted draft.
 

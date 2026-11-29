@@ -1,280 +1,199 @@
-# LLM Interrogation Pipeline & Telemetry Documentation
+# LLM Interrogation Pipeline & Telemetry
 
-**Author:** Devansh Vinayak  
-**Role:** Fact-ID Extraction, Telemetry & Quality Lead  
-**Subsystem:** `backend/src/llm`, `backend/benchmarks`, `backend/tests`  
-**Repository:** `D:\red_thread` (PR Fork: `D:\red_thread_fork`)  
+**Author:** Devansh Vinayak, Fact-ID Extraction, Telemetry & Quality Lead
+**Subsystem:** `backend/src/llm`, `backend/benchmarks`, related tests in `backend/tests`
 
 ---
 
-## 1. Subsystem Mission & Scope
+## 1. Mission and scope
 
-The `src/llm` subsystem serves as the mission-critical bridge between the Red Thread AI Detective game engine and local open-source Large Language Models (`Ollama` / `llama.cpp`):
+`src/llm` is the bridge between the deterministic game backend and a local LLM (Ollama or llama.cpp):
 
-1. **Guaranteed Factual Gating:** Enforces absolute narrative consistency by preventing suspects from referencing case facts or clues they are not authorized to know at the current game stage.
-2. **Resilient Parsing:** Normalizes non-deterministic, messy LLM outputs (markdown blocks, chat preambles, plain text) into validated, schema-compliant `DialogueDraft` objects.
-3. **Sub-800ms Latency SLA Verification:** Accurately instruments streaming sockets to measure Time to First Token (`ttft_ms`), end-to-end generation time, and token throughput.
-4. **Auditable Telemetry & Visualization:** Produces structured CSV logs and interactive HTML visualizer dashboards for Sprint 2 quality audits.
+1. **Grounded replies.** The model only phrases facts and clues the backend has authorized. Unauthorized citations are dropped and leaks are rejected.
+2. **Resilient parsing.** Messy model output (markdown fences, chat preambles, plain text, `<think>` tags) becomes a validated `DialogueDraft`, or a safe fallback.
+3. **Latency SLA verification.** Streaming is instrumented to measure time to first token (`ttft_ms`), generation time and throughput against a < 800 ms TTFT target.
+4. **Auditable telemetry.** CSV logs and an HTML dashboard for quality reviews.
 
 ---
 
-## 2. Architecture & File Layout
+## 2. File layout
 
 ```
 backend/
-├── src/
-│   ├── progression/              # Stage gating & clue confrontation reactions
-│   │   ├── authorization.py      # DialogueRequest generator (authorized_fact_ids)
-│   │   └── evidence_reactions.py # Resolved suspect confrontation states
-│   └── llm/                      # Devansh's Subsystem
-│       ├── __init__.py           # Public module interface
-│       ├── extractor.py          # FactExtractor, citation sanitizer & draft parser
-│       └── profiler.py           # LatencyProfiler, TTFT measurement & SLA evaluator
+├── src/llm/
+│   ├── __init__.py            public exports
+│   ├── service.py             InterrogationService: the facade (retry + fallback)
+│   ├── prompt_synthesizer.py  build_prompt
+│   ├── few_shot_examples.py   two JSON-format examples for the prompt
+│   ├── engine_runner.py       LocalLLMEngine (Ollama / llama.cpp, streaming, typed errors)
+│   ├── extractor.py           FactExtractor (parsing + citation stripping)
+│   ├── reply_checks.py        check_reply (AI-speak, length, hidden-fact leaks)
+│   └── profiler.py            LatencyProfiler (TTFT, throughput, SLA, CSV export)
 ├── benchmarks/
-│   ├── run_latency_benchmark.py  # Live socket streaming runner (50 turns against Ollama)
-│   ├── sprint2_benchmark_report.csv # 50-turn live GPU benchmark dataset
-│   ├── visualize_performance.py # Telemetry statistics engine & CLI summary card
-│   └── benchmark_visualizer.html # Interactive dark-mode Chart.js dashboard
-├── tests/
-│   ├── test_fact_extractor.py    # 7 unit tests (fences, think tags, sanitization)
-│   ├── test_latency_profiler.py  # 3 unit tests (streaming mock, SLA thresholds)
-│   └── test_benchmark_visualizer.py # 2 unit tests (metrics calculation, HTML report)
-└── docs/
-    └── llm_pipeline.md           # This comprehensive architecture and setup guide
+│   ├── run_latency_benchmark.py      live 50-turn streaming benchmark against Ollama
+│   ├── sprint2_benchmark_report.csv  recorded benchmark data
+│   ├── visualize_performance.py      statistics + CLI summary + HTML report
+│   └── benchmark_visualizer.html     generated Chart.js dashboard
+└── tests/
+    ├── test_fact_extractor.py        7 tests
+    ├── test_latency_profiler.py      3 tests
+    ├── test_interrogation_service.py 3 tests
+    ├── test_prompt_assembly.py       14 tests (2 currently failing, see section 5)
+    └── test_benchmark_visualizer.py  2 tests
 ```
 
 ---
 
-## 3. Code Documentation
+## 3. Components
 
-### 3.1. `FactExtractor` (`src/llm/extractor.py`)
+### 3.1 `FactExtractor` (`extractor.py`)
 
-Transforms raw string model responses into strict, typed `DialogueDraft` instances.
+`extract(raw_text, request, metrics) -> ExtractionResult`
 
-* **Multi-Strategy Cascade:**
-  1. `exact_json`: Tries `json.loads()` directly on cleaned text.
-  2. `markdown_fence`: Extracts JSON enclosed within ````json ... ```` or ```` ... ```` code blocks via regex ```` ```(?:json)?\s*(\{[\s\S]*?\})\s*``` ````.
-  3. `enclosed_object`: Isolates the outermost JSON object bracketed between `{` and `}` when conversational preambles ("Sure, here is Kabir's response: {...}") are emitted.
-  4. `fallback_regex`: Catches raw dialogue text when the model fails to output JSON entirely, extracting `"statement"` or using the cleaned text as dialogue.
-* **Reasoning Tag Removal:** Automatically extracts and strips internal model thinking traces (`<think>...</think>`) emitted by reasoning-centric architectures (DeepSeek-R1, Qwen 2.5 thinking variants).
-* **Citation Sanitization (`_sanitize_citations`):**
-  - Cross-references model-cited `used_fact_ids` against `DialogueRequest.authorized_fact_ids`.
-  - Cross-references `used_clue_ids` against `DialogueRequest.presented_clue_ids`.
-  - Automatically drops any unauthorized or hallucinated IDs when `strip_unauthorized=True` (default), preventing game-breaking sequence breaks.
-  - Raises `ValueError` when `strip_unauthorized=False` to assist strict offline regression evaluations.
+1. **Strips reasoning tags.** `<think>...</think>` is removed.
+2. **Parses in order, stopping at the first that works:**
+   1. `exact_json`: `json.loads` on the cleaned text
+   2. `markdown_fence`: JSON inside a ```` ```json ```` fence
+   3. `enclosed_object`: the outermost `{...}` after a preamble
+   4. `fallback_regex`: no JSON at all, so the cleaned text becomes the reply, and `fact_###` / `clue_###` patterns are collected as citations
+3. **Sanitizes citations (inside `extract`).** IDs are lower-cased, de-duplicated, and checked:
+   - `cited_fact_ids` against `request.authorized_fact_ids`
+   - `cited_clue_ids` against `request.presented_clue_ids`
+   - With `strip_unauthorized=True` (the default), unauthorized IDs are dropped and reported in `stripped_fact_ids` / `stripped_clue_ids`.
+   - With `strip_unauthorized=False`, they are kept, and `draft.validate_against_request` raises `ContractValidationError` (`DRAFT_UNAUTHORIZED_FACT`). This mode is for strict offline evaluation.
+4. **Builds the result.** It builds the `DialogueDraft` and runs `validate_against_request`, returning `ExtractionResult(draft, parse_strategy, raw_content, stripped_fact_ids, stripped_clue_ids)`.
 
-### 3.2. `LatencyProfiler` (`src/llm/profiler.py`)
+### 3.2 `check_reply` (`reply_checks.py`)
 
-Instruments real-time token streams against the Sprint 2 sub-800ms SLA target.
+Returns a list of problems; an empty list means usable. It flags:
+- empty replies, and replies over `MAX_REPLY_CHARS = 600`
+- "AI-speak", such as "as an AI…" or "I'm sorry, but"
+- internal IDs (`fact_###`, `clue_###`) appearing in the spoken text
+- **leaks**: `LEAK_WINDOW = 5` or more consecutive words copied from the statement of any fact the suspect is not authorized to use
 
-* **High-Precision Monotonic Timing:** Uses Python's `time.perf_counter()` for sub-millisecond precision.
-* **`measure_stream(stream_generator)`:**
-  - Dispatches request timestamp `t_start`.
-  - Measures Time to First Token (`ttft_ms = (t_first_chunk - t_start) * 1000`) on socket delivery of chunk 1.
-  - Measures total generation duration (`generation_time_ms = (t_end - t_start) * 1000`).
-  - Calculates decoding throughput (`tokens_per_sec = token_count / total_seconds`).
-  - Evaluates SLA compliance (`sla_passed = ttft_ms < sla_threshold_ms`).
-* **`record_turn(...)` & `export_csv(target_file)`:**
-  - Persists structured metrics per turn into a standardized CSV schema:
-    `turn_id, request_id, suspect_id, prompt_tokens, completion_tokens, ttft_ms, generation_time_ms, tokens_per_sec, sla_passed`.
+### 3.3 `InterrogationService` (`service.py`)
 
-### 3.3. `run_latency_benchmark.py` (`benchmarks/`)
+Runs prompt → engine → extract → check, up to `max_attempts=2` times, with a stricter prompt on the second try.
+- Engine errors are **not** retried; they go straight to the fallback.
+- Output that was cut off, failed to parse, or had problems is retried.
+- It never raises for model problems: the last resort is `fallback_reply` (`is_fallback=True`, no citations).
 
-A live inference runner that benchmarks local engine instances over HTTP sockets.
+See `backend_integration_guide.md` for the call signature.
 
-* **Health Verification (`check_engine_health`):** Verifies the engine is reachable and checks installed models via `/api/tags`.
-* **Socket Streaming (`stream_ollama`):** Connects to `POST /api/generate` with `"stream": True` and yields chunks as they arrive across the TCP socket.
-* **Warm-up Turn:** Issues turn 0 to compile CUDA kernels and populate model weights into VRAM before beginning recorded turns.
-* **IPv4 Loopback Enforced:** Uses `http://127.0.0.1:11434` to prevent Windows IPv6 DNS resolution stalls.
+### 3.4 `LatencyProfiler` (`profiler.py`)
 
-### 3.4. `visualize_performance.py` (`benchmarks/`)
+- `measure_stream(...)` uses `time.perf_counter()`:
+  - `ttft_ms` = time to the first chunk
+  - `generation_time_ms` = total time
+  - `tokens_per_sec` = throughput
+  - `sla_passed` = `ttft_ms < target`. The service uses `target_ttft_ms=800`.
+- `record_turn(...)` and `export_csv(path)` write one row per turn with the columns `turn_id, request_id, suspect_id, prompt_tokens, completion_tokens, ttft_ms, generation_time_ms, tokens_per_sec, sla_passed`.
 
-A standalone telemetry processor that requires zero external third-party Python packages.
+### 3.5 `run_latency_benchmark.py`
 
-* **Metric Calculations (`compute_summary_metrics`):** Computes Min, Mean, Median (P50), P90, P95, P99, Max, and SLA pass rates.
-* **Terminal Summary Card (`print_cli_summary`):** Formats an ASCII dashboard for terminal feedback.
-* **Interactive HTML Dashboard (`generate_html_report`):**
-  - Generates `benchmark_visualizer.html` styled with the Red Thread cyber-noir dark UI.
-  - Embeds interactive Chart.js graphs:
-    1. **TTFT vs 800ms SLA Threshold:** Displays individual turns against a red dashed threshold.
-    2. **Latency Breakdown:** Stacked bar chart of TTFT vs remaining generation time.
-    3. **Token Generation Speed:** Real-time decoding throughput (tok/s).
-    4. **Completion Tokens vs Duration:** Output scaling curve.
-  - Interactive searchable, sortable data table for all 50 recorded turns.
+A live runner that talks to Ollama over HTTP:
+- checks the engine is healthy and the model is installed
+- streams from `POST /api/generate`
+- runs a warm-up turn before the recorded turns
+- uses `127.0.0.1`, not `localhost`, to avoid a Windows IPv6 resolution delay
+
+Arguments: `--url`, `--model` (default `qwen2.5:3b`), `--turns` (default 50), `--output`.
+
+### 3.6 `visualize_performance.py`
+
+Standard library only.
+- `parse_benchmark_csv` and `compute_summary_metrics` compute min, mean, median, P90, P95, P99, max and the SLA pass rate.
+- `print_cli_summary` prints a summary card in the terminal.
+- `generate_html_report` writes `benchmark_visualizer.html` with Chart.js charts:
+  - TTFT against the 800 ms line
+  - latency breakdown
+  - throughput
+  - completion tokens against duration
+  - a sortable table of the turns
+
+Arguments: `--csv`, `--output`, `--model`, `--open`, `--quiet`.
 
 ---
 
-## 4. Environment & Setup Guide
+## 4. Setup
 
-### 4.1. Prerequisites
+### Prerequisites
+- Python 3.10+
+- [Ollama](https://ollama.com) (or a llama.cpp server)
+- Optional: an NVIDIA GPU with 6 GB+ VRAM (CPU works, but more slowly)
 
-* **Operating System:** Windows 10/11 (or Linux/macOS)
-* **Python:** Python 3.10+ (tested and verified on **Python 3.12.0**)
-* **Inference Engine:** [Ollama](https://ollama.ai) (or `llama-server.exe`)
-* **Hardware:** NVIDIA GPU with 6GB+ VRAM recommended (tested on NVIDIA GeForce RTX 4050 Laptop GPU, 6GB GDDR6, CUDA 13.5). CPU mode is also supported.
-
-### 4.2. Step-by-Step Setup
-
-#### Step 1: Clone and Navigate to Backend
+### Steps (PowerShell, from the repository root)
 
 ```powershell
-cd D:\red_thread\backend
-```
-
-#### Step 2: Install Python Dependencies
-
-The subsystem is intentionally designed with zero heavy dependencies:
-
-```powershell
-# Core dependency: pytest and pydantic
-pip install pytest pydantic
-```
-
-#### Step 3: Install and Start Ollama
-
-Ensure Ollama is running in your Windows system tray or start it manually:
-
-```powershell
-ollama serve
-```
-
-#### Step 4: Download Target Model
-
-Pull the official 3B parameter model selected for Red Thread interrogation:
-
-```powershell
-ollama pull qwen2.5:3b
-```
-
-Verify model availability:
-
-```powershell
+cd backend
+pip install -r requirements.txt
+ollama pull qwen2.5:3b-instruct-q4_K_M     # model used by the app (LLM engine default)
 ollama list
-# Output should contain: qwen2.5:3b (3.1 GB)
 ```
 
-> [!IMPORTANT]
-> **Windows IPv6 Network Configuration Note:**  
-> On Windows, connecting to `http://localhost:11434` can introduce an artificial ~2000ms delay in Python's `urllib` while the Windows socket resolver attempts IPv6 `::1` resolution before falling back to IPv4. Always use `http://127.0.0.1:11434` across all benchmark and profiling scripts.
+> **Windows note:** use `http://127.0.0.1:11434`, not `http://localhost:11434`. Resolving `localhost` may try IPv6 `::1` first and add about 2 seconds per connection.
+
+The benchmark script defaults to the tag `qwen2.5:3b`. To benchmark the exact model the app uses, pass `--model qwen2.5:3b-instruct-q4_K_M`.
 
 ---
 
-## 5. Execution Commands & Verification
+## 5. Commands
 
-### 5.1. Run Automated Unit Tests (12 Tests)
-
-From `D:\red_thread\backend`:
+### Unit tests
 
 ```powershell
-python -m pytest tests/ -v
+cd backend
+python -m pytest tests/test_fact_extractor.py tests/test_latency_profiler.py tests/test_interrogation_service.py tests/test_benchmark_visualizer.py -v
+python -m pytest -q          # whole backend, including the API tests
 ```
 
-**Expected Result:**
-```
-tests/test_benchmark_visualizer.py::test_parse_benchmark_csv_and_compute_metrics PASSED
-tests/test_benchmark_visualizer.py::test_generate_html_report_creates_valid_file PASSED
-tests/test_fact_extractor.py::test_clean_json_extraction PASSED
-tests/test_fact_extractor.py::test_markdown_fence_extraction PASSED
-tests/test_fact_extractor.py::test_preamble_and_enclosed_json PASSED
-tests/test_fact_extractor.py::test_stripping_think_tags PASSED
-tests/test_fact_extractor.py::test_strips_unauthorized_facts_by_default PASSED
-tests/test_fact_extractor.py::test_raises_error_when_strip_unauthorized_disabled PASSED
-tests/test_fact_extractor.py::test_fallback_regex_on_plain_text PASSED
-tests/test_latency_profiler.py::test_measure_stream PASSED
-tests/test_latency_profiler.py::test_record_turn_sla_pass_and_fail PASSED
-tests/test_latency_profiler.py::test_benchmark_suite_and_csv_export PASSED
-============================= 12 passed in 0.33s =============================
-```
+**Known issue:** `test_prompt_assembly.py::test_history_is_limited_to_last_four_turns` and `::test_includes_only_authorized_and_revealed_facts` fail. The prompt now renders facts as `[fact_001] …` and keeps the last **6** history messages; the tests expect `fact_001: …` and 4.
 
-### 5.2. Run 50-Turn Live Streaming Latency Benchmark
-
-Execute the live benchmark against your running Ollama engine:
+### Live benchmark
 
 ```powershell
-python -m benchmarks.run_latency_benchmark --model qwen2.5:3b --turns 50 --output benchmarks/sprint2_benchmark_report.csv
+python -m benchmarks.run_latency_benchmark --model qwen2.5:3b-instruct-q4_K_M --turns 50 --output benchmarks/sprint2_benchmark_report.csv
 ```
 
-### 5.3. Generate and View Performance Visualizer
-
-Generate the dashboard and open it in your browser:
+### Dashboard
 
 ```powershell
-# Print summary card and generate HTML
-python -m benchmarks.visualize_performance
-
-# Or generate and automatically launch in default browser:
-python -m benchmarks.visualize_performance --open
+python -m benchmarks.visualize_performance            # summary card + HTML
+python -m benchmarks.visualize_performance --open     # also open it in the browser
 ```
 
-File location: [benchmark_visualizer.html](file:///D:/red_thread/backend/benchmarks/benchmark_visualizer.html)
+Output: `backend/benchmarks/benchmark_visualizer.html`.
 
 ---
 
-## 6. Phases to Reach the End Goal
+## 6. Recorded results
 
-Devansh's subsystem roadmap is divided into 5 structured phases:
+50 live turns, `qwen2.5:3b` (Q4_K_M) on Ollama, NVIDIA GeForce RTX 4050 Laptop GPU (6 GB).
+Recomputed from `sprint2_benchmark_report.csv` with `compute_summary_metrics`:
 
-```
-[Phase 1: Multi-Strategy Parser] ──> [Phase 2: Socket Telemetry & SLA]
-             │                                        │
-             ▼                                        ▼
-[Phase 3: Live GPU Benchmark]    ──> [Phase 4: Telemetry Visualizer]
-             │                                        │
-             └───────────────────┬────────────────────┘
-                                 ▼
-                     [Phase 5: Upstream Engine
-                      Integration & PR Delivery]
-```
-
-### Phase 1: Contract Adherence & Multi-Strategy Parser (Completed)
-* **Goal:** Parse LLM output into validated `DialogueDraft` without exceptions, strip thinking tags, and eliminate hallucinated fact IDs.
-* **Deliverable:** `src/llm/extractor.py` and `tests/test_fact_extractor.py`.
-* **Exit Criteria:** Zero parse failures across clean JSON, markdown code blocks, conversational preambles, and unformatted raw text.
-
-### Phase 2: Socket Streaming Telemetry & SLA Profiler (Completed)
-* **Goal:** Instrument streaming chunk responses with sub-millisecond precision, evaluate the `< 800ms` SLA threshold, and record structured telemetry.
-* **Deliverable:** `src/llm/profiler.py` and `tests/test_latency_profiler.py`.
-* **Exit Criteria:** Accurately calculates `ttft_ms`, `generation_time_ms`, and `tokens_per_sec`; exports standardized CSV schema.
-
-### Phase 3: Live Hardware Benchmark & Engine Validation (Completed)
-* **Goal:** Benchmark real inference with the target 3B model on consumer hardware to prove Sprint 2 viability.
-* **Deliverable:** `benchmarks/run_latency_benchmark.py` and `benchmarks/sprint2_benchmark_report.csv`.
-* **Measured Outcome:**
-  - Evaluated on **Qwen2.5-3B-Instruct (Q4_K_M)** via Ollama on **NVIDIA GeForce RTX 4050 Laptop GPU**.
-  - **Min TTFT:** `25.90 ms`
-  - **Mean TTFT:** `45.96 ms` (Target SLA `< 800ms` -> **17.4x faster**)
-  - **P95 TTFT:** `72.47 ms`
-  - **Mean Throughput:** `30.92 tokens/sec`
-  - **SLA Pass Rate:** **100.0% (50/50 turns)**
-
-### Phase 4: Telemetry Visualization & Interactive Quality Dashboard (Completed)
-* **Goal:** Provide developers and team leads with visual verification of system performance.
-* **Deliverable:** `benchmarks/visualize_performance.py`, `benchmarks/benchmark_visualizer.html`, and `tests/test_benchmark_visualizer.py`.
-* **Exit Criteria:** CLI summary table and interactive Chart.js graphs (TTFT vs SLA, latency breakdown, throughput, and token length correlation).
-
-### Phase 5: Upstream Engine Integration & PR Delivery (Active Phase)
-* **Goal:** Merge the extraction and telemetry subsystem into the main backend engine pipeline and submit the official Pull Request.
-* **Sub-Tasks:**
-  1. Synchronize all verified files to PR staging repository `D:\red_thread_fork`.
-  2. Verify end-to-end integration with `src.progression.authorization` (`PreparedDialogueTurn`) and `case_data/case_001/progression.json`.
-  3. Verify evidence confrontation mapping with `case_data/case_001/npc_knowledge.json`.
-  4. Submit clean Pull Request from `D:\red_thread_fork` to upstream `D:\red_thread`.
-
----
-
-## 7. Measured Telemetry Summary Table
-
-| Metric | Measured Result (`qwen2.5:3b`) | Sprint 2 SLA Target | Status |
+| Metric | Result | Target | Status |
 |---|---|---|:---:|
-| **Evaluated Model** | `qwen2.5:3b` (Q4_K_M, 3.09B params) | 3B Parameter Class | **Compliant** |
-| **Hardware** | NVIDIA GeForce RTX 4050 Laptop GPU (6GB VRAM) | Consumer Hardware | **Compliant** |
-| **Inference Engine** | Local Ollama (`127.0.0.1:11434`) | Local Engine | **Compliant** |
-| **Sample Size** | **50 Live Consecutive Turns** | 50 Turns | **Complete** |
-| **SLA Pass Rate** | **100.0% (50 / 50)** | &ge; 95.0% | **PASSED** |
-| **Min TTFT** | **25.90 ms** | &lt; 800.0 ms | **PASSED** |
-| **Mean TTFT** | **45.96 ms** | &lt; 800.0 ms | **PASSED** |
-| **P95 TTFT** | **72.47 ms** | &lt; 800.0 ms | **PASSED** |
-| **Max TTFT (Cold Start)** | **217.19 ms** | &lt; 800.0 ms | **PASSED** |
-| **Mean Throughput** | **30.92 tokens/sec** | &gt; 20 tokens/sec | **PASSED** |
-| **Mean Generation Time** | **611.89 ms** | &mdash; | **Optimal** |
-| **Parsing Robustness** | **100% (46 exact_json, 4 fallback_regex)** | Zero Unhandled Crashes | **PASSED** |
+| SLA pass rate | 100% (50/50) | ≥ 95% | PASS |
+| Min TTFT | 25.90 ms | < 800 ms | PASS |
+| Mean TTFT | 45.96 ms | < 800 ms | PASS |
+| Median TTFT | 38.23 ms | | |
+| P95 TTFT | 65.56 ms | < 800 ms | PASS |
+| Max TTFT (first turn) | 217.19 ms | < 800 ms | PASS |
+| Mean throughput | 30.92 tokens/s | > 20 tokens/s | PASS |
+| Mean generation time | 611.89 ms | | |
+| Mean completion length | 18.9 tokens (prompt: 42 tokens per turn) | | |
+
+These figures come from the benchmark's own short prompt (42 tokens). A real interrogation prompt is much longer (persona, facts, few-shot examples), so in-game TTFT will be higher. The CSV does not record which parse strategy each turn used.
+
+---
+
+## 7. Roadmap status
+
+| Phase | Deliverable | Status |
+|---|---|---|
+| 1. Multi-strategy parser | `extractor.py`, `test_fact_extractor.py` | Done |
+| 2. Streaming telemetry and SLA profiler | `profiler.py`, `test_latency_profiler.py` | Done |
+| 3. Live GPU benchmark | `run_latency_benchmark.py`, `sprint2_benchmark_report.csv` | Done |
+| 4. Telemetry dashboard | `visualize_performance.py`, `benchmark_visualizer.html` | Done |
+| 5. Backend integration | `InterrogationService` wired into `POST /sessions/{id}/dialogue` via `DialogueService` | Done |
+| Next | Expose streaming (`stream_reply`) through an API route; measure TTFT with real game prompts; update the two stale prompt tests | Open |
