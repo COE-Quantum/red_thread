@@ -86,7 +86,7 @@ The last command runs the complete new Sprint 1/Sprint 2 marked set. The live Ol
 For the real local model test, first follow `OLLAMA_INTEGRATION_TEST_SETUP.md`, then run:
 
 ```bash
-python -m pytest tests/test_pipeline_ollama_integration.py -m ollama -v -s
+python -m pytest tests/test_pipeline_ollama_integration.py  -v -s
 ```
 
 ## Scope notes and workflow deviations

@@ -349,7 +349,8 @@ def build_prompt(
     question = question.replace("</player_question>", "<\\/player_question>")
 
     # 4. Context History & Clues
-    history = _history_text(_get(request, "dialogue_history", []), limit=6, suspect_name=name)
+    # limit = 4 
+    history = _history_text(_get(request, "dialogue_history", []), limit=4, suspect_name=name)
     if clue_ids is not None:
         presented_clue_ids = tuple(clue_ids)
     else:
