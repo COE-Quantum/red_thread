@@ -40,18 +40,18 @@ A test should use `tmp_path` when it needs to break a JSON file. Never damage th
 
 ## Test file map and sprint scope
 
-| Test file | Sprint story | What it checks |
+| Test file  | What it checks |
 |---|---|---|
-| `test_case_data_loader.py` | Sprint 1 — A1 | Required JSON files load; missing, malformed or unexpected data is rejected |
-| `test_case_validation.py` | Sprint 1 — A1/A2 | Case, clue, fact and timeline references agree; invalid records are reported |
-| `test_case_engine.py` | Sprint 1 — A2 | The engine reads records, finds IDs and does not invent timeline order |
-| `test_temporal.py` | Sprint 1 — A2 | Timestamp certainty labels and safe event ordering |
-| `test_case_data_invariants.py` | Sprint 1 — A1/A2 | IDs, record lists and cross-file fact references stay consistent |
-| `test_telemetry_safety.py` | Supporting — G1 | Profiler stores performance measurements without prompt or story text |
-| `test_npc_knowledge.py` | Sprint 2 — B1 | Current known, unknown and secret NPC fact lists are valid |
-| `test_context_authorization.py` | Sprint 2 — B1/C1 | Only backend-authorized facts reach an NPC dialogue context and prompt |
-| `test_pipeline_integration.py` | Sprint 2 — C2 | Checks the pipeline with a fixed fake model response; fast and repeatable |
-| `test_pipeline_ollama_integration.py` | Sprint 2 — C2 | Calls the real local Ollama model through the complete DialoguePipeline |
+| `test_case_data_loader.py`  | Required JSON files load; missing, malformed or unexpected data is rejected |
+| `test_case_validation.py` | Case, clue, fact and timeline references agree; invalid records are reported |
+| `test_case_engine.py`  | The engine reads records, finds IDs and does not invent timeline order |
+| `test_temporal.py`  | Timestamp certainty labels and safe event ordering |
+| `test_case_data_invariants.py`  | IDs, record lists and cross-file fact references stay consistent |
+| `test_telemetry_safety.py` | Profiler stores performance measurements without prompt or story text |
+| `test_npc_knowledge.py` | Current known, unknown and secret NPC fact lists are valid |
+| `test_context_authorization.py`| Only backend-authorized facts reach an NPC dialogue context and prompt |
+| `test_pipeline_integration.py`  | Checks the pipeline with a fixed fake model response; fast and repeatable |
+| `test_pipeline_ollama_integration.py`  | Calls the real local Ollama model through the complete DialoguePipeline |
 
 ## Python terms used in the tests
 
