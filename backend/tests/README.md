@@ -41,7 +41,7 @@ A test should use `tmp_path` when it needs to break a JSON file. Never damage th
 ## Test file map and sprint scope
 
 | Test file  | What it checks |
-|---|---|---|
+|---|---|
 | `test_case_data_loader.py`  | Required JSON files load; missing, malformed or unexpected data is rejected |
 | `test_case_validation.py` | Case, clue, fact and timeline references agree; invalid records are reported |
 | `test_case_engine.py`  | The engine reads records, finds IDs and does not invent timeline order |
