@@ -27,7 +27,7 @@ from .engine_runner import EngineError, LocalLLMEngine
 from .extractor import ExtractionResult, FactExtractor
 from .profiler import LatencyProfiler
 from .prompt_synthesizer import build_prompt
-from .reply_checks import check_reply
+from .reply_checks import REPEAT_PROBLEM, check_reply
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +47,15 @@ class InterrogationResponse:
     fallback_reason: str | None = None
     attempts: int = 1
     problems: tuple[str, ...] = ()
+
+
+def _previous_replies(request: DialogueRequest) -> tuple[str, ...]:
+    """This suspect's earlier lines in the conversation (to catch parroted answers)."""
+    return tuple(
+        message.content
+        for message in request.dialogue_history
+        if getattr(message, "speaker_type", None) == "suspect"
+    )
 
 
 def _looks_like_broken_json(text: str) -> bool:
@@ -111,9 +120,11 @@ class InterrogationService:
         reactions = tuple(reactions or ())
         concealed = tuple(concealed_fact_ids or ())
         hidden = tuple(hidden_statements or ())
+        previous = _previous_replies(request)
         req_data = self._prepare_request_data(request, revision)
         problems: list[str] = []
         prompt = ""
+        repeated_line: str | None = None  # set when the last attempt parroted an earlier answer
 
         for attempt in range(1, self.max_attempts + 1):
             try:
@@ -125,6 +136,7 @@ class InterrogationService:
                     reactions=reactions,
                     concealed_fact_ids=concealed,
                     strict=attempt > 1,
+                    avoid_repeating=repeated_line,
                 )
             except (ValueError, TypeError, FileNotFoundError) as exc:
                 # The authorized context could not be rendered; never guess at it.
@@ -149,15 +161,20 @@ class InterrogationService:
                 problems.append(f"extraction failed: {exc}")
                 continue
 
-            found = check_reply(extraction_res.draft.content, hidden)
+            found = check_reply(extraction_res.draft.content, hidden, previous)
             if extraction_res.parse_strategy == "fallback_regex" and _looks_like_broken_json(
                 extraction_res.draft.content
             ):
                 # Unparseable JSON fragments must never be shown to the player as speech.
                 found.append("malformed JSON output")
-            if found:
+            last_attempt = attempt == self.max_attempts
+            if found and not (last_attempt and found == [REPEAT_PROBLEM]):
                 problems.extend(found)
+                if REPEAT_PROBLEM in found:
+                    repeated_line = extraction_res.draft.content
                 continue
+            # A repeated answer on the final attempt is still better than the canned fallback.
+            problems.extend(found)
 
             return InterrogationResponse(
                 draft=extraction_res.draft,
