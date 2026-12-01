@@ -41,6 +41,9 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        if settings.llm_warmup:
+            # Background thread: the API answers immediately while the model loads.
+            container.llm.start_warmup()
         yield
         container.close()
 
