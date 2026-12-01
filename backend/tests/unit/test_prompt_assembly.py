@@ -47,11 +47,11 @@ class PromptAssemblyTests(unittest.TestCase):
         self.assertIn("lost her eyesight at 19", prompt)
         self.assertIn("sound, touch and rhythm rather than sight", prompt)
         self.assertIn("guarded, perceptive, composed", prompt)
-
+    #to align with _render_facts() change fact_001 : ... -> [fact_001]
     def test_includes_only_authorized_and_revealed_facts(self) -> None:
         prompt = build_prompt(MOCK_REQUEST, knowledge=MOCK_KNOWLEDGE)
-        self.assertIn("fact_001: Anaya is a musician.", prompt)
-        self.assertIn("fact_010: A permitted case detail revealed at stage two.", prompt)
+        self.assertIn("[fact_001] Anaya is a musician.", prompt)
+        self.assertIn("[fact_010] A permitted case detail revealed at stage two.", prompt)
         self.assertNotIn("A future fact that must remain hidden.", prompt)
 
     def test_history_is_limited_to_last_four_turns(self) -> None:
