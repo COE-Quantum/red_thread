@@ -144,6 +144,27 @@ docs/                  team handoff documents
 - [Ollama](https://ollama.com)
 - Optional: an NVIDIA GPU with 6 GB+ VRAM (CPU works, but more slowly)
 
+### Quick start
+From the repository root:
+```powershell
+.\start.ps1
+```
+Or double-click `start.cmd`. The script:
+- checks the prerequisites
+- starts Ollama and downloads the model if it is missing
+- creates `backend\.venv` and installs the Python and npm packages
+- starts the backend and frontend, then opens `http://127.0.0.1:5173`
+
+Later runs reinstall packages only when `requirements.txt` or `package-lock.json` change. Both servers log to the same terminal. Press **Ctrl+C** to stop everything, including an Ollama server the script started.
+
+| Option | Effect |
+|---|---|
+| `-NoLlm` | Skip Ollama. The game loads, but suspects cannot answer. |
+| `-NoBrowser` | Do not open the browser. |
+| `-BackendPort` / `-FrontendPort` | Use other ports (defaults: 8000 / 5173). |
+
+Settings come from the shell environment first, then from `backend\.env` (copy `backend\.env.example`). Steps 1–3 below do the same thing by hand.
+
 ### 1. Local model
 ```powershell
 ollama pull qwen2.5:3b-instruct-q4_K_M
