@@ -49,7 +49,7 @@ A test should use `tmp_path` when it needs to break a JSON file. Never damage th
 | `test_case_data_invariants.py`  | IDs, record lists and cross-file fact references stay consistent |
 | `test_telemetry_safety.py` | Profiler stores performance measurements without prompt or story text |
 | `test_npc_knowledge.py` | Current known, unknown and secret NPC fact lists are valid |
-| `test_context_authorization.py`| Only backend-authorized facts reach an NPC dialogue context and prompt |
+| `test_context_authorization.py`| The backend authorizes only permitted NPC facts, and the player cannot supply authorized fact IDs |
 | `test_pipeline_integration.py`  | Current FastAPI dialogue route using real `DialogueService`, `AuthorizationService` and `InterrogationService`; only the low-level LLM engine is fake  |
 | `test_pipeline_ollama_integration.py`  | Opt-in live Ollama test through the current API route, `AuthorizationService` and `InterrogationService` |
 
@@ -94,11 +94,11 @@ python -m pytest tests/test_pipeline_ollama_integration.py  -v -s
 - **Sessions:** The current project uses `InMemoryGameStateRepository`. Session state is held in memory and disappears when the backend process restarts. The new tests do not claim that sessions are saved or recoverable after restart.
 - **Fallback/retry:** No new test in this suite checks fallback or retry behaviour. Older fallback-related tests have not been changed; the team can edit them later as requested.
 - **AI beliefs:** The current NPC JSON contract contains known, unknown and secret fact lists. It does not accept an authored `beliefs` field. Belief data should be added only after the data contract and case files are approved together.
-- **Dialogue flow:** The integration test follows the `DialoguePipeline` path present in the supplied project ZIP. PR #14's proposed `InterrogationService` integration is not treated as merged code.
+- **Dialogue flow:** The integration tests follow the current API path: `DialogueService` → `AuthorizationService` → `InterrogationService`. The legacy `src/dialogue_generator` module (`DialoguePipeline`) has been removed and is no longer tested.
 - **Fake-model integration:** `test_pipeline_integration.py` uses a fixed fake response. It checks deterministic backend flow without starting Ollama.
 - **Real-model integration:** `test_pipeline_ollama_integration.py` calls the configured local Ollama model. It is opt-in and needs `RUN_OLLAMA_TESTS=1`. It checks one successful C2 response; it does not test fallback/retry handling, the API route or session durability. Setup steps are in `Ollama_integration_test_setup.md`.
 - **Telemetry:** The telemetry tests check the profiler record and CSV shape. They do not prove that every application log has been privacy-audited or that a production SLA is met.
 
 ## Where expected results come from
 
-The tests use actual JSON files, real Python contracts, CaseEngine, authorization services and dialogue pipeline classes from this repository. For critical story facts — for example, which suspect knows a fact — the narrative owner or backend lead should approve the expected result. Do not blindly calculate every expected result from the same function being tested, because the same defect could then exist in both the code and the test.
+The tests use actual JSON files, real Python contracts, CaseEngine, authorization services and `InterrogationService` dialogue classes from this repository. For critical story facts — for example, which suspect knows a fact — the narrative owner or backend lead should approve the expected result. Do not blindly calculate every expected result from the same function being tested, because the same defect could then exist in both the code and the test.
