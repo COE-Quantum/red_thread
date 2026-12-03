@@ -50,8 +50,8 @@ A test should use `tmp_path` when it needs to break a JSON file. Never damage th
 | `test_telemetry_safety.py` | Profiler stores performance measurements without prompt or story text |
 | `test_npc_knowledge.py` | Current known, unknown and secret NPC fact lists are valid |
 | `test_context_authorization.py`| Only backend-authorized facts reach an NPC dialogue context and prompt |
-| `test_pipeline_integration.py`  | Checks the pipeline with a fixed fake model response; fast and repeatable |
-| `test_pipeline_ollama_integration.py`  | Calls the real local Ollama model through the complete DialoguePipeline |
+| `test_pipeline_integration.py`  | Current FastAPI dialogue route using real `DialogueService`, `AuthorizationService` and `InterrogationService`; only the low-level LLM engine is fake  |
+| `test_pipeline_ollama_integration.py`  | Opt-in live Ollama test through the current API route, `AuthorizationService` and `InterrogationService` |
 
 ## Python terms used in the tests
 
@@ -96,7 +96,7 @@ python -m pytest tests/test_pipeline_ollama_integration.py  -v -s
 - **AI beliefs:** The current NPC JSON contract contains known, unknown and secret fact lists. It does not accept an authored `beliefs` field. Belief data should be added only after the data contract and case files are approved together.
 - **Dialogue flow:** The integration test follows the `DialoguePipeline` path present in the supplied project ZIP. PR #14's proposed `InterrogationService` integration is not treated as merged code.
 - **Fake-model integration:** `test_pipeline_integration.py` uses a fixed fake response. It checks deterministic backend flow without starting Ollama.
-- **Real-model integration:** `test_pipeline_ollama_integration.py` calls the configured local Ollama model. It is opt-in and needs `RUN_OLLAMA_TESTS=1`. It checks one successful C2 response; it does not test fallback/retry handling, the API route or session durability. Setup steps are in `OLLAMA_INTEGRATION_TEST_SETUP.md`.
+- **Real-model integration:** `test_pipeline_ollama_integration.py` calls the configured local Ollama model. It is opt-in and needs `RUN_OLLAMA_TESTS=1`. It checks one successful C2 response; it does not test fallback/retry handling, the API route or session durability. Setup steps are in `Ollama_integration_test_setup.md`.
 - **Telemetry:** The telemetry tests check the profiler record and CSV shape. They do not prove that every application log has been privacy-audited or that a production SLA is met.
 
 ## Where expected results come from
