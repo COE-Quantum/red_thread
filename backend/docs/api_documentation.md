@@ -359,4 +359,5 @@ backend/
 * No streaming endpoint: `InterrogationService.stream_reply` and the engine's SSE/NDJSON helpers exist but no route exposes them.
 * Each dialogue turn performs an LLM health probe before generating, which adds one extra local HTTP call per question.
 * After `503 LLM_TIMEOUT` the generation thread cannot be cancelled; it keeps one of the `API_LLM_CONCURRENCY`
-  slots busy until the engine's own deadline (`LLM_TOTAL_DEADLINE_S`, default 30 s) ends it.
+  slots busy until the engine's own limits end it (`LLM_FIRST_TOKEN_TIMEOUT_S` / `LLM_COLD_START_TIMEOUT_S`
+  for the first token, then `LLM_TOTAL_DEADLINE_S`, default 30 s, for generation).

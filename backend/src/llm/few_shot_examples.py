@@ -1,7 +1,9 @@
-"""Compact few-shot examples for structured, grounded suspect replies.
+"""Compact few-shot examples that show the JSON reply format and how to cite IDs.
 
-Examples demonstrate output shape and sensory style only. The cited IDs are
-illustrative and must also be present in the request's authorized ID lists.
+The examples are deliberately about an unrelated, made-up situation (a bakery) with IDs
+that no case uses. Small models copy example wording verbatim, so an example that sounded
+like a real suspect (the old "rhythm of footsteps" line citing the real clue_006) ended up
+as every suspect's answer. ``reply_checks`` also rejects replies that copy these lines.
 """
 
 from __future__ import annotations
@@ -11,35 +13,29 @@ from typing import Any
 
 FEW_SHOT_EXAMPLES: list[dict[str, Any]] = [
     {
-        "player_question": "What did you notice around the hallway at that time?",
-        "authorized_context": (
-            "Illustrative authorized clue: clue_006 — a testimony about footsteps "
-            "at 9:40 PM. No other details are supplied."
-        ),
+        "player_question": "When did you leave the shop?",
+        "authorized_context": "fact_901 (illustrative): the speaker closed the bakery at 8 PM.",
         "assistant_output": {
-            "content": (
-                "I remember the rhythm of footsteps. I cannot tell you more "
-                "than what that sound allowed me to know."
-            ),
-            "cited_fact_ids": [],
-            "cited_clue_ids": ["clue_006"],
+            "content": "I locked the bakery door at eight, same as every evening.",
+            "cited_fact_ids": ["fact_901"],
+            "cited_clue_ids": [],
         },
     },
     {
-        "player_question": "What colour was the person's jacket?",
-        "authorized_context": (
-            "No authorized fact or clue establishes the person's clothing."
-        ),
+        "player_question": "What was the delivery driver wearing?",
+        "authorized_context": "No supplied fact or clue mentions the driver's clothes.",
         "assistant_output": {
-            "content": (
-                "I couldn't have identified a colour. I did not see the person; "
-                "I can only speak about what I heard or physically sensed."
-            ),
+            "content": "Clothes were the last thing on my mind with the ovens running, so I honestly couldn't say.",
             "cited_fact_ids": [],
             "cited_clue_ids": [],
         },
     },
 ]
+
+
+def example_replies() -> tuple[str, ...]:
+    """The example reply lines, so a reply that copies one can be rejected."""
+    return tuple(example["assistant_output"]["content"] for example in FEW_SHOT_EXAMPLES)
 
 
 def render_few_shot_examples() -> str:
@@ -49,7 +45,7 @@ def render_few_shot_examples() -> str:
         blocks.append(
             f"EXAMPLE {index}\n"
             f"Player question: {example['player_question']}\n"
-            f"Authorized context: {example['authorized_context']}\n"
+            f"Supplied context: {example['authorized_context']}\n"
             "Correct JSON response:\n"
             + json.dumps(example["assistant_output"], ensure_ascii=False)
         )
