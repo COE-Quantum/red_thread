@@ -134,12 +134,9 @@ DialogueRequest + Suspect + facts + clues + reactions
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Must be a local address |
 | `OLLAMA_MODEL` | `qwen2.5:3b-instruct-q4_K_M` | Model tag |
 | `LLAMA_CPP_BASE_URL` | `http://127.0.0.1:8080` | llama.cpp server |
-| `LLM_CONNECT_TIMEOUT_S` / `LLM_READ_TIMEOUT_S` | `5` / `10` | Connect timeout / max silence between two streamed tokens |
-| `LLM_FIRST_TOKEN_TIMEOUT_S` | `60` | Warm model: max wait for the first token (covers processing an uncached prompt) |
-| `LLM_TOTAL_DEADLINE_S` | `30` | Hard cap on token generation, counted from the first token |
-| `LLM_COLD_START_TIMEOUT_S` | `120` | Max wait for the first token while the model loads (first use, or idle past keep-alive) |
-| `OLLAMA_KEEP_ALIVE` | `30m` | How long Ollama keeps the model loaded; the engine treats it as cold after this much idle time. `-1` = forever |
-| `API_LLM_WARMUP` | `true` | Load the model in a background thread when the API starts |
+| `LLM_CONNECT_TIMEOUT_S` / `LLM_READ_TIMEOUT_S` | `5` / `10` | Connect timeout / max silence between streamed chunks |
+| `LLM_TOTAL_DEADLINE_S` | `30` | Hard cap on one streamed generation |
+| `LLM_COLD_START_TIMEOUT_S` | `120` | First request while the model loads |
 | `LLM_NUM_PREDICT` / `LLM_TEMPERATURE` / `LLM_TOP_P` | `140` / `0.3` / `0.9` | Generation settings (used instead of `DialogueRequest.generation_limits`) |
 | `LLM_NUM_CTX` | `4096` | Context window |
 

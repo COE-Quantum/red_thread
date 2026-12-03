@@ -1,0 +1,38 @@
+{
+  "created_at_utc": "2026-12-03T18:05:34.069057+00:00",
+  "engine": {
+    "backend": "ollama",
+    "base_url": "http://127.0.0.1:11434",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "healthy": true,
+    "local_only": true,
+    "quantization_level": "Q4_K_M",
+    "parameter_size": "3.1B",
+    "family": "qwen2",
+    "warmup_ms": 4118.1
+  },
+  "prefix_source": "synthetic default (replace with --prompt-file for the official run)",
+  "prefix_characters": 8100,
+  "result": {
+    "method": "ollama_observed_repeated_prefix_only",
+    "warmup_prefill_ms": 402.224,
+    "repeated_prefill_median_ms": 18.862,
+    "observed_prefill_change_percent": 95.31,
+    "repeated_ttft_median_ms": 46.412,
+    "repeated_ttft_all_ms": [
+      97.126,
+      45.702,
+      59.895,
+      44.547,
+      46.412
+    ],
+    "repeated_ttft_max_ms": 97.126,
+    "tokens_per_sec_median": 76.17,
+    "truncated_runs": 0,
+    "target_prefill_improvement_over_50_percent": null,
+    "target_ttft_under_800_ms": true,
+    "cache_claim_note": "Ollama does not expose a cache_prompt off switch in this benchmark; this is observational, not controlled proof of KV-cache savings.",
+    "trials": 5
+  },
+  "interpretation": "TTFT is client-observed from request start to first non-empty token. Prefill values come from backend metrics."
+}

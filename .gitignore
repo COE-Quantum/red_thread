@@ -10,3 +10,5 @@ venv/
 !.env.example
 dist/
 build/
+docs/dialogue_fallback_and_repetition_fixes.md
+docs/story_progression_guide.md

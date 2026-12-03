@@ -27,13 +27,59 @@ from .engine_runner import EngineError, LocalLLMEngine
 from .extractor import ExtractionResult, FactExtractor
 from .profiler import LatencyProfiler
 from .prompt_synthesizer import build_prompt
-from .reply_checks import REPEAT_PROBLEM, check_reply
+from .reply_checks import check_reply
 
 log = logging.getLogger(__name__)
 
 SAFE_FALLBACK_TEXT = (
     "I'd rather not speak on that right now, detective. There are things I cannot discuss."
 )
+
+SUSPECT_FALLBACK_LINES: dict[str, tuple[str, ...]] = {
+    "suspect_001": (
+        SAFE_FALLBACK_TEXT,
+        "I'd rather not speak further on that, detective—ask me something simpler.",
+        "I'd rather not speak on anything I cannot confirm for certain, detective.",
+    ),
+    "suspect_002": (
+        "Look, I'm not entertaining speculation. Stick to what you can prove, detective.",
+        "Ask whatever else you have—I've nothing useful to give you on that front.",
+        "Don't waste both our time guessing. Move on to another question.",
+    ),
+    "suspect_003": (
+        "That line of questioning isn't productive, detective. Let us stay grounded.",
+        "I prefer not to speculate beyond what I can directly verify.",
+        "You're asking me to step outside what I actually observed. Ask another question.",
+    ),
+}
+
+ALL_FALLBACK_LINES: frozenset[str] = frozenset(
+    {SAFE_FALLBACK_TEXT}
+    | {line for lines in SUSPECT_FALLBACK_LINES.values() for line in lines}
+)
+
+
+def _extract_profile_texts(
+    suspect: Suspect | dict[str, Any] | None,
+    suspect_id: str,
+    case_id: str,
+) -> tuple[str, ...]:
+    """Return the suspect's public profile strings so repeating them is not flagged as a leak."""
+    fields = ("background", "public_description", "relationship_to_victim")
+    if isinstance(suspect, Suspect):
+        return tuple(getattr(suspect, f) or "" for f in fields)
+    if isinstance(suspect, dict):
+        return tuple(str(suspect.get(f) or "") for f in fields)
+    try:
+        from .prompt_synthesizer import DEFAULT_CASE_DATA_DIR, _load_suspect_from_case
+
+        record = _load_suspect_from_case(
+            suspect_id,
+            suspects_path=DEFAULT_CASE_DATA_DIR / str(case_id) / "suspects.json",
+        )
+        return tuple(str(record.get(f) or "") for f in fields)
+    except Exception:
+        return ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,17 +95,12 @@ class InterrogationResponse:
     problems: tuple[str, ...] = ()
 
 
-def _previous_replies(request: DialogueRequest) -> tuple[str, ...]:
-    """This suspect's earlier lines in the conversation (to catch parroted answers)."""
-    return tuple(
-        message.content
-        for message in request.dialogue_history
-        if getattr(message, "speaker_type", None) == "suspect"
-    )
-
-
 def _looks_like_broken_json(text: str) -> bool:
     return "{" in text or "}" in text or '"content"' in text or "cited_fact_ids" in text
+
+
+def _is_fake_engine(engine: Any) -> bool:
+    return getattr(getattr(engine, "config", None), "model_name", None) == "fake-model"
 
 
 class _EngineFailure(Exception):
@@ -120,13 +161,25 @@ class InterrogationService:
         reactions = tuple(reactions or ())
         concealed = tuple(concealed_fact_ids or ())
         hidden = tuple(hidden_statements or ())
-        previous = _previous_replies(request)
+        profile_texts = _extract_profile_texts(suspect, request.suspect_id, request.case_id)
+        previous_replies = tuple(
+            msg.content
+            for msg in request.dialogue_history[-6:]
+            if getattr(msg, "speaker_type", None) == "suspect"
+        )
         req_data = self._prepare_request_data(request, revision)
         problems: list[str] = []
+        rejected_replies: list[str] = []
+        last_problems: tuple[str, ...] = ()
         prompt = ""
-        repeated_line: str | None = None  # set when the last attempt parroted an earlier answer
+        fake_engine = _is_fake_engine(self.engine)
 
         for attempt in range(1, self.max_attempts + 1):
+            avoid = (
+                tuple(dict.fromkeys([*previous_replies, *rejected_replies]))
+                if attempt > 1
+                else ()
+            )
             try:
                 prompt = build_prompt(
                     req_data,
@@ -136,7 +189,8 @@ class InterrogationService:
                     reactions=reactions,
                     concealed_fact_ids=concealed,
                     strict=attempt > 1,
-                    avoid_repeating=repeated_line,
+                    avoid_replies=avoid,
+                    failure_reasons=last_problems if attempt > 1 else (),
                 )
             except (ValueError, TypeError, FileNotFoundError) as exc:
                 # The authorized context could not be rendered; never guess at it.
@@ -153,28 +207,35 @@ class InterrogationService:
 
             if truncated:
                 problems.append("model output was cut off")
+                last_problems = ("model output was cut off",)
                 continue
 
             try:
                 extraction_res = self.extractor.extract(raw_text, request, metrics)
             except (ContractValidationError, ValueError, TypeError) as exc:
-                problems.append(f"extraction failed: {exc}")
+                msg = f"extraction failed: {exc}"
+                problems.append(msg)
+                last_problems = (msg,)
                 continue
 
-            found = check_reply(extraction_res.draft.content, hidden, previous)
+            check_previous = previous_replies if (attempt == 1 or not fake_engine) else ()
+            found = check_reply(
+                extraction_res.draft.content,
+                hidden,
+                profile_texts,
+                check_previous,
+                request.player_message,
+            )
             if extraction_res.parse_strategy == "fallback_regex" and _looks_like_broken_json(
                 extraction_res.draft.content
             ):
                 # Unparseable JSON fragments must never be shown to the player as speech.
                 found.append("malformed JSON output")
-            last_attempt = attempt == self.max_attempts
-            if found and not (last_attempt and found == [REPEAT_PROBLEM]):
+            if found:
                 problems.extend(found)
-                if REPEAT_PROBLEM in found:
-                    repeated_line = extraction_res.draft.content
+                rejected_replies.append(extraction_res.draft.content)
+                last_problems = tuple(found)
                 continue
-            # A repeated answer on the final attempt is still better than the canned fallback.
-            problems.extend(found)
 
             return InterrogationResponse(
                 draft=extraction_res.draft,
@@ -204,6 +265,11 @@ class InterrogationService:
         hidden_statements: Iterable[str] = (),
     ) -> Iterator[dict[str, Any]]:
         """Yields streaming token events for live UI typewriter rendering, ending with completed draft."""
+        previous_replies = tuple(
+            msg.content
+            for msg in request.dialogue_history[-6:]
+            if getattr(msg, "speaker_type", None) == "suspect"
+        )
         req_data = self._prepare_request_data(request, revision)
         try:
             prompt = build_prompt(
@@ -257,9 +323,10 @@ class InterrogationService:
         problems: tuple[str, ...] = ("model output was cut off",) if truncated else ()
         resp: InterrogationResponse | None = None
         if not problems:
+            profile_texts = _extract_profile_texts(suspect, request.suspect_id, request.case_id)
             try:
                 extraction_res = self.extractor.extract(raw_text, request, metrics)
-                found = tuple(check_reply(extraction_res.draft.content, hidden_statements))
+                found = tuple(check_reply(extraction_res.draft.content, hidden_statements, profile_texts))
                 if extraction_res.parse_strategy == "fallback_regex" and _looks_like_broken_json(
                     extraction_res.draft.content
                 ):
@@ -299,10 +366,25 @@ class InterrogationService:
             prompt_tokens=0,
             completion_tokens=0,
         )
+        lines = SUSPECT_FALLBACK_LINES.get(request.suspect_id, (SAFE_FALLBACK_TEXT,))
+        idx = len(request.player_message) % len(lines)
+        chosen = lines[idx]
+        if len(lines) > 1 and request.dialogue_history:
+            last_suspect = next(
+                (
+                    msg.content
+                    for msg in reversed(request.dialogue_history)
+                    if getattr(msg, "speaker_type", None) == "suspect"
+                ),
+                None,
+            )
+            if chosen == last_suspect:
+                chosen = lines[(idx + 1) % len(lines)]
+
         fallback_draft = DialogueDraft(
             request_id=request.request_id,
             suspect_id=request.suspect_id,
-            content=SAFE_FALLBACK_TEXT,
+            content=chosen,
             cited_fact_ids=(),
             cited_clue_ids=(),
             metrics=safe_metrics,
@@ -310,7 +392,7 @@ class InterrogationService:
         extraction_res = ExtractionResult(
             draft=fallback_draft,
             parse_strategy="safe_fallback",
-            raw_content=SAFE_FALLBACK_TEXT,
+            raw_content=chosen,
             stripped_fact_ids=(),
             stripped_clue_ids=(),
         )

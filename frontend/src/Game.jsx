@@ -2,70 +2,768 @@ import React, { useEffect, useMemo, useState } from "react";
 import { api, getOrCreateSession } from "./api";
 import { presentClue, presentSuspect } from "./story";
 
-const menu = [["overview","Dashboard","⌂"],["suspects","NPCs","♙"],["evidence","Evidence","◇"],["timeline","Timeline","▷"],["notes","Notes","▤"],["theory","Solve the case","◎"]];
+const menu = [
+  ["overview", "Dashboard", "⌂"],
+  ["suspects", "NPCs", "♙"],
+  ["evidence", "Evidence", "◇"],
+  ["timeline", "Timeline", "▷"],
+  ["notes", "Notes", "▤"],
+  ["theory", "Solve the case", "◎"],
+];
 
 export default function Game({ caseInfo, goHome, progress, setProgress, initialSection = "overview" }) {
-  const [section,setSection]=useState(initialSection), [npcId,setNpcId]=useState(""), [selectedClue,setSelectedClue]=useState("");
-  const [question,setQuestion]=useState(""), [linkA,setLinkA]=useState(""), [linkB,setLinkB]=useState(""), [linkReason,setLinkReason]=useState("");
-  const [suspectId,setSuspectId]=useState(""), [reason,setReason]=useState(""), [support,setSupport]=useState([]), [notice,setNotice]=useState("");
-  const [session,setSession]=useState(null), [suspects,setSuspects]=useState([]), [evidence,setEvidence]=useState({collected:[],collectable:[]}), [timeline,setTimeline]=useState([]), [messages,setMessages]=useState({});
-  const [busy,setBusy]=useState(false), [error,setError]=useState("");
+  const [section, setSection] = useState(initialSection);
+  const [npcId, setNpcId] = useState("");
+  const [selectedClue, setSelectedClue] = useState("");
+  const [question, setQuestion] = useState("");
+  const [presentedClues, setPresentedClues] = useState([]);
+  const [linkA, setLinkA] = useState("");
+  const [linkB, setLinkB] = useState("");
+  const [linkReason, setLinkReason] = useState("");
+  const [suspectId, setSuspectId] = useState("");
+  const [reason, setReason] = useState("");
+  const [support, setSupport] = useState([]);
+  const [notice, setNotice] = useState("");
+  const [session, setSession] = useState(null);
+  const [progression, setProgression] = useState(null);
+  const [suspects, setSuspects] = useState([]);
+  const [evidence, setEvidence] = useState({ collected: [], collectable: [] });
+  const [timeline, setTimeline] = useState([]);
+  const [messages, setMessages] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  const found=useMemo(()=>evidence.collected.map(presentClue),[evidence.collected]);
-  const missing=useMemo(()=>evidence.collectable.map((c,i)=>presentClue(c,found.length+i)),[evidence.collectable,found.length]);
-  const npc=suspects.find(s=>s.id===npcId)||suspects[0];
+  const found = useMemo(() => evidence.collected.map(presentClue), [evidence.collected]);
+  const missing = useMemo(
+    () => evidence.collectable.map((c, i) => presentClue(c, found.length + i)),
+    [evidence.collectable, found.length]
+  );
+  const npc = suspects.find((s) => s.id === npcId) || suspects[0];
+  const interviewedSet = useMemo(
+    () => new Set(session?.interviewed_suspect_ids || []),
+    [session?.interviewed_suspect_ids]
+  );
+  const pendingInterviewNames = useMemo(
+    () => suspects.filter((s) => !interviewedSet.has(s.id)).map((s) => s.name),
+    [suspects, interviewedSet]
+  );
 
-  // GET /sessions/{session_id}/evidence returns both fully disclosed collected
-  // clues and the summaries of clues that progression currently allows collecting.
-  // It is called after every action that may change clue availability.
-  async function refreshEvidence(sid=session?.session_id){ if(!sid)return; setEvidence(await api(`/sessions/${sid}/evidence`)); }
+  async function refreshSessionViews(sid = session?.session_id) {
+    if (!sid) return;
+    const [ev, prog] = await Promise.all([
+      api(`/sessions/${sid}/evidence`),
+      api(`/sessions/${sid}/progression`),
+    ]);
+    setEvidence(ev);
+    setProgression(prog);
+  }
 
-  useEffect(()=>{ let live=true; (async()=>{ try{
-    // Initial game bootstrap makes three independent calls in parallel:
-    // GET /cases/{case_id}/suspects -> public NPC profiles
-    // GET /cases/{case_id}/timeline -> spoiler-safe public timeline events
-    // GET or POST /sessions -> resume the browser's session or create a new one
-    const [rawSuspects,rawTimeline,state]=await Promise.all([api(`/cases/${caseInfo.case_id}/suspects`),api(`/cases/${caseInfo.case_id}/timeline`),getOrCreateSession(caseInfo.case_id)]);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const [rawSuspects, rawTimeline, state] = await Promise.all([
+          api(`/cases/${caseInfo.case_id}/suspects`),
+          api(`/cases/${caseInfo.case_id}/timeline`),
+          getOrCreateSession(caseInfo.case_id),
+        ]);
+        const sid = state.session_id;
+        const [ev, history, prog] = await Promise.all([
+          api(`/sessions/${sid}/evidence`),
+          api(`/sessions/${sid}/history?limit=100&offset=0`),
+          api(`/sessions/${sid}/progression`),
+        ]);
+        if (!live) return;
+        const people = rawSuspects.items.map(presentSuspect);
+        const chats = {};
+        for (const m of history.messages) {
+          if (!chats[m.npc_id]) chats[m.npc_id] = [];
+          const list = chats[m.npc_id];
+          if (m.speaker_type === "player") list.push({ question: m.content, answer: "", presented: [] });
+          else if (m.speaker_type === "suspect") {
+            const last = list[list.length - 1];
+            if (last && !last.answer) last.answer = m.content;
+          }
+        }
+        setSession(state);
+        setProgression(prog);
+        setSuspects(people);
+        setNpcId(people[0]?.id || "");
+        setTimeline(rawTimeline.items);
+        setEvidence(ev);
+        setMessages(chats);
+        setSelectedClue(ev.collected[0]?.clue_id || "");
+      } catch (e) {
+        if (live) setError(e.message);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [caseInfo.case_id]);
 
-    // Once the session ID is known, GET /evidence builds the evidence board and
-    // GET /history restores the conversations displayed for each suspect.
-    const sid=state.session_id; const [ev,history]=await Promise.all([api(`/sessions/${sid}/evidence`),api(`/sessions/${sid}/history?limit=100&offset=0`)]);
-    if(!live)return; const people=rawSuspects.items.map(presentSuspect); const chats={};
-    for(const m of history.messages){ if(!chats[m.npc_id])chats[m.npc_id]=[]; const list=chats[m.npc_id]; if(m.speaker_type==="player")list.push({question:m.content,answer:""}); else if(m.speaker_type==="suspect"){ const last=list[list.length-1]; if(last&&!last.answer)last.answer=m.content; } }
-    setSession(state); setSuspects(people); setNpcId(people[0]?.id||""); setTimeline(rawTimeline.items); setEvidence(ev); setMessages(chats); setSelectedClue(ev.collected[0]?.clue_id||"");
-  }catch(e){if(live)setError(e.message);}})(); return()=>{live=false};},[caseInfo.case_id]);
+  function go(s) {
+    setSection(s);
+    setNotice("");
+  }
 
-  function go(s){setSection(s);setNotice("");}
+  function openInterview(id) {
+    setNpcId(id);
+    setPresentedClues([]);
+    go("interview");
+  }
 
-  // POST /sessions/{session_id}/clues/{clue_id}/discover asks the backend
-  // progression gate to collect the next currently available clue.
-  async function discover(){const next=missing[0];if(!next||busy)return;setBusy(true);try{const data=await api(`/sessions/${session.session_id}/clues/${next.id}/discover`,{method:"POST",body:{expected_revision:session.revision}});setSession(data.state);await refreshEvidence();setSelectedClue(next.id);setNotice(`${next.name} added to your board.`);}catch(e){setNotice(e.message);}finally{setBusy(false);}}
+  function togglePresentedClue(clueId) {
+    setPresentedClues((prev) =>
+      prev.includes(clueId) ? prev.filter((id) => id !== clueId) : [...prev, clueId]
+    );
+  }
 
-  // POST /sessions/{session_id}/dialogue sends the player's question to the
-  // backend AI pipeline. A longer timeout is used because local model startup
-  // can be slow. The response supplies npc_response and the updated session.
-  async function ask(text){const clean=text.trim();if(!clean||!npc||busy)return;setBusy(true);setQuestion("");try{const data=await api(`/sessions/${session.session_id}/dialogue`,{method:"POST",timeoutMs:180000,body:{npc_id:npc.id,message:clean,expected_revision:session.revision}});setSession(data.state);setMessages(p=>({...p,[npc.id]:[...(p[npc.id]||[]),{question:clean,answer:data.npc_response}]}));await refreshEvidence();}catch(e){setNotice(e.message);}finally{setBusy(false);}}
+  function formatUnlockNotice(baseText, data) {
+    const parts = baseText ? [baseText] : [];
+    if (data.newly_unlocked_stages?.length) {
+      parts.push(
+        `Stage unlocked: ${data.newly_unlocked_stages.map((s) => s.title).join(", ")}.`
+      );
+    }
+    if (data.newly_collectable_clues?.length) {
+      parts.push(
+        `New evidence leads: ${data.newly_collectable_clues.map((c) => c.title).join(", ")}.`
+      );
+    }
+    return parts.join(" ");
+  }
 
-  // POST /sessions/{session_id}/interviews/{suspect_id}/complete records that
-  // this interview met the backend's minimum-turn rule and may unlock stages/clues.
-  async function completeInterview(){if(!npc||busy)return;setBusy(true);try{const data=await api(`/sessions/${session.session_id}/interviews/${npc.id}/complete`,{method:"POST",body:{expected_revision:session.revision}});setSession(data.state);await refreshEvidence();setNotice(data.already_completed?"Interview was already completed.":"Interview completed. New evidence may now be available.");}catch(e){setNotice(e.message);}finally{setBusy(false);}}
+  async function discover(target = missing[0]) {
+    if (!target || busy) return;
+    setBusy(true);
+    try {
+      const data = await api(`/sessions/${session.session_id}/clues/${target.id}/discover`, {
+        method: "POST",
+        body: { expected_revision: session.revision },
+      });
+      setSession(data.state);
+      await refreshSessionViews();
+      setSelectedClue(target.id);
+      setNotice(formatUnlockNotice(`${target.name} added to your board.`, data));
+    } catch (e) {
+      setNotice(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
-  // These two actions have no backend endpoint. They only save player-authored
-  // hypotheses in the sanitized local progress object managed by main.jsx.
-  function saveLink(){if(!linkA||!linkB||linkA===linkB||!linkReason.trim()){setNotice("Choose two different discovered clues and explain your connection.");return;}setProgress(p=>({...p,links:[...p.links,{a:linkA,b:linkB,reason:linkReason.trim()}]}));setLinkA("");setLinkB("");setLinkReason("");setNotice("Connection saved as a theory, not confirmed fact.");}
-  function saveTheory(e){e.preventDefault();if(!suspectId||!support.length||!reason.trim()){setNotice("Choose a suspect, supporting evidence, and your reasoning.");return;}setProgress(p=>({...p,theory:{suspect:suspectId,evidence:support,reason:reason.trim()}}));setNotice("Theory recorded.");}
+  async function ask(text) {
+    const clean = text.trim();
+    if (!clean || !npc || busy) return;
+    const cluesToSend = [...presentedClues];
+    const presentedNames = cluesToSend
+      .map((cid) => found.find((c) => c.id === cid)?.name)
+      .filter(Boolean);
+    setBusy(true);
+    setQuestion("");
+    try {
+      const data = await api(`/sessions/${session.session_id}/dialogue`, {
+        method: "POST",
+        timeoutMs: 180000,
+        body: {
+          npc_id: npc.id,
+          message: clean,
+          presented_clue_ids: cluesToSend,
+          expected_revision: session.revision,
+        },
+      });
+      setSession(data.state);
+      setPresentedClues([]);
+      setMessages((p) => ({
+        ...p,
+        [npc.id]: [
+          ...(p[npc.id] || []),
+          { question: clean, answer: data.npc_response, presented: presentedNames },
+        ],
+      }));
+      await refreshSessionViews();
+      const unlockMsg = formatUnlockNotice("", data);
+      if (unlockMsg) setNotice(unlockMsg);
+    } catch (e) {
+      setNotice(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
-  if(error)return <main className="landing"><section className="modal"><h2>Could not load investigation</h2><p>{error}</p><button className="btn quiet" onClick={goHome}>Back</button></section></main>;
-  if(!session||!npc)return <main className="landing"><section className="modal"><h2>Loading investigation…</h2><p>Retrieving the live case and session from the backend.</p></section></main>;
-  const chat=messages[npc.id]||[], total=found.length+missing.length;
-  return <div className="game"><aside className="sidebar"><div className="logo"><span>Red</span>Thread <small>AI DETECTIVE</small></div><p className="side-label">INVESTIGATION</p><nav>{menu.map(([id,label,icon])=><button key={id} className={"side-item "+(section===id||(id==="suspects"&&section==="interview")?"active":"")} onClick={()=>go(id)}><span>{icon}</span>{label}</button>)}</nav><div className="side-bottom"><div className="investigator"><div className="mini-avatar">AM</div><div><b>Aarav Mehra</b><small>Lead investigator</small></div></div><button className="text-button" onClick={goHome}>← Back to landing</button></div></aside>
-  <div className="game-area"><header className="game-header"><div><p className="eyebrow">{caseInfo.case_id.toUpperCase()} / {session.stage.title.toUpperCase()}</p><b>{caseInfo.title}</b></div><div className="header-right"><span className="countdown">STAGE {session.stage.index} OF {session.total_stages}</span><span className="saved">● Session active</span></div></header><main className="content"><div className="content-top"><div><p className="eyebrow">{caseInfo.case_id.toUpperCase()}</p><h1>{section==="interview"?`Interrogate: ${npc.name}`:menu.find(([id])=>id===section)?.[1]}</h1></div><span className="case-pill">{session.status.toUpperCase()} INVESTIGATION</span></div>{notice&&<div role="status" className="toast">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
-  {section==="overview"&&<><div className="overview-hero"><img src={import.meta.env.BASE_URL+"crime-study.png"} alt="Crime scene"/><div><p className="eyebrow">CASE BRIEF</p><h2>{caseInfo.title}</h2><p>{caseInfo.description}</p><button className="btn primary" onClick={()=>go("suspects")}>Begin Investigation →</button></div></div><div className="stats"><div><b>{found.length}<span>/{total}</span></b><small>CLUES DISCOVERED</small></div><div><b>{Object.values(messages).flat().length}</b><small>QUESTIONS ASKED</small></div><div><b>{progress.links.length}</b><small>CONNECTIONS MADE</small></div></div><div className="section-heading"><h2>People of interest</h2><button className="text-button accent" onClick={()=>go("suspects")}>View all →</button></div><div className="suspect-tiles">{suspects.map(s=><button className="person-tile" key={s.id} onClick={()=>{setNpcId(s.id);go("interview");}}><img src={s.portrait} alt={s.name}/><div><strong>{s.name}</strong><span>{s.role}</span><small>INTERROGATE →</small></div></button>)}</div></>}
-  {section==="suspects"&&<section className="npc-selection"><p className="muted section-lead">Choose a person to question. Answers are generated by the backend dialogue service.</p><div className="npc-selection-list">{suspects.map(s=><button key={s.id} className="npc-selection-row" onClick={()=>{setNpcId(s.id);go("interview");}}><img src={s.portrait} alt={s.name}/><span><b>{s.name}</b><small>{s.role}</small></span><span className="npc-chat-icon">☏</span></button>)}</div></section>}
-  {section==="interview"&&<section className="interview-screen"><button className="text-button" onClick={()=>go("suspects")}>← Back to suspects</button><div className="interview-stage"><div className="interview-portrait"><img src={npc.portrait} alt={npc.name}/><div><h2>{npc.name}</h2><p>{npc.role}</p></div></div><div className="interview-chat"><div className="chat-log"><div className="bubble npc-bubble"><b>{npc.name}</b><p>{npc.intro}</p></div>{chat.map((m,i)=><React.Fragment key={i}><div className="bubble player-bubble"><b>You</b><p>{m.question}</p></div><div className="bubble npc-bubble"><b>{npc.name}</b><p>{m.answer}</p></div></React.Fragment>)}</div><div className="suggested"><span>ASK ABOUT</span>{npc.questions.map(q=><button key={q} disabled={busy} onClick={()=>ask(q)}>{q}</button>)}</div><form className="ask-row" onSubmit={e=>{e.preventDefault();ask(question);}}><input placeholder="Ask another question…" value={question} maxLength={500} disabled={busy} onChange={e=>setQuestion(e.target.value)}/><button className="btn primary" disabled={busy}>{busy?"…":"➤"}</button></form><button className="text-button accent" disabled={!chat.length||busy} onClick={completeInterview}>Complete interview</button><p className="fine-print">Live responses come from the backend AI pipeline.</p></div></div></section>}
-  {section==="evidence"&&<><p className="muted section-lead">Collect evidence currently unlocked by backend progression.</p><div className="evidence-layout"><div><div className="board-head"><h2>Evidence board <span>{found.length} / {total}</span></h2><button className="btn primary small" onClick={discover} disabled={!missing.length||busy}>{missing.length?"+ Search for next clue":"No clues currently available"}</button></div><div className="evidence-board">{found.map(c=><button className={"clue "+(selectedClue===c.id?"selected":"")} key={c.id} onClick={()=>setSelectedClue(c.id)}><span className="clue-icon">{c.icon}</span><span className="clue-no">{c.type.toUpperCase()}</span><b>{c.name}</b><small>{c.summary}</small></button>)}</div></div>{found.length?<aside className="detail-card">{(()=>{const c=found.find(x=>x.id===selectedClue)||found[0];return <><p className="eyebrow">{c.type.toUpperCase()}</p><div className="detail-art">{c.icon}</div><h2>{c.name}</h2><p>{c.detail}</p></>;})()}</aside>:<aside className="detail-card"><h2>No evidence collected yet</h2></aside>}</div><div className="link-panel"><h2>Connect two clues</h2><div className="link-form"><select value={linkA} onChange={e=>setLinkA(e.target.value)}><option value="">First clue</option>{found.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select><span>↔</span><select value={linkB} onChange={e=>setLinkB(e.target.value)}><option value="">Second clue</option>{found.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select><input placeholder="Why might they connect?" value={linkReason} onChange={e=>setLinkReason(e.target.value)}/><button className="btn secondary" onClick={saveLink}>Save connection</button></div>{progress.links.map((l,i)=><p className="saved-link" key={i}>〰 {found.find(c=>c.id===l.a)?.name} + {found.find(c=>c.id===l.b)?.name}: {l.reason}</p>)}</div></>}
-  {section==="timeline"&&<><div className="timeline-art"><img src={import.meta.env.BASE_URL+"crime-study.png"} alt="Crime scene"/><div><p className="eyebrow">PUBLIC TIMELINE</p><h2>Known events</h2><p>Only events currently safe to disclose are returned by the backend.</p></div></div><div className="timeline">{timeline.map(event=><div key={event.event_id}><time>{event.time_text.toUpperCase()} / {event.certainty.toUpperCase()}</time><h3>{event.description}</h3></div>)}</div></>}
-  {section==="notes"&&<div className="notes-layout"><div className="note-feature"><p className="eyebrow">INVESTIGATION JOURNAL</p><h2>Separate what you know from what you suspect.</h2><p>Personal notes remain saved in this browser.</p><div className="notebook-art">✎ <span>{caseInfo.case_id.toUpperCase()}<br/>PRIVATE NOTES</span></div></div><div className="editor-card"><label htmlFor="notes">My notes</label><textarea id="notes" value={progress.notes} onChange={e=>setProgress(p=>({...p,notes:e.target.value}))}/><p className="fine-print">● Saved locally · {progress.notes.length} characters</p></div></div>}
-  {section==="theory"&&<div className="theory-layout"><form className="theory-form" onSubmit={saveTheory}><p className="eyebrow">YOUR WORKING THEORY</p><h2>Who should be investigated further?</h2><label>Person of interest</label><select value={suspectId} onChange={e=>setSuspectId(e.target.value)}><option value="">Choose a suspect</option>{suspects.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select><label>Supporting clues</label><div className="check-list">{found.map(c=><label key={c.id}><input type="checkbox" checked={support.includes(c.id)} onChange={e=>setSupport(p=>e.target.checked?[...p,c.id]:p.filter(id=>id!==c.id))}/>{c.name}</label>)}</div><label>Your reasoning</label><textarea value={reason} onChange={e=>setReason(e.target.value)}/><button className="btn primary">Record theory →</button></form><aside className="detail-card"><div className="theory-symbol">?</div><h2>Working theory</h2>{progress.theory&&<div className="recorded"><b>{suspects.find(s=>s.id===progress.theory.suspect)?.name}</b><p>{progress.theory.reason}</p></div>}</aside></div>}
-  <footer className="game-footer">Red Thread · Live backend session</footer></main></div></div>;
+  async function completeInterview() {
+    if (!npc || busy) return;
+    setBusy(true);
+    try {
+      const data = await api(`/sessions/${session.session_id}/interviews/${npc.id}/complete`, {
+        method: "POST",
+        body: { expected_revision: session.revision },
+      });
+      setSession(data.state);
+      await refreshSessionViews();
+      const base = data.already_completed
+        ? "Interview was already completed."
+        : `${npc.name}'s interview completed.`;
+      setNotice(formatUnlockNotice(base, data));
+    } catch (e) {
+      setNotice(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function saveLink() {
+    if (!linkA || !linkB || linkA === linkB || !linkReason.trim()) {
+      setNotice("Choose two different discovered clues and explain your connection.");
+      return;
+    }
+    setProgress((p) => ({
+      ...p,
+      links: [...p.links, { a: linkA, b: linkB, reason: linkReason.trim() }],
+    }));
+    setLinkA("");
+    setLinkB("");
+    setLinkReason("");
+    setNotice("Connection saved as a theory, not confirmed fact.");
+  }
+
+  function saveTheory(e) {
+    e.preventDefault();
+    if (!suspectId || !support.length || !reason.trim()) {
+      setNotice("Choose a suspect, supporting evidence, and your reasoning.");
+      return;
+    }
+    setProgress((p) => ({
+      ...p,
+      theory: { suspect: suspectId, evidence: support, reason: reason.trim() },
+    }));
+    setNotice("Theory recorded.");
+  }
+
+  if (error) {
+    return (
+      <main className="landing">
+        <section className="modal">
+          <h2>Could not load investigation</h2>
+          <p>{error}</p>
+          <button className="btn quiet" onClick={goHome}>
+            Back
+          </button>
+        </section>
+      </main>
+    );
+  }
+  if (!session || !npc) {
+    return (
+      <main className="landing">
+        <section className="modal">
+          <h2>Loading investigation…</h2>
+          <p>Retrieving the live case and session from the backend.</p>
+        </section>
+      </main>
+    );
+  }
+
+  const chat = messages[npc.id] || [];
+  const total = found.length + missing.length;
+  const npcInterviewed = interviewedSet.has(npc.id);
+  const nextStageProgress = progression?.next_stage
+    ? ` · Next stage: ${progression.next_stage.requirements_met}/${progression.next_stage.requirements_total}`
+    : " · Final stage reached";
+
+  return (
+    <div className="game">
+      <aside className="sidebar">
+        <div className="logo">
+          <span>Red</span>Thread <small>AI DETECTIVE</small>
+        </div>
+        <p className="side-label">INVESTIGATION</p>
+        <nav>
+          {menu.map(([id, label, icon]) => (
+            <button
+              key={id}
+              className={
+                "side-item " +
+                (section === id || (id === "suspects" && section === "interview") ? "active" : "")
+              }
+              onClick={() => go(id)}
+            >
+              <span>{icon}</span>
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="side-bottom">
+          <div className="investigator">
+            <div className="mini-avatar">AM</div>
+            <div>
+              <b>Aarav Mehra</b>
+              <small>Lead investigator</small>
+            </div>
+          </div>
+          <button className="text-button" onClick={goHome}>
+            ← Back to landing
+          </button>
+        </div>
+      </aside>
+      <div className="game-area">
+        <header className="game-header">
+          <div>
+            <p className="eyebrow">
+              {caseInfo.case_id.toUpperCase()} / {session.stage.title.toUpperCase()}
+              {nextStageProgress}
+            </p>
+            <b>{caseInfo.title}</b>
+          </div>
+          <div className="header-right">
+            <span className="countdown">
+              STAGE {session.stage.index} OF {session.total_stages}
+            </span>
+            <span className="saved">● Session active</span>
+          </div>
+        </header>
+        <main className="content">
+          <div className="content-top">
+            <div>
+              <p className="eyebrow">{caseInfo.case_id.toUpperCase()}</p>
+              <h1>
+                {section === "interview"
+                  ? `Interrogate: ${npc.name}`
+                  : menu.find(([id]) => id === section)?.[1]}
+              </h1>
+            </div>
+            <span className="case-pill">{session.status.toUpperCase()} INVESTIGATION</span>
+          </div>
+          {notice && (
+            <div role="status" className="toast">
+              {notice}
+              <button onClick={() => setNotice("")}>×</button>
+            </div>
+          )}
+
+          {section === "overview" && (
+            <>
+              <div className="overview-hero">
+                <img src={import.meta.env.BASE_URL + "crime-study.png"} alt="Crime scene" />
+                <div>
+                  <p className="eyebrow">CASE BRIEF · {session.stage.title.toUpperCase()}</p>
+                  <h2>{caseInfo.title}</h2>
+                  <p>{session.stage.description || caseInfo.description}</p>
+                  <button className="btn primary" onClick={() => go("suspects")}>
+                    Begin Investigation →
+                  </button>
+                </div>
+              </div>
+              <div className="stats">
+                <div>
+                  <b>
+                    {found.length}
+                    <span>/{total}</span>
+                  </b>
+                  <small>CLUES DISCOVERED</small>
+                </div>
+                <div>
+                  <b>
+                    {interviewedSet.size}
+                    <span>/{suspects.length}</span>
+                  </b>
+                  <small>INTERVIEWS COMPLETED</small>
+                </div>
+                <div>
+                  <b>{Object.values(messages).flat().length}</b>
+                  <small>QUESTIONS ASKED</small>
+                </div>
+              </div>
+              <div className="section-heading">
+                <h2>People of interest</h2>
+                <button className="text-button accent" onClick={() => go("suspects")}>
+                  View all →
+                </button>
+              </div>
+              <div className="suspect-tiles">
+                {suspects.map((s) => (
+                  <button
+                    className="person-tile"
+                    key={s.id}
+                    onClick={() => openInterview(s.id)}
+                  >
+                    <img src={s.portrait} alt={s.name} />
+                    <div>
+                      <strong>{s.name}</strong>
+                      <span>{s.role}</span>
+                      <small>
+                        {interviewedSet.has(s.id) ? "✓ INTERVIEWED" : "INTERROGATE →"}
+                      </small>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {section === "suspects" && (
+            <section className="npc-selection">
+              <p className="muted section-lead">
+                Question each suspect and mark their interview complete to unlock witness
+                statements and advance the case.
+              </p>
+              <div className="npc-selection-list">
+                {suspects.map((s) => (
+                  <button
+                    key={s.id}
+                    className="npc-selection-row"
+                    onClick={() => openInterview(s.id)}
+                  >
+                    <img src={s.portrait} alt={s.name} />
+                    <span>
+                      <b>{s.name}</b>
+                      <small>{s.role}</small>
+                      <small className="status-tag">
+                        {interviewedSet.has(s.id)
+                          ? "✓ Interview completed"
+                          : "○ Interview pending"}
+                      </small>
+                    </span>
+                    <span className="npc-chat-icon">☏</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {section === "interview" && (
+            <section className="interview-screen">
+              <button className="text-button" onClick={() => go("suspects")}>
+                ← Back to suspects
+              </button>
+              <div className="interview-stage">
+                <div className="interview-portrait">
+                  <img src={npc.portrait} alt={npc.name} />
+                  <div>
+                    <h2>{npc.name}</h2>
+                    <p>{npc.role}</p>
+                  </div>
+                </div>
+                <div className="interview-chat">
+                  <div className="chat-log">
+                    <div className="bubble npc-bubble">
+                      <b>{npc.name}</b>
+                      <p>{npc.intro}</p>
+                    </div>
+                    {chat.map((m, i) => (
+                      <React.Fragment key={i}>
+                        <div className="bubble player-bubble">
+                          <b>You</b>
+                          {m.presented?.length ? (
+                            <p className="presented-tag">
+                              Showing evidence: {m.presented.join(", ")}
+                            </p>
+                          ) : null}
+                          <p>{m.question}</p>
+                        </div>
+                        <div className="bubble npc-bubble">
+                          <b>{npc.name}</b>
+                          <p>{m.answer}</p>
+                        </div>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                  {found.length > 0 && (
+                    <div className="present-evidence">
+                      <span>PRESENT EVIDENCE</span>
+                      <div className="evidence-chips">
+                        {found.map((c) => {
+                          const active = presentedClues.includes(c.id);
+                          return (
+                            <button
+                              type="button"
+                              key={c.id}
+                              disabled={busy}
+                              className={"clue-chip " + (active ? "active" : "")}
+                              onClick={() => togglePresentedClue(c.id)}
+                              title={c.detail}
+                            >
+                              {c.icon} {c.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  <div className="suggested">
+                    <span>ASK ABOUT</span>
+                    {npc.questions.map((q) => (
+                      <button key={q} disabled={busy} onClick={() => ask(q)}>
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                  <form
+                    className="ask-row"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      ask(question);
+                    }}
+                  >
+                    <input
+                      placeholder={
+                        presentedClues.length
+                          ? `Ask ${npc.name} about the selected evidence…`
+                          : "Ask another question…"
+                      }
+                      value={question}
+                      maxLength={500}
+                      disabled={busy}
+                      onChange={(e) => setQuestion(e.target.value)}
+                    />
+                    <button className="btn primary" disabled={busy}>
+                      {busy ? "…" : "➤"}
+                    </button>
+                  </form>
+                  <button
+                    className="text-button accent"
+                    disabled={!chat.length || busy || npcInterviewed}
+                    onClick={completeInterview}
+                  >
+                    {npcInterviewed
+                      ? "✓ Interview completed"
+                      : chat.length
+                        ? "Complete interview"
+                        : "Ask at least 1 question to complete interview"}
+                  </button>
+                  <p className="fine-print">
+                    Live responses come from the backend AI pipeline.
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {section === "evidence" && (
+            <>
+              <p className="muted section-lead">
+                Collect evidence currently unlocked by backend progression, then present clues to
+                suspects during interrogation.
+              </p>
+              {missing.length > 0 ? (
+                <div className="collectable-leads">
+                  <p className="eyebrow">AVAILABLE LEADS ({missing.length})</p>
+                  <div className="lead-list">
+                    {missing.map((c) => (
+                      <button
+                        key={c.id}
+                        className="lead-pill"
+                        disabled={busy}
+                        onClick={() => discover(c)}
+                      >
+                        <span>
+                          <b>{c.name}</b>
+                          <small>{c.summary}</small>
+                        </span>
+                        <em>Inspect →</em>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : pendingInterviewNames.length > 0 ? (
+                <p className="inline-message">
+                  No new clues available yet. Question and complete interviews with{" "}
+                  <b>{pendingInterviewNames.join(", ")}</b> on the NPCs tab to unlock more
+                  evidence.
+                </p>
+              ) : null}
+              <div className="evidence-layout">
+                <div>
+                  <div className="board-head">
+                    <h2>
+                      Evidence board <span>{found.length} / {total}</span>
+                    </h2>
+                    <button
+                      className="btn primary small"
+                      onClick={() => discover(missing[0])}
+                      disabled={!missing.length || busy}
+                    >
+                      {missing.length ? "+ Search for next clue" : "No clues currently available"}
+                    </button>
+                  </div>
+                  <div className="evidence-board">
+                    {found.map((c) => (
+                      <button
+                        className={"clue " + (selectedClue === c.id ? "selected" : "")}
+                        key={c.id}
+                        onClick={() => setSelectedClue(c.id)}
+                      >
+                        <span className="clue-icon">{c.icon}</span>
+                        <span className="clue-no">{c.type.toUpperCase()}</span>
+                        <b>{c.name}</b>
+                        <small>{c.summary}</small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {found.length ? (
+                  <aside className="detail-card">
+                    {(() => {
+                      const c = found.find((x) => x.id === selectedClue) || found[0];
+                      return (
+                        <>
+                          <p className="eyebrow">{c.type.toUpperCase()}</p>
+                          <div className="detail-art">{c.icon}</div>
+                          <h2>{c.name}</h2>
+                          <p>{c.detail}</p>
+                        </>
+                      );
+                    })()}
+                  </aside>
+                ) : (
+                  <aside className="detail-card">
+                    <h2>No evidence collected yet</h2>
+                  </aside>
+                )}
+              </div>
+              <div className="link-panel">
+                <h2>Connect two clues</h2>
+                <div className="link-form">
+                  <select value={linkA} onChange={(e) => setLinkA(e.target.value)}>
+                    <option value="">First clue</option>
+                    {found.map((c) => (
+                      <option value={c.id} key={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span>↔</span>
+                  <select value={linkB} onChange={(e) => setLinkB(e.target.value)}>
+                    <option value="">Second clue</option>
+                    {found.map((c) => (
+                      <option value={c.id} key={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    placeholder="Why might they connect?"
+                    value={linkReason}
+                    onChange={(e) => setLinkReason(e.target.value)}
+                  />
+                  <button className="btn secondary" onClick={saveLink}>
+                    Save connection
+                  </button>
+                </div>
+                {progress.links.map((l, i) => (
+                  <p className="saved-link" key={i}>
+                    〰 {found.find((c) => c.id === l.a)?.name} +{" "}
+                    {found.find((c) => c.id === l.b)?.name}: {l.reason}
+                  </p>
+                ))}
+              </div>
+            </>
+          )}
+
+          {section === "timeline" && (
+            <>
+              <div className="timeline-art">
+                <img src={import.meta.env.BASE_URL + "crime-study.png"} alt="Crime scene" />
+                <div>
+                  <p className="eyebrow">PUBLIC TIMELINE</p>
+                  <h2>Known events</h2>
+                  <p>Only events currently safe to disclose are returned by the backend.</p>
+                </div>
+              </div>
+              <div className="timeline">
+                {timeline.map((event) => (
+                  <div key={event.event_id}>
+                    <time>
+                      {event.time_text.toUpperCase()} / {event.certainty.toUpperCase()}
+                    </time>
+                    <h3>{event.description}</h3>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {section === "notes" && (
+            <div className="notes-layout">
+              <div className="note-feature">
+                <p className="eyebrow">INVESTIGATION JOURNAL</p>
+                <h2>Separate what you know from what you suspect.</h2>
+                <p>Personal notes remain saved in this browser.</p>
+                <div className="notebook-art">
+                  ✎{" "}
+                  <span>
+                    {caseInfo.case_id.toUpperCase()}
+                    <br />
+                    PRIVATE NOTES
+                  </span>
+                </div>
+              </div>
+              <div className="editor-card">
+                <label htmlFor="notes">My notes</label>
+                <textarea
+                  id="notes"
+                  value={progress.notes}
+                  onChange={(e) => setProgress((p) => ({ ...p, notes: e.target.value }))}
+                />
+                <p className="fine-print">
+                  ● Saved locally · {progress.notes.length} characters
+                </p>
+              </div>
+            </div>
+          )}
+
+          {section === "theory" && (
+            <div className="theory-layout">
+              <form className="theory-form" onSubmit={saveTheory}>
+                <p className="eyebrow">YOUR WORKING THEORY</p>
+                <h2>Who should be investigated further?</h2>
+                <label>Person of interest</label>
+                <select value={suspectId} onChange={(e) => setSuspectId(e.target.value)}>
+                  <option value="">Choose a suspect</option>
+                  {suspects.map((s) => (
+                    <option value={s.id} key={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <label>Supporting clues</label>
+                <div className="check-list">
+                  {found.map((c) => (
+                    <label key={c.id}>
+                      <input
+                        type="checkbox"
+                        checked={support.includes(c.id)}
+                        onChange={(e) =>
+                          setSupport((p) =>
+                            e.target.checked ? [...p, c.id] : p.filter((id) => id !== c.id)
+                          )
+                        }
+                      />
+                      {c.name}
+                    </label>
+                  ))}
+                </div>
+                <label>Your reasoning</label>
+                <textarea value={reason} onChange={(e) => setReason(e.target.value)} />
+                <button className="btn primary">Record theory →</button>
+              </form>
+              <aside className="detail-card">
+                <div className="theory-symbol">?</div>
+                <h2>Working theory</h2>
+                {progress.theory && (
+                  <div className="recorded">
+                    <b>{suspects.find((s) => s.id === progress.theory.suspect)?.name}</b>
+                    <p>{progress.theory.reason}</p>
+                  </div>
+                )}
+              </aside>
+            </div>
+          )}
+
+          <footer className="game-footer">Red Thread · Live backend session</footer>
+        </main>
+      </div>
+    </div>
+  );
 }

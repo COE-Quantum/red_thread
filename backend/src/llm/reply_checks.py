@@ -11,19 +11,17 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from .few_shot_examples import example_replies
-
-__all__ = ["MAX_REPLY_CHARS", "LEAK_WINDOW", "REPEAT_PROBLEM", "check_reply"]
+__all__ = ["MAX_REPLY_CHARS", "LEAK_WINDOW", "check_reply"]
 
 MAX_REPLY_CHARS = 600
 LEAK_WINDOW = 5  # this many consecutive words copied from a hidden fact counts as a leak
-COPY_WINDOW = 6  # this many consecutive words from a format example counts as copying it
-REPEAT_SHARE = 0.6  # share of a reply's word runs already in an earlier answer = a repeat
-REPEAT_PROBLEM = "repeats an earlier answer"
 
 _AI_SPEAK = re.compile(
-    r"as an ai|language model|i am an ai|i'm an ai|i cannot assist|i'm sorry, but"
-    r"|\bfact_\d{3}\b|\bclue_\d{3}\b",
+    r"as an ai|language model|i am an ai|i'm an ai|i cannot assist|i'm sorry, but|"
+    r"how can i assist|how may i assist|what can i help you with|"
+    r"assist you today|help you with this inquiry|"
+    r"<\s*/?\s*player[\s_]+question\s*>|"
+    r"\bfact_\d{3}\b|\bclue_\d{3}\b",
     re.IGNORECASE,
 )
 
@@ -31,12 +29,11 @@ _AI_SPEAK = re.compile(
 def check_reply(
     content: str,
     hidden_statements: Iterable[str] = (),
+    profile_texts: Iterable[str] = (),
     previous_replies: Iterable[str] = (),
+    player_question: str = "",
 ) -> list[str]:
-    """Return the problems found in ``content``; an empty list means the reply is usable.
-
-    ``previous_replies`` are this NPC's earlier lines in the conversation.
-    """
+    """Return the problems found in ``content``; an empty list means the reply is usable."""
     problems: list[str] = []
     text = (content or "").strip()
     if len(text) < 2 or text == "...":
@@ -45,12 +42,13 @@ def check_reply(
         problems.append("reply too long")
     if _AI_SPEAK.search(text):
         problems.append("out of character or exposes internal ids")
-    if _leaks_hidden_fact(text, tuple(hidden_statements)):
+    if _leaks_hidden_fact(text, tuple(hidden_statements), _profile_grams(profile_texts)):
         problems.append("repeats a fact this NPC must not know")
-    if _shares_run(text, example_replies(), COPY_WINDOW):
-        problems.append("copies a format example")
-    if _repeats(text, tuple(previous_replies)):
-        problems.append(REPEAT_PROBLEM)
+    q_words = _words(player_question)
+    if len(q_words) >= 3 and _words(text) == q_words:
+        problems.append("echoes the player question")
+    if _repeats_previous_reply(text, previous_replies):
+        problems.append("repeats a previous answer or phrasing")
     return problems
 
 
@@ -58,45 +56,72 @@ def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9']+", text.lower())
 
 
-def _leaks_hidden_fact(reply: str, hidden: tuple[str, ...]) -> bool:
-    reply_words = _words(reply)
-    reply_grams = {
-        tuple(reply_words[i : i + LEAK_WINDOW]) for i in range(len(reply_words) - LEAK_WINDOW + 1)
-    }
-    if not reply_grams:
+def _sentences(text: str) -> list[str]:
+    return [
+        " ".join(_words(part))
+        for part in re.split(r"[.!?]+", text)
+        if len(_words(part)) >= 5
+    ]
+
+
+def _six_grams(words: list[str]) -> set[tuple[str, ...]]:
+    return {tuple(words[i : i + 6]) for i in range(len(words) - 5)}
+
+
+def _repeats_previous_reply(text: str, previous_replies: Iterable[str]) -> bool:
+    """Detect verbatim copies, reused 5+ word sentences, or shared 6+ word phrases."""
+    text_words = _words(text)
+    if not text_words:
         return False
-    for statement in hidden:
-        words = _words(statement)
-        for i in range(len(words) - LEAK_WINDOW + 1):
-            if tuple(words[i : i + LEAK_WINDOW]) in reply_grams:
+    normalized = " ".join(text_words)
+    text_sentences = set(_sentences(text))
+    text_6grams = _six_grams(text_words)
+    text_set = set(text_words)
+
+    for prev in previous_replies or ():
+        prev_words = _words(str(prev))
+        if not prev_words:
+            continue
+        if " ".join(prev_words) == normalized:
+            return True
+        if text_sentences and (text_sentences & set(_sentences(str(prev)))):
+            return True
+        if text_6grams and (text_6grams & _six_grams(prev_words)):
+            return True
+        if len(text_words) >= 6 and len(prev_words) >= 6:
+            union = text_set | set(prev_words)
+            if union and (len(text_set & set(prev_words)) / len(union)) >= 0.72:
                 return True
     return False
 
 
-def _grams(words: list[str], size: int) -> set[tuple[str, ...]]:
-    return {tuple(words[i : i + size]) for i in range(len(words) - size + 1)}
+def _ngrams(text: str) -> set[tuple[str, ...]]:
+    words = _words(text)
+    return {
+        tuple(words[i : i + LEAK_WINDOW]) for i in range(len(words) - LEAK_WINDOW + 1)
+    }
 
 
-def _shares_run(reply: str, sources: tuple[str, ...], size: int) -> bool:
-    """True when ``reply`` contains ``size`` consecutive words of any source."""
-    reply_grams = _grams(_words(reply), size)
-    return bool(reply_grams) and any(reply_grams & _grams(_words(s), size) for s in sources)
+def _profile_grams(profile_texts: Iterable[str]) -> set[tuple[str, ...]]:
+    """N-grams from the suspect's own public profile so reciting it never counts as a leak."""
+    grams: set[tuple[str, ...]] = set()
+    for part in profile_texts or ():
+        if part:
+            grams.update(_ngrams(str(part)))
+    return grams
 
 
-def _repeats(reply: str, previous: tuple[str, ...], size: int = 4) -> bool:
-    """True when ``reply`` parrots an earlier answer.
-
-    Either most of the reply is old text, or the reply contains most of an earlier answer
-    (the old answer with a sentence tacked on).
-    """
-    reply_grams = _grams(_words(reply), size)
+def _leaks_hidden_fact(
+    reply: str,
+    hidden: tuple[str, ...],
+    exempt_grams: set[tuple[str, ...]] | None = None,
+) -> bool:
+    reply_grams = _ngrams(reply)
+    if exempt_grams:
+        reply_grams -= exempt_grams
     if not reply_grams:
         return False
-    for earlier in previous:
-        earlier_grams = _grams(_words(earlier), size)
-        if not earlier_grams:
-            continue
-        shared = len(reply_grams & earlier_grams)
-        if shared / len(reply_grams) >= REPEAT_SHARE or shared / len(earlier_grams) >= REPEAT_SHARE:
+    for statement in hidden:
+        if _ngrams(statement) & reply_grams:
             return True
     return False

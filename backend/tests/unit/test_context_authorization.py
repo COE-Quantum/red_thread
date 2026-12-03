@@ -1,12 +1,29 @@
-"""Sprint 2 / B1-C1: check which NPC facts the backend authorizes for dialogue."""
+"""Sprint 2 / B1-C1: check which NPC facts may reach a dialogue prompt."""
 
 import inspect
 
 import pytest
 
+from api.services.dialogue_service import DialogueService
+from api.services.runtime import build_runtime
+from src.llm.prompt_synthesizer import build_prompt
+from src.progression.authorization import PreparedDialogueTurn
 from src.progression.knowledge import load_npc_knowledge
 
 pytestmark = pytest.mark.sprint2
+
+
+def make_dialogue_turn(case_001_gate, game_state, suspect_id):
+    # Ask the backend to decide which facts this suspect may use.
+    request = case_001_gate.authorization.build_dialogue_request(
+        game_state,
+        request_id="qa-" + suspect_id,
+        suspect_id=suspect_id,
+        player_message="Tell me what you remember.",
+    )
+
+    # Package the approved request for the dialogue pipeline.
+    return PreparedDialogueTurn(request=request, reactions=())
 
 
 def test_authorized_facts_are_permitted_for_that_suspect(
@@ -31,16 +48,79 @@ def test_authorized_facts_are_permitted_for_that_suspect(
 
         assert authorized_ids <= permitted_ids
         assert authorized_ids.isdisjoint(unknown_ids)
-
         # Any secret fact that is authorized must still be marked concealed.
         assert set(result.concealed_fact_ids) <= set(npc_knowledge.secret_fact_ids)
 
 
+def test_each_suspect_gets_only_their_own_dialogue_context(
+    project_case_data_root,
+):
+    runtime = build_runtime("case_001", project_case_data_root)
+    state = runtime.manager.create_game_session(case_id="case_001")
+
+    for suspect_id in runtime.engine.case.suspect_ids:
+        turn = make_dialogue_turn(runtime.gate, state, suspect_id)
+        context = DialogueService._npc_context(runtime, state, turn)
+
+        context_fact_ids = [fact.fact_id for fact in context.facts]
+        assert context.suspect.suspect_id == suspect_id
+        assert set(context_fact_ids) <= set(turn.request.authorized_fact_ids)
+
+
+def test_fact_not_permitted_for_suspect_does_not_enter_context(
+    project_case_data_root,
+):
+    runtime = build_runtime("case_001", project_case_data_root)
+    state = runtime.manager.create_game_session(case_id="case_001")
+    suspect_id = runtime.engine.case.suspect_ids[0]
+    turn = make_dialogue_turn(runtime.gate, state, suspect_id)
+    knowledge = load_npc_knowledge(runtime.engine, project_case_data_root)[suspect_id]
+
+    all_fact_ids = [fact.fact_id for fact in runtime.engine.list_facts()]
+    not_permitted_ids = set(all_fact_ids) - set(knowledge.permitted_fact_ids)
+
+    context = DialogueService._npc_context(runtime, state, turn)
+    context_fact_ids = {fact.fact_id for fact in context.facts}
+
+    assert len(not_permitted_ids) > 0
+    assert context_fact_ids.isdisjoint(not_permitted_ids)
+
+
+def test_prompt_shows_allowed_facts_but_hides_secret_facts(
+    project_case_data_root,
+):
+    runtime = build_runtime("case_001", project_case_data_root)
+    state = runtime.manager.create_game_session(case_id="case_001")
+    turn = make_dialogue_turn(runtime.gate, state, "suspect_002")
+    context = DialogueService._npc_context(runtime, state, turn)
+
+    prompt_text = build_prompt(
+        {
+            "request_id": turn.request.request_id,
+            "case_id": turn.request.case_id,
+            "suspect_id": turn.request.suspect_id,
+            "player_message": turn.request.player_message,
+            "authorized_fact_ids": list(turn.request.authorized_fact_ids),
+            "presented_clue_ids": list(turn.request.presented_clue_ids),
+            "dialogue_history": list(turn.request.dialogue_history),
+            "revision": context.revision,
+        },
+        suspect=context.suspect,
+        knowledge=context.facts,
+        clues=context.clues,
+        reactions=turn.reactions,
+        concealed_fact_ids=context.concealed_fact_ids,
+    )
+
+    for fact in context.facts:
+        assert fact.statement in prompt_text
+
+    for hidden_statement in context.hidden_statements:
+        assert hidden_statement not in prompt_text
+
+
 def test_player_cannot_supply_authorized_fact_ids(case_001_gate):
-    # Arrange: inspect the inputs accepted by the backend request builder.
     request_inputs = inspect.signature(
         case_001_gate.authorization.build_dialogue_request
     ).parameters
-
-    # Verify: the backend calculates authorized IDs; the player cannot send them.
     assert "authorized_fact_ids" not in request_inputs
