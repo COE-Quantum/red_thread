@@ -172,13 +172,19 @@ class DialogueService:
         request = turn.request
         allowed = set(request.authorized_fact_ids)
         fact_auth = runtime.gate.authorization.authorize_facts(state, request.suspect_id)
+        released = {f for r in turn.reactions for f in r.reveal_fact_ids}
+        concealed = tuple(
+            f for f in fact_auth.concealed_fact_ids if f in allowed and f not in released
+        )
+        concealed_set = set(concealed)
+        revealable_set = allowed - concealed_set
         return _NpcContext(
             suspect=engine.get_suspect(request.suspect_id),
             facts=tuple(engine.get_fact(f) for f in request.authorized_fact_ids),
             clues=tuple(engine.get_clue(c) for c in request.presented_clue_ids),
-            concealed_fact_ids=tuple(f for f in fact_auth.concealed_fact_ids if f in allowed),
+            concealed_fact_ids=concealed,
             hidden_statements=tuple(
-                f.statement for f in engine.list_facts() if f.fact_id not in allowed
+                f.statement for f in engine.list_facts() if f.fact_id not in revealable_set
             ),
             revision=state.revision,
         )

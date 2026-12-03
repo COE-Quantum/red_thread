@@ -7,7 +7,6 @@ only one Ollama client exists per app.
 from __future__ import annotations
 
 import logging
-import threading
 from typing import Any
 
 from src.llm.engine_runner import EngineError, LocalLLMEngine
@@ -49,27 +48,6 @@ class LLMGateway:
         except Exception:  # noqa: BLE001 - a failing probe simply means "not available"
             log.warning("LLM health probe raised", exc_info=True)
             return False
-
-    def start_warmup(self) -> threading.Thread | None:
-        """Load the model into memory in the background, so the first question is not a cold start.
-
-        Returns the started thread, or ``None`` when the engine cannot warm up. Never raises:
-        a failed warm-up only means the first real turn pays the load cost instead.
-        """
-        warmup = getattr(self._engine, "warmup", None)
-        if not callable(warmup):
-            return None
-
-        def run() -> None:
-            try:
-                result = warmup()
-                log.info("LLM model loaded in %s ms", (result or {}).get("elapsed_ms"))
-            except Exception as exc:  # noqa: BLE001 - startup must never fail because of this
-                log.warning("LLM warm-up failed; the first question will load the model: %s", exc)
-
-        thread = threading.Thread(target=run, name="llm-warmup", daemon=True)
-        thread.start()
-        return thread
 
     @property
     def engine(self) -> Any | None:

@@ -93,3 +93,16 @@ def test_full_investigation_reaches_final_stage_through_the_api_only(client):
     progress = ok(client.get(f"{API}/sessions/{sid}/progress"))
     assert progress["clues"]["discovered"] == len(progress["discovered_clues"]) > 10
     assert len(progress["conversations"]) == 3
+
+
+def test_clue_023_waits_for_stage_4_even_after_nisha_interview(client):
+    sid = new_session(client)
+    for clue in ("clue_001", "clue_004", "clue_012", "clue_005", "clue_007", "clue_011"):
+        ok(discover(client, sid, clue))
+    interview_all(client, sid)
+    assert ok(client.get(f"{API}/sessions/{sid}"))["stage"]["stage_id"] == "stage_3"
+    err(discover(client, sid, "clue_023"), 403, "CLUE_LOCKED")
+    for clue in ("clue_014", "clue_019", "clue_020"):
+        ok(discover(client, sid, clue))
+    assert ok(client.get(f"{API}/sessions/{sid}"))["stage"]["stage_id"] == "stage_4"
+    ok(discover(client, sid, "clue_023"))

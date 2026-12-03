@@ -89,6 +89,22 @@ input,select,textarea{background:#111619;color:#f3eee9;border:1px solid #566063;
 .notes-layout textarea{background:#fffaf2;color:#252020;border-color:#cec2b8}
 .notes-layout .editor-card .fine-print{color:#65615d}
 .theory-layout .detail-card{background:linear-gradient(140deg,#302827,#161b1e)}
+.status-tag{color:#9cc0a3!important;font-weight:600;margin-top:4px}
+.present-evidence{padding:8px 0 4px;border-top:1px solid #383e42}
+.present-evidence>span{display:block;font-size:10px;color:#d2635f;letter-spacing:1px;margin-bottom:6px;font-weight:700}
+.evidence-chips{display:flex;gap:6px;flex-wrap:wrap;max-height:74px;overflow-y:auto}
+.clue-chip{font-size:11px;background:#1b2023;color:#e7dfd2;border:1px solid #59504d;border-radius:16px;padding:5px 10px}
+.clue-chip:hover{border-color:#d2635f}
+.clue-chip.active{background:#842d31;border-color:#e47770;color:#fff}
+.presented-tag{font-size:10px;color:#7d3437;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin:2px 0 4px!important}
+.collectable-leads{margin:0 0 18px;background:#1b2023;border:1px solid #41474a;padding:16px}
+.lead-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.lead-pill{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#242a2d;border:1px solid #554c49;color:#eee;padding:10px 12px;text-align:left;border-radius:5px}
+.lead-pill:hover:not(:disabled){border-color:#d2635f;background:#2f2527}
+.lead-pill b,.lead-pill small{display:block}
+.lead-pill b{font-size:12px}
+.lead-pill small{font-size:10px;color:#a6a9a9;margin-top:2px}
+.lead-pill em{font-style:normal;font-size:11px;color:#e47770;white-space:nowrap}
 @media(max-width:900px){.game{grid-template-columns:180px minmax(0,1fr)}.case-list{gap:10px}.case-choice-body h2,.future-card h3{font-size:18px}.overview-hero{grid-template-columns:1fr}.overview-hero img,.overview-hero>div{grid-column:1;grid-row:auto}.overview-hero img{height:240px;min-height:0}}
 @media(max-width:800px){.game{display:block}.case-list{grid-template-columns:1fr;max-width:560px}.case-choice,.future-card{min-height:0}.future-card>img{height:140px}.landing-copy{width:60%}.interview-stage{grid-template-columns:1fr}.interview-portrait{height:320px}.interview-portrait img{max-height:none}}
 @media(max-width:600px){.landing{align-items:flex-end;background-position:31% center}.landing:before{background:linear-gradient(0deg,#090b0eea 0%,#090b0ec4 45%,transparent 85%)}.landing-copy{width:100%;padding:40vh 23px 8vh}.hero-brand h1{font-size:clamp(48px,13vw,78px)}.hero-brand>span{font-size:25px}.case-list{padding-top:27px}.npc-selection-row img{width:74px;height:78px}.npc-selection-row{min-height:90px}.content-top h1{font-size:28px}}

@@ -173,3 +173,85 @@ def test_sessions_do_not_share_dialogue_history(client):
     a, b = new_session(client), new_session(client)
     talk(client, a, "suspect_003", "secret question A")
     assert "secret question A" not in client.get(f"{API}/sessions/{b}/history").text
+
+
+def test_public_profile_is_exempt_from_false_positive_leak_fallback(make_client):
+    engine = FakeLLMEngine(
+        responder=lambda p: json_reply(
+            "I am a psychiatrist who worked alongside Rishabh on a confidential research project involving behavioural manipulation and criminal psychology."
+        )
+    )
+    client = make_client(engine)
+    sid = new_session(client)
+    data = ok(talk(client, sid, "suspect_003", "What was your work with Rishabh?"))
+    assert data["is_fallback"] is False
+    assert "confidential research project" in data["npc_response"]
+
+
+def test_ai_assistant_phrase_is_rejected_and_filtered_from_next_prompt(make_client):
+    calls = 0
+
+    def responder(prompt: str) -> str:
+        nonlocal calls
+        calls += 1
+        if calls <= 2:
+            return json_reply("My name is Anaya Kapoor. How can I assist you today?")
+        return json_reply("I practice music at home.")
+
+    engine = FakeLLMEngine(responder=responder)
+    client = make_client(engine)
+    sid = new_session(client)
+
+    first = ok(talk(client, sid, "suspect_001", "What is your name?"))
+    assert first["is_fallback"] is True
+    assert "How can I assist" not in first["npc_response"]
+
+    second = ok(talk(client, sid, "suspect_001", "Where were you?"))
+    assert second["is_fallback"] is False
+    assert first["npc_response"] not in engine.prompts[-1]
+
+
+def test_stage4_concealed_secrets_stay_withheld_until_evidence_releases_them(client, runtime, llm):
+    sid = play_to_stage_4(client)
+    ok(discover(client, sid, "clue_015"))
+
+    ok(talk(client, sid, "suspect_002", "What are you hiding?"))
+    assert "fact_017" not in fact_ids_in(llm.prompts[-1])
+    assert "fact_028" not in fact_ids_in(llm.prompts[-1])
+
+    ok(talk(client, sid, "suspect_002", "Explain this transfer.", presented_clue_ids=["clue_015"]))
+    prompt_facts = fact_ids_in(llm.prompts[-1])
+    assert "fact_028" in prompt_facts
+    assert "fact_017" not in prompt_facts
+
+
+def test_repeated_phrase_across_questions_triggers_retry_with_avoid_list(make_client):
+    calls = 0
+
+    def responder(prompt: str) -> str:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return json_reply(
+                "I was at The Grand Ballroom for a business dinner. Can confirm the reservation was in my name."
+            )
+        if calls == 2:
+            return json_reply(
+                "The Grand Ballroom, I was there for a business dinner. Can confirm the reservation was in my name."
+            )
+        return json_reply("Kabir Malhotra. Keep your questions to the point.")
+
+    engine = FakeLLMEngine(responder=responder)
+    engine.config.model_name = "qwen2.5:7b"
+    client = make_client(engine)
+    sid = new_session(client)
+
+    first = ok(talk(client, sid, "suspect_002", "Where were you on the night of the murder?"))
+    assert first["is_fallback"] is False
+
+    second = ok(talk(client, sid, "suspect_002", "what is your name"))
+    assert second["is_fallback"] is False
+    assert second["npc_response"] == "Kabir Malhotra. Keep your questions to the point."
+    assert calls == 3
+    assert "[RETRY REQUIREMENT]" in engine.prompts[-1]
+    assert "Can confirm the reservation was in my name." in engine.prompts[-1]

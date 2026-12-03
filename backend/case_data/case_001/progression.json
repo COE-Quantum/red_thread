@@ -42,6 +42,7 @@
       "title": "Suspect Confrontation",
       "description": "Evidence against each suspect is in hand: Kabir's fingerprints, Anaya's knowledge of the apartment and Dr. Verma's evening visit. The suspects can now be confronted, and what each is concealing becomes available to their dialogue.",
       "required_clue_ids": ["clue_014", "clue_019", "clue_020"],
+      "unlocks_clue_ids": ["clue_023"],
       "unlocks_fact_ids": [
         "fact_017",
         "fact_018",

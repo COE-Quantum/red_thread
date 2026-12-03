@@ -9,9 +9,29 @@ All configuration comes from environment variables (see ``backend/.env.example``
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from api.app import create_app
 from api.config import Settings
 
+
+def _load_env_file() -> None:
+    """Load backend/.env defaults when launching via python main.py or uvicorn main:app."""
+    env_path = Path(__file__).resolve().parent / ".env"
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if key:
+            os.environ.setdefault(key, value.strip())
+
+
+_load_env_file()
 app = create_app()
 
 if __name__ == "__main__":
