@@ -2,20 +2,25 @@
 
 This guide explains how to run the real Sprint 2 dialogue integration test in simple steps. The test calls the Ollama model installed on your computer. It does not use a fake AI response.
 
-## 1. What this test checks
+## 1.What the current API + InterrogationService test checks
 
-The test follows the current project's real C2 dialogue pipeline:
+File: `tests/integration/test_pipeline_ollama_integration.py`
 
-1. The authorization service prepares a dialogue turn and selects facts the suspect is allowed to use.
-2. The context builder creates the suspect's context.
-3. The prompt builder creates the prompt sent to the model.
-4. `LLMAdapter` sends the prompt to `LocalLLMEngine`.
-5. `LocalLLMEngine` makes a real request to the local Ollama API.
-6. The fact extractor reads the model's JSON response and filters citations.
-7. The response validator checks the reply.
-8. The test checks the final reply and its citations.
+The test performs the following steps:
 
-A passing test means the local model returned a usable reply through the current `DialoguePipeline`. If the pipeline returns its safe fallback instead, the test fails. This checks the successful real-model path; it does **not** test fallback or retry policy.
+1. Checks `RUN_OLLAMA_TESTS=1`; otherwise it skips before contacting Ollama.
+2. Reads `EngineConfig` from the environment and requires `LLM_BACKEND=ollama`.
+3. Creates a real `LocalLLMEngine`, checks the local Ollama server's health, and checks that the configured model is available.
+4. Creates the FastAPI application with that real engine and starts it using `TestClient`.
+5. Creates a game session through the API.
+6. Confirms that the current runtime uses `AuthorizationService` and that the API `DialogueService` has constructed `InterrogationService`.
+7. Uses the session's actual game state and `AuthorizationService.authorize_facts()` to determine which facts are allowed for the selected suspect.
+8. Sends a dialogue request through `POST /api/v1/sessions/{session_id}/dialogue`. The client does not send `authorized_fact_ids`; the backend derives the permitted facts.
+9. Records prompts at the model-engine boundary while delegating generation to the real Ollama engine. The wrapper does not create or alter the model response.
+10. Captures the actual `InterrogationService.generate_reply()` result for assertions; the original service method still executes.
+11. Checks that the API response is non-fallback, that prompt fact IDs and statements are authorized, that citations are permitted, and that model metrics identify the configured model.
+12. Checks that the player and suspect dialogue messages were committed to session history.
+
 
 ## 2. What you need first
 
@@ -41,8 +46,6 @@ Extract the project ZIP. Open PowerShell or Command Prompt in the extracted proj
 cd backend
 ```
 
-You must run the following Python commands from this `backend` folder because `requirements.txt` and `pytest.ini` are here.
-
 ## 4. Create a Python virtual environment
 
 A virtual environment keeps this project's Python packages separate from other Python projects on your computer.
@@ -50,39 +53,19 @@ A virtual environment keeps this project's Python packages separate from other P
 ### Windows PowerShell
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+python -m venv venv
+.\venv\Scripts\Activate.ps1
 ```
 
-If PowerShell blocks the activation script, run this once in the same PowerShell window, then activate again:
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
 
-### Windows Command Prompt
-
-```cmd
-py -3 -m venv .venv
-.venv\Scripts\activate.bat
-```
-
-### macOS / Linux
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-When the environment is active, the terminal usually shows `(.venv)` at the start of the command line.
+When the environment is active, the terminal usually shows `(venv)` at the start of the command line.
 
 ## 5. Install the backend dependencies
 
 Upgrade pip and install the dependencies already listed by this project:
 
 ```bash
-python -m pip install --upgrade pip
 python -m pip install pytest pytest-asyncio pydantic requests fastapi httpx2 ollama
 ```
 
@@ -129,13 +112,6 @@ You can also test the model manually:
 ollama run qwen2.5:3b-instruct-q4_K_M
 ```
 
-Enter a simple question. When the model replies, exit the interactive session with:
-
-```text
-/bye
-```
-
-
 ## 9. Set the test environment variables
 
 Run these commands in the same terminal where you will execute pytest.
@@ -147,15 +123,6 @@ $env:LLM_BACKEND = "ollama"
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 $env:OLLAMA_MODEL = "qwen2.5:3b-instruct-q4_K_M"
 $env:RUN_OLLAMA_TESTS = "1"
-```
-
-### Windows Command Prompt
-
-```cmd
-set LLM_BACKEND=ollama
-set OLLAMA_BASE_URL=http://127.0.0.1:11434
-set OLLAMA_MODEL=qwen2.5:3b-instruct-q4_K_M
-set RUN_OLLAMA_TESTS=1
 ```
 
 ### macOS / Linux
@@ -170,14 +137,12 @@ export RUN_OLLAMA_TESTS=1
 `RUN_OLLAMA_TESTS=1` is an intentional safety switch. Without it, pytest skips the live test so normal unit-test runs do not unexpectedly call your model or take extra time.
 
 
-
-
 ## 10. Run the real integration test
 
 From the `backend` folder, run:
 
 ```bash
-python -m pytest tests/test_pipeline_ollama_integration.py -m ollama -v -s
+python -m pytest tests/integration/test_pipeline_ollama_integration.py -m ollama -v -s
 ```
 
 The `-s` option lets pytest show the test's diagnostic output directly in the terminal. The test may take longer the first time because Ollama may need to load the model into memory.
@@ -213,11 +178,10 @@ Remove-Item Env:RUN_OLLAMA_TESTS -ErrorAction SilentlyContinue
 
 ## 12. Scope and important limitations
 
-- This is a real-model integration test for the current `DialoguePipeline` path in `backend/src/dialogue_generator/`.
-- It uses the actual `CASE_001` JSON files, `AuthorizationService`, context builder, prompt builder, `LLMAdapter`, `LocalLLMEngine`, Ollama, extractor and response validator.
+- The current API live test uses the actual `AuthorizationService` provided by `ProgressionGate` and the actual `InterrogationService` used by `DialogueService`.
 - It checks one successful response for the first suspect in `CASE_001`. LLM output is probabilistic, so a model that ignores the JSON prompt or produces an invalid/leaking answer can make the test fail.
 - This test intentionally does not verify fallback or retry policy. It only rejects fallback as the result of the requested successful live-model scenario.
-- It calls `DialoguePipeline` directly. It does not test the FastAPI route, browser UI, `DialogueService`, session manager, or durable session recovery.
+
 - The current project stores session state in memory. Sessions disappear when the backend process restarts; this test does not claim otherwise.
 - The test does not send case prompts to a hosted model. The backend's `EngineConfig` restricts this inference component to local loopback URLs.
 
