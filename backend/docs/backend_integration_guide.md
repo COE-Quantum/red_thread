@@ -57,7 +57,7 @@ if response.is_fallback:                   # safe deflection was used
 4. **Parses** with `FactExtractor.extract`, which also strips unauthorized citations.
 5. **Checks the reply** with `check_reply(content, hidden_statements)`:
    - empty replies
-   - AI-speak, or internal `fact_###` / `clue_###` IDs in the spoken text
+   - AI-speak, or internal IDs in the spoken text (`fact_029`, also "Fact 029")
    - over 600 characters
    - 5 or more consecutive words copied from a hidden fact
    - plain-text output that still contains JSON fragments

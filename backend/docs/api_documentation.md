@@ -33,6 +33,7 @@ Everything except dialogue works without it. `GET /health/ready` reports the LLM
 | `API_DIALOGUE_TIMEOUT_S` | `150` | Hard cap on one NPC reply. The LLM engine has its own finer `LLM_*` timeouts |
 | `API_LLM_CONCURRENCY` | `2` | Simultaneous LLM generations across all players |
 | `API_INTERVIEW_MIN_TURNS` | `1` | NPC replies required before an interview can be completed |
+| `API_EPISTEMIC_ENGINE` | `true` | Withhold from the model every secret that no evidence has released (see the dialogue flow) |
 | `API_MAX_BODY_BYTES` | `16384` | Larger request bodies get `413` |
 | `API_CASE_IDS` | all cases in `case_data/` | Restrict which cases load |
 | `API_CASE_DATA_ROOT` | `backend/case_data` | Case data directory |
@@ -209,6 +210,12 @@ Flow (`api/services/dialogue_service.py`): validate session/NPC/clues/revision a
 the prompt itself keeps the last 6 history messages) → `complete_dialogue_turn` (re-validates, records one-time
 reactions; skipped for a fallback) → player and NPC messages appended to history.
 
+With `API_EPISTEMIC_ENGINE=true` (the default), the prepared request is narrowed by the Epistemic Engine
+(`src/progression/epistemic_engine.py`) before the prompt is built. A suspect's secret reaches the model only
+on the turn the player presents evidence whose reaction releases it, or on any later turn once that one-time
+reaction has been recorded. Withheld secrets join the hidden statements the reply check rejects. With the flag
+off, unlocked secrets are sent to the model marked `SECRET`, and the prompt asks it not to volunteer them.
+
 One turn raises the session `revision` by 2 (the two history messages), or by 3 when a one-time reaction is
 recorded. Use the `revision` returned in the response for your next `expected_revision`.
 
@@ -353,7 +360,9 @@ backend/
   *may* say, including secrets), so exposing them would leak the solution. Only public backstory is returned.
 * **No accusation / game-over endpoint**: no such logic exists in the backend. Sessions are never marked `completed`.
 * **No idempotency keys**: retrying a POST dialogue after a lost response may create a second turn.
-* **Epistemic Engine** (`src/progression/epistemic_engine.py`) is not connected to dialogue anywhere in the repository, so it is not used here.
+* **Epistemic Engine** (`API_EPISTEMIC_ENGINE`, on by default): a secret that no evidence releases can
+  never be said (in `case_001`, five of seven), and a suspect can still agree with a leading question about a
+  secret it was never sent. Its authored beliefs are not used.
 * Request-size guard relies on `Content-Length`; put a reverse proxy in front for chunked uploads in production.
 * `current_suspect_id` is never updated by the API (always `null`); the client tracks the active NPC.
 * No streaming endpoint: `InterrogationService.stream_reply` and the engine's SSE/NDJSON helpers exist but no route exposes them.

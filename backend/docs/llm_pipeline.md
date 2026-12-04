@@ -24,7 +24,7 @@ backend/
 │   ├── __init__.py            public exports
 │   ├── service.py             InterrogationService: the facade (retry + fallback)
 │   ├── prompt_synthesizer.py  build_prompt
-│   ├── few_shot_examples.py   two JSON-format examples for the prompt
+│   ├── few_shot_examples.py   two JSON-format examples, deliberately not about the case
 │   ├── engine_runner.py       LocalLLMEngine (Ollama / llama.cpp, streaming, typed errors)
 │   ├── extractor.py           FactExtractor (parsing + citation stripping)
 │   ├── reply_checks.py        check_reply (AI-speak, length, hidden-fact leaks)
@@ -68,7 +68,7 @@ backend/
 Returns a list of problems; an empty list means usable. It flags:
 - empty replies, and replies over `MAX_REPLY_CHARS = 600`
 - "AI-speak", such as "as an AI…" or "I'm sorry, but"
-- internal IDs (`fact_###`, `clue_###`) appearing in the spoken text
+- internal IDs in the spoken text, also when spoken aloud ("fact_029", "Fact 029", "clue #15")
 - **leaks**: `LEAK_WINDOW = 5` or more consecutive words copied from the statement of any fact the suspect is not authorized to use
 
 ### 3.3 `InterrogationService` (`service.py`)

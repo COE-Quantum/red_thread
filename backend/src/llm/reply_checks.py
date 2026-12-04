@@ -18,7 +18,8 @@ LEAK_WINDOW = 5  # this many consecutive words copied from a hidden fact counts 
 
 _AI_SPEAK = re.compile(
     r"as an ai|language model|i am an ai|i'm an ai|i cannot assist|i'm sorry, but"
-    r"|\bfact_\d{3}\b|\bclue_\d{3}\b",
+    # internal IDs, also when spoken: "fact_029", "Fact 029", "clue #15"
+    r"|\b(?:fact|clue)\s*[_#-]?\s*\d{2,3}\b",
     re.IGNORECASE,
 )
 

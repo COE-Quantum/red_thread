@@ -8,6 +8,7 @@ from shared.contracts.game_state import GameState
 from src.case_engine import CaseEngine
 from src.progression.authorization import AuthorizationService
 from src.progression.epistemic_engine import EpistemicEngine
+from src.progression.evidence_reactions import reaction_marker
 from src.progression.knowledge import load_npc_knowledge
 from src.progression.progression_rules import load_progression_rules
 
@@ -304,6 +305,45 @@ def test_dialogue_request_receives_only_revealable_facts(setup_engine):
         state,
         request,
     )
+
+def _with_reaction_marker(state, clue_id):
+    return GameState(
+        game_id=state.game_id,
+        case_id=state.case_id,
+        discovered_clue_ids=state.discovered_clue_ids,
+        interviewed_suspect_ids=state.interviewed_suspect_ids,
+        completed_objective_ids=state.completed_objective_ids
+        + (reaction_marker("suspect_002", clue_id),),
+    )
+
+
+def test_admitted_secret_is_remembered_without_the_evidence(setup_engine):
+    epistemic, _ = setup_engine
+    state = _with_reaction_marker(make_stage_4_state(), "clue_015")
+
+    knowledge = epistemic.get_authorized_knowledge(state, "suspect_002")
+    assert "fact_028" in knowledge.revealable_fact_ids
+    assert "fact_028" not in knowledge.concealed_fact_ids
+
+    decision = epistemic.can_npc_reveal(state, "suspect_002", "fact_028")
+    assert decision.allowed is True
+    assert decision.via_clue_id == "clue_015"
+
+
+def test_admitting_one_secret_does_not_release_another(setup_engine):
+    epistemic, _ = setup_engine
+    state = _with_reaction_marker(make_stage_4_state(), "clue_015")
+
+    knowledge = epistemic.get_authorized_knowledge(state, "suspect_002")
+    assert "fact_017" in knowledge.concealed_fact_ids
+    assert epistemic.can_npc_reveal(state, "suspect_002", "fact_017").allowed is False
+
+
+def test_secret_is_not_remembered_before_it_was_admitted(setup_engine):
+    epistemic, _ = setup_engine
+    knowledge = epistemic.get_authorized_knowledge(make_stage_4_state(), "suspect_002")
+    assert "fact_028" in knowledge.concealed_fact_ids
+
 
 def test_unlocked_filter_blocks_secret_fact_before_stage_4(
     setup_engine,

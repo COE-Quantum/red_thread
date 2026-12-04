@@ -128,6 +128,10 @@ class AuthorizationService:
     def rules(self) -> ProgressionRules:
         return self._rules
 
+    @property
+    def knowledge(self) -> Mapping[str, NpcKnowledge]:
+        return self._knowledge
+
     # ------------------------------------------------------------------ state
 
     def validate_state(self, state: GameState) -> None:

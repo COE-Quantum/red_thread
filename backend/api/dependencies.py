@@ -59,7 +59,8 @@ def build_container(
         cases=CaseService(registry),
         games=GameService(registry, guards, settings.interview_min_turns),
         dialogue=DialogueService(
-            registry, guards, llm, settings.dialogue_timeout_s, settings.llm_concurrency
+            registry, guards, llm, settings.dialogue_timeout_s, settings.llm_concurrency,
+            epistemic_engine=settings.epistemic_engine,
         ),
     )
 

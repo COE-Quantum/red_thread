@@ -20,6 +20,16 @@ DEFAULT_CASE_DATA_ROOT = DEFAULT_CASE_DATA_DIR / "case_001"
 DEFAULT_KNOWLEDGE_PATH = DEFAULT_CASE_DATA_ROOT / "npc_knowledge.json"
 DEFAULT_SUSPECTS_PATH = DEFAULT_CASE_DATA_ROOT / "suspects.json"
 
+#: Tell the model not to confirm what a leading question assumes. A small model otherwise
+#: agrees with "You know your way around his apartment, don't you?" even when it was never
+#: given that fact. OFF: measured live on 2026-12-03 (engine on, 111 turns per arm), it did not
+#: reduce leaks and made suspects confirm some leading questions outright and deny true events.
+LEADING_QUESTION_RULE = False
+LEADING_QUESTION_RULE_TEXT = (
+    "\n- The detective's questions may assume things about you. Confirm an assumption only if"
+    "\n  one of your listed facts states it; otherwise deny it, deflect, or say you don't know."
+)
+
 #: Longest player question forwarded to the model (the API rejects longer messages).
 MAX_PLAYER_CHARS = 500
 
@@ -161,21 +171,48 @@ def _select_authorized_facts(
     return selected
 
 
-def _render_facts(facts: list[dict[str, str]], concealed: frozenset[str] = frozenset()) -> str:
+def _render_facts(
+    facts: list[dict[str, str]],
+    concealed: frozenset[str] = frozenset(),
+    admitted: frozenset[str] = frozenset(),
+) -> str:
     if not facts:
         return "No authorized, revealed facts are available."
     lines: list[str] = []
     for item in facts:
-        marker = " (SECRET - you are hiding this; do not volunteer it)" if item["fact_id"] in concealed else ""
+        if item["fact_id"] in admitted:
+            marker = " (ADMIT - the evidence makes you admit this now; say it in your own words)"
+        elif item["fact_id"] in concealed:
+            marker = " (SECRET - you are hiding this; do not volunteer it)"
+        else:
+            marker = ""
         lines.append(f"[{item['fact_id']}] {item['text']}{marker}")
     return "\n".join(lines)
+
+
+def _reaction_fact_marks(
+    reactions: Iterable[Any], allowed_fact_ids: set[str]
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Facts the presented evidence lets the NPC admit, and facts it must keep concealing.
+
+    Only authorized, rendered facts are returned, so a reaction can never widen what the NPC
+    may say. A repeated one-time reaction admits nothing new.
+    """
+    admit: set[str] = set()
+    conceal: set[str] = set()
+    for reaction in reactions or ():
+        if not _get(reaction, "is_repeat", False):
+            admit.update(_get(reaction, "reveal_fact_ids", ()) or ())
+        conceal.update(_get(reaction, "conceal_fact_ids", ()) or ())
+    return frozenset(admit & allowed_fact_ids), frozenset(conceal & allowed_fact_ids)
 
 
 def _render_reactions(reactions: Iterable[Any], allowed_fact_ids: set[str]) -> str:
     """Renders backend-resolved evidence reactions (progression.evidence_reactions.ResolvedReaction).
 
-    Only fact IDs that are also in the authorized fact list are ever named, so a reaction can
-    never widen what the NPC may say.
+    Facts are not named here, by ID or by wording: the fact list marks them ADMIT or SECRET
+    (see ``_reaction_fact_marks``). Naming IDs made the model say "Fact 029" aloud, and quoting
+    the wording made it speak about itself in the third person.
     """
     lines: list[str] = []
     for reaction in reactions or ():
@@ -199,10 +236,10 @@ def _render_reactions(reactions: Iterable[Any], allowed_fact_ids: set[str]) -> s
         if is_repeat:
             parts.append("You already reacted to this evidence earlier; do not reveal anything new about it.")
         elif reveal:
-            parts.append(f"You may now admit: {', '.join(reveal)}.")
+            parts.append("You may now admit the facts marked ADMIT above.")
         conceal = [f for f in (_get(reaction, "conceal_fact_ids", ()) or ()) if f in allowed_fact_ids]
         if conceal:
-            parts.append(f"Keep concealing: {', '.join(conceal)}.")
+            parts.append("Keep concealing the facts marked SECRET above.")
         limits = _get(reaction, "limits")
         if limits:
             parts.append(f"Limits: {limits}")
@@ -369,6 +406,11 @@ def build_prompt(
     allowed_ids = {item["fact_id"] for item in facts}
     concealed = frozenset(f for f in (concealed_fact_ids or ()) if f in allowed_ids)
     reaction_text = _render_reactions(reactions, allowed_ids) if presented_clue_ids else ""
+    admitted, reaction_concealed = (
+        _reaction_fact_marks(reactions, allowed_ids) if presented_clue_ids
+        else (frozenset(), frozenset())
+    )
+    concealed = (concealed | reaction_concealed) - admitted
     reaction_block = (
         f"\n[YOUR REACTION TO THE PRESENTED EVIDENCE]\n{reaction_text}\n" if reaction_text else ""
     )
@@ -376,6 +418,7 @@ def build_prompt(
         "\n- Your previous answer was rejected. Stay in character and use ONLY the listed facts."
         if strict else ""
     )
+    leading_rule = LEADING_QUESTION_RULE_TEXT if LEADING_QUESTION_RULE else ""
 
     age_str = f", a {age}-year-old" if age else ""
     traits_str = f"Personality traits to embody: {', '.join(traits)}." if traits else ""
@@ -394,7 +437,7 @@ Relationship to victim: {relationship}
 [VOICE AND SPEECH DIRECTIVES]
 {speech_str}
 {traits_str}
-- Answer only from the facts and clues explicitly supplied in this prompt.
+- Answer only from the facts and clues explicitly supplied in this prompt.{leading_rule}
 - Do not invent dates, times, evidence, relationships, or events.
 - If asked about something not present in authorized context, deflect or state you do not know, in character.
 - Never confess to anything that is not supported by your authorized context.
@@ -404,7 +447,7 @@ Relationship to victim: {relationship}
   inside "content".{retry_note}
 
 [EPISTEMIC FACTS — ONLY THESE FACTS MAY BE USED]
-{_render_facts(facts, concealed)}
+{_render_facts(facts, concealed, admitted)}
 Do not use, infer, or reveal any fact that is not listed above.
 
 [PRESENTED EVIDENCE / CLUES]

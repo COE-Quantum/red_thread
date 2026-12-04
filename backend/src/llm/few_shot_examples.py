@@ -1,7 +1,8 @@
 """Compact few-shot examples for structured, grounded suspect replies.
 
-Examples demonstrate output shape and sensory style only. The cited IDs are
-illustrative and must also be present in the request's authorized ID lists.
+Examples demonstrate output shape only. They are deliberately not about the case
+and fit no suspect, because a small model copies example sentences word for word.
+``fact_000`` is a placeholder that no case uses, so a copied citation is dropped.
 """
 
 from __future__ import annotations
@@ -11,30 +12,23 @@ from typing import Any
 
 FEW_SHOT_EXAMPLES: list[dict[str, Any]] = [
     {
-        "player_question": "What did you notice around the hallway at that time?",
+        "player_question": "How do you get to work?",
         "authorized_context": (
-            "Illustrative authorized clue: clue_006 — a testimony about footsteps "
-            "at 9:40 PM. No other details are supplied."
+            "Illustrative authorized fact: fact_000 — the speaker commutes by train."
         ),
         "assistant_output": {
-            "content": (
-                "I remember the rhythm of footsteps. I cannot tell you more "
-                "than what that sound allowed me to know."
-            ),
-            "cited_fact_ids": [],
-            "cited_clue_ids": ["clue_006"],
+            "content": "By train. It's quicker than the roads.",
+            "cited_fact_ids": ["fact_000"],
+            "cited_clue_ids": [],
         },
     },
     {
-        "player_question": "What colour was the person's jacket?",
+        "player_question": "What colour was the delivery van?",
         "authorized_context": (
-            "No authorized fact or clue establishes the person's clothing."
+            "No authorized fact or clue mentions a delivery van."
         ),
         "assistant_output": {
-            "content": (
-                "I couldn't have identified a colour. I did not see the person; "
-                "I can only speak about what I heard or physically sensed."
-            ),
+            "content": "I never noticed any van. I won't guess.",
             "cited_fact_ids": [],
             "cited_clue_ids": [],
         },
@@ -44,7 +38,10 @@ FEW_SHOT_EXAMPLES: list[dict[str, Any]] = [
 
 def render_few_shot_examples() -> str:
     """Renders few-shot examples as clean, readable prompt text."""
-    blocks: list[str] = []
+    blocks: list[str] = [
+        "These examples show the JSON format only. They are not about this case: "
+        "never reuse their wording or details."
+    ]
     for index, example in enumerate(FEW_SHOT_EXAMPLES, start=1):
         blocks.append(
             f"EXAMPLE {index}\n"

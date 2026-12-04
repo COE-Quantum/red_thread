@@ -60,6 +60,8 @@ class Settings:
     llm_concurrency: int = 2
     #: ``API_INTERVIEW_MIN_TURNS`` - NPC replies required before an interview may be completed.
     interview_min_turns: int = 1
+    #: ``API_EPISTEMIC_ENGINE`` - withhold from the model every secret no evidence has released.
+    epistemic_engine: bool = True
     #: ``API_MAX_BODY_BYTES`` - request bodies larger than this are refused with 413.
     max_body_bytes: int = 16_384
     #: ``API_ENABLE_DOCS`` - serve OpenAPI/Swagger at ``/api/v1/docs``.
@@ -82,6 +84,7 @@ class Settings:
             dialogue_timeout_s=_read_number(env, "API_DIALOGUE_TIMEOUT_S", 150.0, 1.0),
             llm_concurrency=int(_read_number(env, "API_LLM_CONCURRENCY", 2, 1, cast=int)),
             interview_min_turns=int(_read_number(env, "API_INTERVIEW_MIN_TURNS", 1, 0, cast=int)),
+            epistemic_engine=_read_bool(env, "API_EPISTEMIC_ENGINE", True),
             max_body_bytes=int(_read_number(env, "API_MAX_BODY_BYTES", 16_384, 1024, cast=int)),
             enable_docs=_read_bool(env, "API_ENABLE_DOCS", True),
             log_level=env.get("API_LOG_LEVEL", "INFO").strip().upper() or "INFO",

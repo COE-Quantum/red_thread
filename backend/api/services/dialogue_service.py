@@ -18,7 +18,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Any
 
@@ -28,6 +28,7 @@ from shared.contracts.fact import Fact
 from shared.contracts.suspect import Suspect
 from src.llm import InterrogationResponse, InterrogationService
 from src.progression import PreparedDialogueTurn
+from src.progression.epistemic_engine import EpistemicEngine
 from src.progression.progression_rules import unlocked_stage_ids
 
 from ..errors import ApiError
@@ -62,7 +63,9 @@ class DialogueService:
         llm: LLMGateway,
         timeout_s: float,
         concurrency: int = 2,
+        epistemic_engine: bool = True,
     ) -> None:
+        self._epistemic = epistemic_engine
         self._registry = registry
         self._guards = guards
         self._llm = llm
@@ -124,7 +127,11 @@ class DialogueService:
                 presented_clue_ids=tuple(presented_clue_ids),
             )
             current = runtime.manager.get_game_state(session_id)
+            if self._epistemic:
+                turn = self._withhold_secrets(runtime, current, turn)
             context = self._npc_context(runtime, current, turn)
+            if self._epistemic:
+                context = self._unmark_admitted(context)
             collectable_before = set(auth.discoverable_clue_ids(current))
             reached_before = unlocked_stage_ids(current, runtime.gate.manager.rules)
 
@@ -165,6 +172,37 @@ class DialogueService:
         )
 
     # --------------------------------------------------------------------- internals
+    @staticmethod
+    def _withhold_secrets(
+        runtime: CaseRuntime, state: Any, turn: PreparedDialogueTurn
+    ) -> PreparedDialogueTurn:
+        """Narrow the request to the facts the Epistemic Engine says may be disclosed.
+
+        Reactions are left as prepared: ``complete_dialogue_turn`` compares them with a
+        fresh resolution, and the prompt only names fact IDs still in the request.
+        """
+        auth = runtime.gate.authorization
+        knowledge = EpistemicEngine(auth, auth.knowledge).get_authorized_knowledge(
+            state, turn.request.suspect_id, turn.request.presented_clue_ids
+        )
+        revealable = set(knowledge.revealable_fact_ids)
+        request = replace(
+            turn.request,
+            authorized_fact_ids=tuple(
+                f for f in turn.request.authorized_fact_ids if f in revealable
+            ),
+        )
+        return replace(turn, request=request)
+
+    @staticmethod
+    def _unmark_admitted(context: _NpcContext) -> _NpcContext:
+        """Every secret still in the request is released, so none is marked as hidden.
+
+        Marking a released secret "SECRET - you are hiding this" next to "You may now
+        admit" made the model say things like "Fact 029 is something I am hiding".
+        """
+        return replace(context, concealed_fact_ids=())
+
     @staticmethod
     def _npc_context(runtime: CaseRuntime, state: Any, turn: PreparedDialogueTurn) -> _NpcContext:
         """Everything the facade needs, taken only from the gate-authorized request."""

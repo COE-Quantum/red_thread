@@ -25,7 +25,7 @@ It is a deterministic rules layer. It does not generate dialogue or own the pers
 | `progression_manager.py` | Evaluates requirements and advances stages on immutable `GameState` values. |
 | `gate.py` | Convenience bundle of manager and authorization service. |
 | `__init__.py` | Public exports. |
-| `epistemic_engine.py`, `epistemic_models.py` | `EpistemicEngine` / `NpcBelief`: a richer belief and per-fact reveal model built on `AuthorizationService`. **Not connected to the API**; used only by `tests/test_epistemic_engine.py`. |
+| `epistemic_engine.py`, `epistemic_models.py` | `EpistemicEngine` / `NpcBelief`: decides which facts a suspect may disclose this turn. Used by the API dialogue service unless `API_EPISTEMIC_ENGINE=false`. Beliefs are validated but not used in dialogue. Tests: `tests/unit/test_epistemic_engine.py`, `tests/api/test_epistemic_flag.py`. |
 | `init.py` | An exact duplicate of `__init__.py`; nothing imports it. Safe to delete. |
 
 ## 3. Initialization

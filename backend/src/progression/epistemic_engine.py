@@ -10,7 +10,7 @@ from shared.contracts.game_state import GameState
 from src.case_engine import CaseEngine
 
 from .authorization import AuthorizationService
-from .evidence_reactions import ResolvedReaction
+from .evidence_reactions import ResolvedReaction, reaction_marker
 from .epistemic_models import NpcBelief
 from .knowledge import NpcKnowledge
 
@@ -194,7 +194,8 @@ class EpistemicEngine:
         """Check disclosure permission for this exact state and evidence turn.
 
         Ordinary known facts may be revealed once player-unlocked. Secret facts
-        need an applicable evidence reaction that explicitly releases them.
+        need an applicable evidence reaction that explicitly releases them, or a
+        one-time reaction already recorded in the state that released them.
         """
         self._authorization.validate_state(state)
         self._check_suspect(suspect_id)
@@ -233,6 +234,17 @@ class EpistemicEngine:
         reactions = self._authorization.resolve_evidence_reactions(
             state, suspect_id, presented_clue_ids
         )
+
+        admitted = self._admitted_secrets(state, suspect_id)
+        if fact_id in admitted:
+            return RevealDecision(
+                suspect_id,
+                fact_id,
+                True,
+                "The suspect already admitted this secret in this game.",
+                via_clue_id=admitted[fact_id],
+                is_secret=True,
+            )
 
         for reaction in reactions:
             if fact_id in reaction.reveal_fact_ids:
@@ -287,6 +299,7 @@ class EpistemicEngine:
             for reaction in reactions
             for fact_id in reaction.reveal_fact_ids
         }
+        released |= available & self._admitted_secrets(state, suspect_id).keys()
 
         revealable = (available - secret_ids) | released
         concealed = (available & secret_ids) - released
@@ -311,6 +324,23 @@ class EpistemicEngine:
                 belief.belief_id for belief in self._beliefs[suspect_id]
             ),
         )
+
+    def _admitted_secrets(self, state: GameState, suspect_id: str) -> dict[str, str]:
+        """Secrets released earlier in this game, mapped to the clue that did it.
+
+        Read from the one-time reaction markers in the state. A repeatable
+        reaction leaves no marker, so what it releases is not remembered.
+        """
+        entry = self._knowledge[suspect_id]
+        delivered = set(state.completed_objective_ids)
+        return {
+            fact_id: reaction.clue_id
+            for reaction in entry.evidence_reactions
+            if not reaction.repeatable
+            and reaction_marker(suspect_id, reaction.clue_id) in delivered
+            for fact_id in reaction.reveals_fact_ids
+            if fact_id in entry.secret_fact_ids
+        }
 
     def _check_suspect(self, suspect_id: str) -> None:
         if not isinstance(suspect_id, str) or not suspect_id.strip():
