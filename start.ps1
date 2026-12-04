@@ -43,7 +43,7 @@ $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest's progress bar is
 $Root = $PSScriptRoot
 $BackendDir = Join-Path $Root 'backend'
 $FrontendDir = Join-Path $Root 'frontend'
-$DefaultModel = 'qwen2.5:3b-instruct-q4_K_M'
+$DefaultModel = 'qwen2.5:7b'
 
 function Write-Step([string]$Message) { Write-Host "`n==> $Message" -ForegroundColor Cyan }
 function Write-Ok([string]$Message) { Write-Host "    $Message" -ForegroundColor Green }
@@ -222,7 +222,9 @@ try {
         Write-Note "LLM_BACKEND is '$llmBackend'; start that model server yourself. Skipping Ollama."
     } else {
         $ollamaUrl = (Get-Setting 'OLLAMA_BASE_URL' 'http://127.0.0.1:11434').TrimEnd('/')
-        $model = Get-Setting 'OLLAMA_MODEL' $DefaultModel
+        # This startup script intentionally pins Red Thread to Qwen 2.5 7B.
+        # This prevents an older OLLAMA_MODEL value in backend\.env from selecting the 3B model.
+        $model = $DefaultModel
         $ollama = Get-Command ollama -ErrorAction SilentlyContinue
         # The ollama CLI (serve and pull) finds its server through OLLAMA_HOST.
         if (-not $env:OLLAMA_HOST) { $env:OLLAMA_HOST = ([uri]$ollamaUrl).Authority }
@@ -246,7 +248,7 @@ try {
             if (Test-OllamaModel $ollamaUrl $model) {
                 Write-Ok "Model $model is installed"
             } elseif ($ollama) {
-                Write-Note "Downloading model $model (about 2 GB, first run only)..."
+                Write-Note "Downloading model $model (several GB; first run only)..."
                 Invoke-Native "'ollama pull $model' failed. Check your internet connection and free disk space." $ollama.Source @('pull', $model)
                 Write-Ok "Model $model is installed"
             } else {
