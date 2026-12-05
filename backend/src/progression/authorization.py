@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from shared.contracts.clue import Clue
-from shared.contracts.dialogue import DialogueMessage, DialogueRequest, GenerationLimits
+from shared.contracts.dialogue import DialogueMessage, DialogueRequest
 from shared.contracts.errors import (
     ContractValidationError,
     PermissionDeniedError,
@@ -28,7 +28,6 @@ from .progression_rules import (
 
 __all__ = [
     "FactAuthorization",
-    "DialogueAuthorization",
     "PreparedDialogueTurn",
     "AuthorizationService",
 ]
@@ -49,26 +48,18 @@ class FactAuthorization:
 
 
 @dataclass(frozen=True, slots=True)
-class DialogueAuthorization:
-    """Backend-decided inputs for a ``DialogueRequest``."""
-
-    case_id: str
-    suspect_id: str
-    stage_id: str
-    state_revision: int
-    authorized_fact_ids: tuple[str, ...]
-    presented_clue_ids: tuple[str, ...]
-
-
-@dataclass(frozen=True, slots=True)
 class PreparedDialogueTurn:
     """A backend-validated ``DialogueRequest`` plus the evidence reactions that apply.
 
     ``reactions`` hold only facts that are also in ``request.authorized_fact_ids``.
+    ``concealed_fact_ids`` are the suspect's authorized secrets that no reaction releases
+    this turn. ``state_revision`` is the game-state revision the turn was prepared from.
     """
 
     request: DialogueRequest
     reactions: tuple[ResolvedReaction, ...]
+    concealed_fact_ids: tuple[str, ...] = ()
+    state_revision: int = 0
 
 
 class AuthorizationService:
@@ -167,12 +158,6 @@ class AuthorizationService:
 
     # ------------------------------------------------------------------ clues
 
-    def is_clue_unlocked(self, state: GameState, clue_id: str) -> bool:
-        """Whether the clue may be found now (stage gate and interview gate)."""
-        self.validate_state(state)
-        clue = self._get_clue(clue_id)
-        return self._clue_unlocked(state, clue)
-
     def unlocked_clue_ids(self, state: GameState) -> tuple[str, ...]:
         """Unlocked clues, discovered or not, in canonical case order."""
         self.validate_state(state)
@@ -190,7 +175,7 @@ class AuthorizationService:
     def require_clue_discoverable(self, state: GameState, clue_id: str) -> Clue:
         """Return the clue if it may be discovered now; raise otherwise."""
         self.validate_state(state)
-        clue = self._get_clue(clue_id)
+        clue = self._engine.get_clue(clue_id)
         if clue.clue_id in state.discovered_clue_ids:
             raise StateConflictError(
                 "Clue has already been discovered.",
@@ -205,18 +190,6 @@ class AuthorizationService:
             )
         return clue
 
-    def require_clue_presentable(self, state: GameState, clue_id: str) -> Clue:
-        """Return the clue if the detective has discovered it; raise otherwise."""
-        self.validate_state(state)
-        clue = self._get_clue(clue_id)
-        if clue.clue_id not in state.discovered_clue_ids:
-            raise PermissionDeniedError(
-                "Clue has not been discovered, so it cannot be presented.",
-                details=(clue.clue_id,),
-                code="CLUE_NOT_DISCOVERED",
-            )
-        return clue
-
     # ------------------------------------------------------------------ facts
 
     def unlocked_fact_ids(self, state: GameState) -> tuple[str, ...]:
@@ -227,7 +200,10 @@ class AuthorizationService:
     def authorize_facts(self, state: GameState, suspect_id: str) -> FactAuthorization:
         """Facts that are unlocked AND permitted to ``suspect_id``."""
         self.validate_state(state)
-        self._engine.get_suspect(suspect_id)
+        return self._facts_for(state, suspect_id)
+
+    def _facts_for(self, state: GameState, suspect_id: str) -> FactAuthorization:
+        self._engine.get_suspect(suspect_id)  # rejects unknown suspects
         knowledge = self._knowledge[suspect_id]
         permitted = knowledge.permitted_fact_ids
         secrets = set(knowledge.secret_fact_ids)
@@ -241,26 +217,6 @@ class AuthorizationService:
 
     # --------------------------------------------------------------- dialogue
 
-    def authorize_dialogue(
-        self,
-        state: GameState,
-        suspect_id: str,
-        presented_clue_ids: Iterable[str] = (),
-    ) -> DialogueAuthorization:
-        """Compute, entirely on the backend, what a dialogue turn may use."""
-        self.validate_state(state)
-        self._require_active(state)
-        presented = self._checked_presented_clues(state, presented_clue_ids)
-        facts = self.authorize_facts(state, suspect_id)
-        return DialogueAuthorization(
-            case_id=state.case_id,
-            suspect_id=suspect_id,
-            stage_id=facts.stage_id,
-            state_revision=state.revision,
-            authorized_fact_ids=facts.authorized_fact_ids,
-            presented_clue_ids=presented,
-        )
-
     def build_dialogue_request(
         self,
         state: GameState,
@@ -270,24 +226,35 @@ class AuthorizationService:
         player_message: str,
         presented_clue_ids: Iterable[str] = (),
         dialogue_history: tuple[DialogueMessage, ...] = (),
-        generation_limits: GenerationLimits | None = None,
     ) -> DialogueRequest:
         """Build a ``DialogueRequest`` whose fact IDs come only from the backend.
 
         There is deliberately no parameter for fact IDs: callers cannot supply them.
         """
-        decision = self.authorize_dialogue(state, suspect_id, presented_clue_ids)
-        limits = generation_limits if generation_limits is not None else GenerationLimits()
+        presented, facts = self._dialogue_inputs(state, suspect_id, presented_clue_ids)
+        return self._build_request(
+            state, request_id, suspect_id, player_message, presented, facts, dialogue_history
+        )
+
+    def _build_request(
+        self,
+        state: GameState,
+        request_id: str,
+        suspect_id: str,
+        player_message: str,
+        presented: tuple[str, ...],
+        facts: FactAuthorization,
+        dialogue_history: tuple[DialogueMessage, ...],
+    ) -> DialogueRequest:
         try:
-            request = DialogueRequest(
+            return DialogueRequest(
                 request_id=request_id,
-                case_id=decision.case_id,
-                suspect_id=decision.suspect_id,
+                case_id=state.case_id,
+                suspect_id=suspect_id,
                 player_message=player_message,
-                authorized_fact_ids=decision.authorized_fact_ids,
-                presented_clue_ids=decision.presented_clue_ids,
+                authorized_fact_ids=facts.authorized_fact_ids,
+                presented_clue_ids=presented,
                 dialogue_history=dialogue_history,
-                generation_limits=limits,
             )
         except (TypeError, ValueError) as exc:
             raise ContractValidationError(
@@ -295,8 +262,6 @@ class AuthorizationService:
                 details=(str(exc),),
                 code="DIALOGUE_REQUEST_MALFORMED",
             ) from exc
-        self.validate_dialogue_request(state, request)
-        return request
 
     def resolve_evidence_reactions(
         self,
@@ -311,11 +276,16 @@ class AuthorizationService:
         concealed facts are filtered to the suspect's authorized facts, and a
         one-time reaction that was already delivered reveals nothing again.
         """
-        self.validate_state(state)
-        self._require_active(state)
-        presented = self._checked_presented_clues(state, presented_clue_ids)
-        facts = self.authorize_facts(state, suspect_id)  # rejects unknown suspects
-        authorized = set(facts.authorized_fact_ids)
+        presented, facts = self._dialogue_inputs(state, suspect_id, presented_clue_ids)
+        return self._resolve_reactions(state, suspect_id, presented, set(facts.authorized_fact_ids))
+
+    def _resolve_reactions(
+        self,
+        state: GameState,
+        suspect_id: str,
+        presented: tuple[str, ...],
+        authorized: set[str],
+    ) -> tuple[ResolvedReaction, ...]:
         by_clue = {
             item.clue_id: item for item in self._knowledge[suspect_id].evidence_reactions
         }
@@ -366,21 +336,25 @@ class AuthorizationService:
         player_message: str,
         presented_clue_ids: Iterable[str] = (),
         dialogue_history: tuple[DialogueMessage, ...] = (),
-        generation_limits: GenerationLimits | None = None,
     ) -> PreparedDialogueTurn:
-        """Build the request and the evidence reactions for one dialogue turn."""
-        presented = tuple(presented_clue_ids)
-        request = self.build_dialogue_request(
-            state,
-            request_id=request_id,
-            suspect_id=suspect_id,
-            player_message=player_message,
-            presented_clue_ids=presented,
-            dialogue_history=dialogue_history,
-            generation_limits=generation_limits,
+        """Build the request, the evidence reactions and the concealed facts for one turn.
+
+        The state is validated and the suspect's facts are authorized exactly once.
+        """
+        presented, facts = self._dialogue_inputs(state, suspect_id, presented_clue_ids)
+        request = self._build_request(
+            state, request_id, suspect_id, player_message, presented, facts, dialogue_history
         )
-        reactions = self.resolve_evidence_reactions(state, suspect_id, presented)
-        return PreparedDialogueTurn(request=request, reactions=reactions)
+        reactions = self._resolve_reactions(
+            state, suspect_id, presented, set(facts.authorized_fact_ids)
+        )
+        released = {f for r in reactions for f in r.reveal_fact_ids}
+        return PreparedDialogueTurn(
+            request=request,
+            reactions=reactions,
+            concealed_fact_ids=tuple(f for f in facts.concealed_fact_ids if f not in released),
+            state_revision=state.revision,
+        )
 
     def validate_dialogue_request(self, state: GameState, request: DialogueRequest) -> None:
         """Verify an existing request against the state; never trust its IDs."""
@@ -396,7 +370,7 @@ class AuthorizationService:
                 details=(f"request={request.case_id!r}, state={state.case_id!r}",),
                 code="DIALOGUE_CASE_MISMATCH",
             )
-        allowed = set(self.authorize_facts(state, request.suspect_id).authorized_fact_ids)
+        allowed = set(self._facts_for(state, request.suspect_id).authorized_fact_ids)
         for fact_id in request.authorized_fact_ids:
             if not self._engine.case.has_fact(fact_id):
                 raise ResourceNotFoundError(
@@ -413,16 +387,6 @@ class AuthorizationService:
         self._checked_presented_clues(state, request.presented_clue_ids)
 
     # -------------------------------------------------------------- internals
-
-    def _get_clue(self, clue_id: str) -> Clue:
-        clue = self._engine.get_clue(clue_id)  # ResourceNotFoundError if foreign
-        if clue.case_id != self._engine.case_id:
-            raise ResourceNotFoundError(
-                f"Clue {clue_id!r} does not belong to this case.",
-                details=(f"case_id={self._engine.case_id}",),
-                code="CLUE_WRONG_CASE",
-            )
-        return clue
 
     def _clue_unlocked(self, state: GameState, clue: Clue) -> bool:
         gate = self._rules.clue_gate_stage_id(clue.clue_id)
@@ -455,6 +419,14 @@ class AuthorizationService:
                 unlocked.append(fact.fact_id)
         return tuple(unlocked)
 
+    def _dialogue_inputs(
+        self, state: GameState, suspect_id: str, presented_clue_ids: Iterable[str]
+    ) -> tuple[tuple[str, ...], FactAuthorization]:
+        """Validate the state once; return the checked presented clues and the suspect's facts."""
+        self.validate_state(state)
+        self._require_active(state)
+        return self._checked_presented_clues(state, presented_clue_ids), self._facts_for(state, suspect_id)
+
     def _checked_presented_clues(
         self, state: GameState, clue_ids: Iterable[str]
     ) -> tuple[str, ...]:
@@ -465,7 +437,13 @@ class AuthorizationService:
                 code="PRESENTED_CLUE_DUPLICATE",
             )
         for clue_id in ids:
-            self.require_clue_presentable(state, clue_id)
+            self._engine.get_clue(clue_id)  # rejects unknown clue IDs
+            if clue_id not in state.discovered_clue_ids:
+                raise PermissionDeniedError(
+                    "Clue has not been discovered, so it cannot be presented.",
+                    details=(clue_id,),
+                    code="CLUE_NOT_DISCOVERED",
+                )
         return ids
 
     @staticmethod

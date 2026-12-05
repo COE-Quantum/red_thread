@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from ._validation import require_string
+
 __all__ = [
     "RedThreadError",
     "ContractValidationError",
@@ -20,26 +22,16 @@ class RedThreadError(Exception):
         details: tuple[str, ...] = (),
         code: str | None = None,
     ) -> None:
-        self._validate_required_string("message", message)
+        require_string("message", message)
         self._validate_details(details)
 
         resolved_code = self.default_code if code is None else code
-        self._validate_required_string("code", resolved_code)
+        require_string("code", resolved_code)
 
         super().__init__(message)
         self.message: str = message
         self.code: str = resolved_code
         self.details: tuple[str, ...] = details
-
-    @staticmethod
-    def _validate_required_string(field_name: str, value: object) -> None:
-        """Ensure ``value`` is a non-empty, non-whitespace string."""
-        if not isinstance(value, str):
-            raise TypeError(
-                f"'{field_name}' must be a str, got {type(value).__name__}."
-            )
-        if not value.strip():
-            raise ValueError(f"'{field_name}' must not be empty or whitespace.")
 
     @staticmethod
     def _validate_details(value: object) -> None:

@@ -1,24 +1,17 @@
-"""Red Thread Progression Gate: backend-only stage and authorization decisions."""
+"""Progression: stages, clue/fact authorization, NPC knowledge and evidence reactions."""
 
 from .authorization import (
     AuthorizationService,
-    DialogueAuthorization,
     FactAuthorization,
     PreparedDialogueTurn,
 )
-from .evidence_reactions import (
-    EvidenceReaction,
-    ResolvedReaction,
-    reaction_marker,
-)
-from .gate import ProgressionGate
+from .evidence_reactions import EvidenceReaction, ResolvedReaction, reaction_marker
 from .knowledge import NpcKnowledge, load_npc_knowledge
 from .progression_manager import ProgressionManager, ProgressionResult
 from .progression_rules import (
     ProgressionRules,
     StageRule,
     current_stage,
-    default_rules,
     load_progression_rules,
     stage_marker,
     unlocked_stage_ids,
@@ -26,13 +19,11 @@ from .progression_rules import (
 
 __all__ = [
     "AuthorizationService",
-    "DialogueAuthorization",
     "FactAuthorization",
     "PreparedDialogueTurn",
     "EvidenceReaction",
     "ResolvedReaction",
     "reaction_marker",
-    "ProgressionGate",
     "NpcKnowledge",
     "load_npc_knowledge",
     "ProgressionManager",
@@ -40,7 +31,6 @@ __all__ = [
     "ProgressionRules",
     "StageRule",
     "current_stage",
-    "default_rules",
     "load_progression_rules",
     "stage_marker",
     "unlocked_stage_ids",

@@ -2,13 +2,15 @@
 
 from fastapi import APIRouter
 
-from . import cases, clues, dialogue, health, progression, sessions, suspects, timeline
+from . import cases, clues, dialogue, health, progression, sessions
 
 __all__ = ["build_api_router"]
 
 
-def build_api_router() -> APIRouter:
+def build_api_router(dialogue_streaming: bool = False) -> APIRouter:
     router = APIRouter()
-    for module in (health, cases, suspects, timeline, clues, sessions, dialogue, progression):
+    for module in (health, cases, clues, sessions, dialogue, progression):
         router.include_router(module.router)
+    if dialogue_streaming:
+        router.include_router(dialogue.stream_router)
     return router
