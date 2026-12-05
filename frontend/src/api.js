@@ -22,11 +22,62 @@ export async function api(path, { method = "GET", body, timeoutMs = 20000 } = {}
       signal: controller.signal,
     });
     const envelope = await response.json().catch(() => null);
-    if (!response.ok || !envelope?.success) {
-      const error = envelope?.error;
-      throw new ApiError(error?.message || `Request failed (${response.status})`, { code: error?.code, details: error?.details || [], status: response.status, requestId: envelope?.request_id });
-    }
+    if (!response.ok || !envelope?.success) throw envelopeError(response.status, envelope);
     return envelope.data;
+  } catch (error) {
+    if (error.name === "AbortError") throw new ApiError("The backend took too long to respond.", { code: "TIMEOUT" });
+    throw error;
+  } finally { clearTimeout(timer); }
+}
+
+function envelopeError(status, envelope) {
+  const error = envelope?.error;
+  return new ApiError(error?.message || `Request failed (${status})`, { code: error?.code, details: error?.details || [], status, requestId: envelope?.request_id });
+}
+
+/**
+ * POST a question to /sessions/{id}/dialogue/stream and read its Server-Sent Events.
+ * onText(text) receives the reply shown so far (already leak-checked by the backend);
+ * a "reset" event (the model's answer was rejected and is being retried) clears it.
+ * Resolves with the same `data` POST /dialogue returns; its npc_response is the final text.
+ * Errors found before the model runs come back as normal JSON envelopes and throw ApiError.
+ */
+export async function streamDialogue(path, body, onText, { timeoutMs = 180000 } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(API_BASE + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!(response.headers.get("content-type") || "").startsWith("text/event-stream")) {
+      throw envelopeError(response.status, await response.json().catch(() => null));
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let text = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let cut;
+      while ((cut = buffer.indexOf("\n\n")) >= 0) {
+        const block = buffer.slice(0, cut);
+        buffer = buffer.slice(cut + 2);
+        const event = /^event: (.*)$/m.exec(block)?.[1];
+        const raw = /^data: (.*)$/m.exec(block)?.[1];
+        if (!event || raw === undefined) continue;
+        const data = JSON.parse(raw);
+        if (event === "delta") { text += data.text; onText(text); }
+        else if (event === "reset") { text = ""; onText(text); }
+        else if (event === "done") return data.data;
+        else if (event === "error") throw envelopeError(response.status, data);
+      }
+    }
+    throw new ApiError("The reply stream ended unexpectedly.", { code: "STREAM_ENDED" });
   } catch (error) {
     if (error.name === "AbortError") throw new ApiError("The backend took too long to respond.", { code: "TIMEOUT" });
     throw error;

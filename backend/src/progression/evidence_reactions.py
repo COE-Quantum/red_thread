@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from shared.contracts._validation import require_id_tuple, require_string
 from shared.contracts.errors import ContractValidationError
 from src.case_engine import CaseEngine
 
@@ -72,7 +73,7 @@ class EvidenceReaction:
 
     def __post_init__(self) -> None:
         for name in ("clue_id", "reaction_type", "emotional_response"):
-            _require_string(name, getattr(self, name))
+            require_string(name, getattr(self, name))
         for name in ("stated_position", "limits"):
             if not isinstance(getattr(self, name), str):
                 raise TypeError(
@@ -94,9 +95,9 @@ class EvidenceReaction:
                     f"'{name}' must be a bool, got {type(getattr(self, name)).__name__}."
                 )
         if self.required_stage_id is not None:
-            _require_string("required_stage_id", self.required_stage_id)
+            require_string("required_stage_id", self.required_stage_id)
         for name in ("reveals_fact_ids", "conceals_fact_ids"):
-            _require_id_tuple(name, getattr(self, name))
+            require_id_tuple(name, getattr(self, name))
         overlap = set(self.reveals_fact_ids) & set(self.conceals_fact_ids)
         if overlap:
             raise ValueError(
@@ -199,21 +200,3 @@ def validate_evidence_reactions(
             details=tuple(problems),
             code="EVIDENCE_REACTIONS_INVALID",
         )
-
-
-def _require_string(field_name: str, value: object) -> None:
-    if not isinstance(value, str):
-        raise TypeError(f"'{field_name}' must be a str, got {type(value).__name__}.")
-    if not value.strip():
-        raise ValueError(f"'{field_name}' must not be empty or whitespace.")
-
-
-def _require_id_tuple(field_name: str, value: object) -> None:
-    if not isinstance(value, tuple):
-        raise TypeError(f"'{field_name}' must be a tuple, got {type(value).__name__}.")
-    seen: set[str] = set()
-    for index, item in enumerate(value):
-        _require_string(f"{field_name}[{index}]", item)
-        if item in seen:
-            raise ValueError(f"'{field_name}' contains duplicate ID: {item!r}.")
-        seen.add(item)

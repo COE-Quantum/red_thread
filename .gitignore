@@ -12,3 +12,6 @@ dist/
 build/
 docs/dialogue_fallback_and_repetition_fixes.md
 docs/story_progression_guide.md
+
+# Benchmark output
+latency_report.json

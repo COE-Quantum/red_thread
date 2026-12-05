@@ -1,9 +1,5 @@
-"""Per-case runtime: the existing engine, progression gate, repository and state manager.
-
-Nothing here re-implements game logic. It only wires the existing modules together the
-way ``backend/src/game_state/readme.md`` prescribes (one shared ``CaseEngine`` for the
-gate and the state manager) and decides which parts of a case are *public*.
-"""
+"""Per-case runtime (engine, progression, session store, state manager) and the registry
+of loaded cases. Also decides which parts of a case are *public* (visible without a session)."""
 
 from __future__ import annotations
 
@@ -17,8 +13,8 @@ from shared.contracts.errors import RedThreadError, ResourceNotFoundError
 from shared.contracts.game_state import GameState
 from src.case_engine import CaseEngine
 from src.case_engine.loader import DEFAULT_DATA_ROOT
-from src.game_state import GameStateManager, GameStateRepository, InMemoryGameStateRepository
-from src.progression import ProgressionGate
+from src.game_state import GameStateManager, InMemoryGameStateRepository
+from src.progression import AuthorizationService, ProgressionManager
 
 from ..errors import ApiError
 
@@ -46,8 +42,8 @@ class PublicCaseView:
 @dataclass(frozen=True, slots=True)
 class CaseRuntime:
     engine: CaseEngine
-    gate: ProgressionGate
-    repository: GameStateRepository
+    progression: ProgressionManager
+    repository: InMemoryGameStateRepository
     manager: GameStateManager
     public: PublicCaseView
 
@@ -55,11 +51,15 @@ class CaseRuntime:
     def case_id(self) -> str:
         return self.engine.case_id
 
+    @property
+    def authorization(self) -> AuthorizationService:
+        return self.progression.authorization
 
-def _public_view(engine: CaseEngine, gate: ProgressionGate) -> PublicCaseView:
-    preview = gate.manager.initial_state("public-preview")  # never stored
-    fact_ids = gate.authorization.unlocked_fact_ids(preview)
-    clue_ids = gate.authorization.unlocked_clue_ids(preview)
+
+def _public_view(engine: CaseEngine, progression: ProgressionManager) -> PublicCaseView:
+    preview = progression.initial_state("public-preview")  # never stored
+    fact_ids = progression.authorization.unlocked_fact_ids(preview)
+    clue_ids = progression.authorization.unlocked_clue_ids(preview)
     public_facts = set(fact_ids)
     event_ids = tuple(
         event.timeline_event_id
@@ -71,10 +71,10 @@ def _public_view(engine: CaseEngine, gate: ProgressionGate) -> PublicCaseView:
 
 def build_runtime(case_id: str, data_root: Path | None = None) -> CaseRuntime:
     engine = CaseEngine.load(case_id, data_root)
-    gate = ProgressionGate.from_engine(engine, data_root=data_root)
+    progression = ProgressionManager.from_engine(engine, data_root)
     repository = InMemoryGameStateRepository()  # NOT durable: sessions vanish on restart
-    manager = GameStateManager(engine, repository, gate)
-    return CaseRuntime(engine, gate, repository, manager, _public_view(engine, gate))
+    manager = GameStateManager(engine, repository, progression)
+    return CaseRuntime(engine, progression, repository, manager, _public_view(engine, progression))
 
 
 class RuntimeRegistry:

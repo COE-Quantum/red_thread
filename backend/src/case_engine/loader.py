@@ -8,6 +8,7 @@ from dataclasses import MISSING, dataclass, fields
 from pathlib import Path
 from typing import Any, TypeVar
 
+from shared.contracts._validation import reject_duplicate_keys
 from shared.contracts.case import Case
 from shared.contracts.clue import Clue
 from shared.contracts.errors import ContractValidationError, ResourceNotFoundError
@@ -75,7 +76,7 @@ def load_case_data(case_id: str, data_root: Path | str | None = None) -> CaseDat
     for key, name in CASE_FILES:
         try:
             text = (case_dir / name).read_text(encoding="utf-8")
-            raw[key] = json.loads(text, object_pairs_hook=_reject_duplicate_keys)
+            raw[key] = json.loads(text, object_pairs_hook=reject_duplicate_keys)
         except (OSError, ValueError) as exc:  # JSONDecodeError and UnicodeDecodeError are ValueErrors
             json_errors.append(f"{name}: {exc}")
     if json_errors:
@@ -100,16 +101,6 @@ def load_case_data(case_id: str, data_root: Path | str | None = None) -> CaseDat
             code="CASE_DATA_MALFORMED",
         )
     return CaseData(case, tuple(suspects), tuple(facts), tuple(clues), tuple(events))
-
-
-def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    """json.loads hook: a repeated key would silently drop data, so refuse it."""
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate JSON key {key!r}")
-        result[key] = value
-    return result
 
 
 def _build(cls: type[T], record: Any, location: str, problems: list[str]) -> T | None:

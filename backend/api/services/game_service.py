@@ -1,7 +1,7 @@
 """Session lifecycle, clues, evidence, interviews and progression views.
 
 Every state change goes through ``GameStateManager``, which in turn defers to the
-``ProgressionGate``. This service never edits ``GameState`` itself.
+``ProgressionManager``. This service never edits ``GameState`` itself.
 """
 
 from __future__ import annotations
@@ -72,9 +72,8 @@ class GameService:
 
     def delete_session(self, session_id: str) -> SessionDeleted:
         runtime, _ = self._session(session_id)
-        with self._guards.commit(session_id):
+        with self._guards.commit():
             runtime.manager.delete_game_session(session_id)
-        self._guards.forget(session_id)
         return SessionDeleted(session_id=session_id)
 
     # --------------------------------------------------------------------- history
@@ -113,7 +112,7 @@ class GameService:
     def evidence(self, session_id: str) -> EvidenceData:
         runtime, state = self._session(session_id)
         engine = runtime.engine
-        collectable = runtime.gate.authorization.discoverable_clue_ids(state)
+        collectable = runtime.authorization.discoverable_clue_ids(state)
         return EvidenceData(
             session_id=session_id,
             revision=state.revision,
@@ -126,8 +125,8 @@ class GameService:
     ) -> ClueDiscoveryData:
         runtime, _ = self._session(session_id)
         self._require_clue(runtime, clue_id)
-        auth = runtime.gate.authorization
-        with self._guards.commit(session_id):
+        auth = runtime.authorization
+        with self._guards.commit():
             before = runtime.manager.get_game_state(session_id)
             was_collectable = set(auth.discoverable_clue_ids(before))
             # Authorization (stage gate, interview gate, active game) is enforced here.
@@ -157,8 +156,8 @@ class GameService:
         """
         runtime, _ = self._session(session_id)
         self._require_npc(runtime, suspect_id)
-        auth = runtime.gate.authorization
-        with self._guards.commit(session_id):
+        auth = runtime.authorization
+        with self._guards.commit():
             before = runtime.manager.get_game_state(session_id)
             replies = sum(
                 1
@@ -190,7 +189,7 @@ class GameService:
     # ----------------------------------------------------------------- progression
     def progression(self, session_id: str) -> ProgressionData:
         runtime, state = self._session(session_id)
-        manager = runtime.gate.manager
+        manager = runtime.progression
         current = manager.get_current_stage(state)
         reached = unlocked_stage_ids(state, manager.rules)
         hint = present_next_stage(runtime, state)
@@ -206,8 +205,8 @@ class GameService:
 
     def unlocks(self, session_id: str) -> UnlocksData:
         runtime, state = self._session(session_id)
-        manager = runtime.gate.manager
-        collectable = runtime.gate.authorization.discoverable_clue_ids(state)
+        manager = runtime.progression
+        collectable = runtime.authorization.discoverable_clue_ids(state)
         return UnlocksData(
             session_id=session_id,
             revision=state.revision,
@@ -223,8 +222,8 @@ class GameService:
     def progress(self, session_id: str) -> ProgressData:
         runtime, state = self._session(session_id)
         engine = runtime.engine
-        manager = runtime.gate.manager
-        collectable = runtime.gate.authorization.discoverable_clue_ids(state)
+        manager = runtime.progression
+        collectable = runtime.authorization.discoverable_clue_ids(state)
         history = runtime.manager.get_dialogue_history(session_id)
         return ProgressData(
             session_id=session_id,

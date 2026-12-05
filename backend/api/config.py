@@ -58,6 +58,10 @@ class Settings:
     dialogue_timeout_s: float = 150.0
     #: ``API_LLM_CONCURRENCY`` - simultaneous LLM generations across all players.
     llm_concurrency: int = 2
+    #: ``API_LLM_WARMUP`` - load the model in the background at startup and when a game starts.
+    llm_warmup: bool = True
+    #: ``API_DIALOGUE_STREAMING`` - serve ``POST /sessions/{id}/dialogue/stream`` (SSE).
+    dialogue_streaming: bool = True
     #: ``API_INTERVIEW_MIN_TURNS`` - NPC replies required before an interview may be completed.
     interview_min_turns: int = 1
     #: ``API_MAX_BODY_BYTES`` - request bodies larger than this are refused with 413.
@@ -81,6 +85,8 @@ class Settings:
             case_data_root=Path(root) if root else None,
             dialogue_timeout_s=_read_number(env, "API_DIALOGUE_TIMEOUT_S", 150.0, 1.0),
             llm_concurrency=int(_read_number(env, "API_LLM_CONCURRENCY", 2, 1, cast=int)),
+            llm_warmup=_read_bool(env, "API_LLM_WARMUP", True),
+            dialogue_streaming=_read_bool(env, "API_DIALOGUE_STREAMING", True),
             interview_min_turns=int(_read_number(env, "API_INTERVIEW_MIN_TURNS", 1, 0, cast=int)),
             max_body_bytes=int(_read_number(env, "API_MAX_BODY_BYTES", 16_384, 1024, cast=int)),
             enable_docs=_read_bool(env, "API_ENABLE_DOCS", True),

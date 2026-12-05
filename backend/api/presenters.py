@@ -47,7 +47,7 @@ def npc_of_conversation(conv_id: str) -> str:
 
 # ---------------------------------------------------------------------------- stages
 def present_stage(runtime: CaseRuntime, stage: StageRule) -> StageInfo:
-    rules = runtime.gate.manager.rules
+    rules = runtime.progression.rules
     return StageInfo(
         stage_id=stage.stage_id,
         title=stage.title,
@@ -57,13 +57,13 @@ def present_stage(runtime: CaseRuntime, stage: StageRule) -> StageInfo:
 
 
 def present_stages(runtime: CaseRuntime, stage_ids: Iterable[str]) -> list[StageInfo]:
-    rules = runtime.gate.manager.rules
+    rules = runtime.progression.rules
     return [present_stage(runtime, rules.get_stage(stage_id)) for stage_id in stage_ids]
 
 
 def present_next_stage(runtime: CaseRuntime, state: GameState) -> NextStageHint | None:
     """Progress toward the next stage, as counts only (never which clues/suspects it needs)."""
-    manager = runtime.gate.manager
+    manager = runtime.progression
     nxt = manager.rules.next_stage(manager.get_current_stage(state).stage_id)
     if nxt is None:
         return None
@@ -77,7 +77,7 @@ def present_next_stage(runtime: CaseRuntime, state: GameState) -> NextStageHint 
 
 
 def present_state(runtime: CaseRuntime, state: GameState) -> SessionState:
-    manager = runtime.gate.manager
+    manager = runtime.progression
     return SessionState(
         session_id=state.game_id,
         case_id=state.case_id,

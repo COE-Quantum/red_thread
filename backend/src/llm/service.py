@@ -15,7 +15,9 @@ service only renders that context, runs the model and sanitizes the reply agains
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+import queue
+import threading
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Iterator
 
@@ -141,6 +143,7 @@ class InterrogationService:
         reactions: Iterable[Any] = (),
         concealed_fact_ids: Iterable[str] = (),
         hidden_statements: Iterable[str] = (),
+        on_token: Callable[[int, str], None] | None = None,
     ) -> InterrogationResponse:
         """Executes one complete interrogation turn from DialogueRequest to DialogueDraft.
 
@@ -154,6 +157,8 @@ class InterrogationService:
             concealed_fact_ids: Authorized facts the suspect hides (its secrets).
             hidden_statements: Statements of facts the NPC must NOT reveal; a reply that
                 repeats their wording is rejected.
+            on_token: Optional ``on_token(attempt, token)`` called for every raw model
+                token as it arrives (used by ``stream_reply``). Tokens are unchecked.
 
         Never raises for model problems: unusable output ends in a safe fallback draft
         that cites nothing (``is_fallback=True``).
@@ -198,7 +203,10 @@ class InterrogationService:
                 return self.fallback_reply(request, f"prompt synthesis failed: {exc}", prompt)
 
             try:
-                raw_text, metrics, truncated = self._run_engine(prompt)
+                raw_text, metrics, truncated = self._run_engine(
+                    prompt,
+                    None if on_token is None else (lambda tok, n=attempt: on_token(n, tok)),
+                )
             except _EngineFailure as exc:
                 # Unavailable server / timeout / runner crash: retrying would only add latency.
                 log.warning("Engine failure (%s) for %s: %s", exc.code, request.request_id, exc)
@@ -252,99 +260,42 @@ class InterrogationService:
             request, "; ".join(problems) or "no usable reply", prompt, self.max_attempts, problems
         )
 
-    def stream_reply(
-        self,
-        request: DialogueRequest,
-        *,
-        suspect: Suspect | dict[str, Any] | None = None,
-        knowledge: Any | None = None,
-        clues: Any | None = None,
-        revision: int | None = None,
-        reactions: Iterable[Any] = (),
-        concealed_fact_ids: Iterable[str] = (),
-        hidden_statements: Iterable[str] = (),
-    ) -> Iterator[dict[str, Any]]:
-        """Yields streaming token events for live UI typewriter rendering, ending with completed draft."""
-        previous_replies = tuple(
-            msg.content
-            for msg in request.dialogue_history[-6:]
-            if getattr(msg, "speaker_type", None) == "suspect"
-        )
-        req_data = self._prepare_request_data(request, revision)
-        try:
-            prompt = build_prompt(
-                req_data,
-                suspect=suspect,
-                knowledge=knowledge,
-                clues=clues,
-                reactions=tuple(reactions or ()),
-                concealed_fact_ids=tuple(concealed_fact_ids or ()),
-            )
-        except (ValueError, TypeError, FileNotFoundError) as exc:
-            yield {"type": "error", "error": {"code": "PROMPT_SYNTHESIS_FAILED", "message": str(exc)}}
-            yield {"type": "done", "response": self.fallback_reply(request, str(exc))}
-            return
+    def stream_reply(self, request: DialogueRequest, **context: Any) -> Iterator[dict[str, Any]]:
+        """``generate_reply`` with its tokens passed on, for live (typewriter) rendering.
 
-        tokens: list[str] = []
-        ttft_ms: float | None = None
-        eval_count: int | None = None
-        prompt_eval_count = 0
-        truncated = False
+        Takes the same keyword arguments as ``generate_reply`` and yields:
 
-        for event in self.engine.stream_generate(prompt, response_format="json"):
-            event_type = event.get("type")
-            if event_type == "token":
-                tok = event.get("token", "")
-                tokens.append(tok)
-                if ttft_ms is None:
-                    ttft_ms = event.get("ttft_ms")
-                yield {"type": "token", "token": tok, "ttft_ms": ttft_ms}
+        * ``{"type": "token", "token": str, "attempt": int}`` - raw model output as it arrives
+          (unchecked; the caller must not show it unfiltered);
+        * ``{"type": "retry", "attempt": int}`` - an earlier attempt was rejected and a new one
+          starts, so text shown for the previous attempt must be discarded;
+        * ``{"type": "done", "response": InterrogationResponse}`` - exactly what
+          ``generate_reply`` returns: every check, the retry and the fallback included.
+        """
+        events: queue.Queue[dict[str, Any]] = queue.Queue()
+        current = {"attempt": 1}
 
-            elif event_type == "complete":
-                m = event.get("metrics", {}) or {}
-                eval_count = m.get("eval_count")
-                prompt_eval_count = m.get("prompt_eval_count") or 0
-                truncated = bool(event.get("truncated"))
+        def on_token(attempt: int, token: str) -> None:
+            if attempt != current["attempt"]:
+                current["attempt"] = attempt
+                events.put({"type": "retry", "attempt": attempt})
+            events.put({"type": "token", "token": token, "attempt": attempt})
 
-            elif event_type == "error":
-                err = event.get("error", {})
-                yield {"type": "error", "error": err}
-                fallback = self.fallback_reply(request, str(err), prompt)
-                yield {"type": "done", "response": fallback}
-                return
-
-        raw_text, metrics = self.profiler.measure_stream(
-            iter(tokens),
-            model_id=self._model_id(),
-            prompt_tokens=prompt_eval_count,
-        )
-        metrics = self._merge_engine_metrics(metrics, ttft_ms, eval_count)
-
-        problems: tuple[str, ...] = ("model output was cut off",) if truncated else ()
-        resp: InterrogationResponse | None = None
-        if not problems:
-            profile_texts = _extract_profile_texts(suspect, request.suspect_id, request.case_id)
+        def run() -> None:
             try:
-                extraction_res = self.extractor.extract(raw_text, request, metrics)
-                found = tuple(check_reply(extraction_res.draft.content, hidden_statements, profile_texts))
-                if extraction_res.parse_strategy == "fallback_regex" and _looks_like_broken_json(
-                    extraction_res.draft.content
-                ):
-                    found += ("malformed JSON output",)
-                if found:
-                    problems = found
-                else:
-                    resp = InterrogationResponse(
-                        draft=extraction_res.draft,
-                        extraction_result=extraction_res,
-                        prompt_used=prompt,
-                        is_fallback=False,
-                    )
-            except (ContractValidationError, ValueError, TypeError) as exc:
-                problems = (f"extraction failed: {exc}",)
-        if resp is None:
-            resp = self.fallback_reply(request, "; ".join(problems), prompt, 1, problems)
-        yield {"type": "done", "response": resp}
+                response = self.generate_reply(request, on_token=on_token, **context)
+                events.put({"type": "done", "response": response})
+            except BaseException as exc:  # noqa: BLE001 - re-raised in the consumer below
+                events.put({"type": "raise", "error": exc})
+
+        threading.Thread(target=run, name="llm-stream", daemon=True).start()
+        while True:
+            event = events.get()
+            if event["type"] == "raise":
+                raise event["error"]
+            yield event
+            if event["type"] == "done":
+                return
 
     def fallback_reply(
         self,
@@ -413,7 +364,9 @@ class InterrogationService:
         return self.fallback_reply(request, reason, prompt)
 
     # ------------------------------------------------------------------ internals
-    def _run_engine(self, prompt: str) -> tuple[str, GenerationMetrics, bool]:
+    def _run_engine(
+        self, prompt: str, on_token: Callable[[str], None] | None = None
+    ) -> tuple[str, GenerationMetrics, bool]:
         """Streams one generation through the profiler; raises ``_EngineFailure`` on error events."""
         state: dict[str, Any] = {
             "ttft_ms": None, "eval_count": None, "prompt_eval_count": 0,
@@ -427,7 +380,10 @@ class InterrogationService:
                     if event_type == "token":
                         if state["ttft_ms"] is None:
                             state["ttft_ms"] = event.get("ttft_ms")
-                        yield event.get("token", "")
+                        token = event.get("token", "")
+                        if on_token is not None:
+                            on_token(token)
+                        yield token
                     elif event_type == "complete":
                         m = event.get("metrics", {}) or {}
                         state["eval_count"] = m.get("eval_count")

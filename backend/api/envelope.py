@@ -1,9 +1,9 @@
-"""Response envelope built on ``shared.contracts.api`` plus JSON serialization.
+"""Response envelope and JSON serialization.
 
-Every response, success or failure, is an ``APIResponse`` contract object turned into
-plain JSON here, so the frontend always receives the same shape::
+Every response, success or failure, has the same shape::
 
-    {"request_id", "success", "data", "error": {"code","message","details"}, "schema_version"}
+    {"request_id", "success", "data", "error": {"code","message","details","schema_version"},
+     "schema_version"}
 """
 
 from __future__ import annotations
@@ -17,9 +17,9 @@ from typing import Any
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from shared.contracts.api import APIError, APIResponse
+SCHEMA_VERSION = "1.0"
 
-__all__ = ["to_jsonable", "success", "failure"]
+__all__ = ["to_jsonable", "success", "failure", "success_body", "failure_body"]
 
 
 def to_jsonable(value: Any) -> Any:
@@ -43,14 +43,38 @@ def to_jsonable(value: Any) -> Any:
     raise TypeError(f"Value of type {type(value).__name__} is not JSON serializable.")
 
 
+def _envelope(request_id: str, data: Any, error: dict[str, Any] | None) -> dict[str, Any]:
+    return {
+        "request_id": request_id,
+        "success": error is None,
+        "data": None if error is not None else to_jsonable(data),
+        "error": error,
+        "schema_version": SCHEMA_VERSION,
+    }
+
+
+def success_body(request_id: str, data: Any) -> dict[str, Any]:
+    return _envelope(request_id, data, None)
+
+
+def failure_body(
+    request_id: str, code: str, message: str, details: tuple[str, ...] | list[str] = ()
+) -> dict[str, Any]:
+    # Details are trimmed, blank ones dropped and duplicates removed (order kept).
+    cleaned = list(dict.fromkeys(item.strip() for item in details if item and item.strip()))
+    error = {"code": code, "message": message, "details": cleaned, "schema_version": SCHEMA_VERSION}
+    return _envelope(request_id, None, error)
+
+
 def success(
     request_id: str,
     data: Any,
     status_code: int = 200,
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
-    response = APIResponse(request_id=request_id, success=True, data=data)
-    return JSONResponse(to_jsonable(response), status_code=status_code, headers=dict(headers or {}))
+    return JSONResponse(
+        success_body(request_id, data), status_code=status_code, headers=dict(headers or {})
+    )
 
 
 def failure(
@@ -61,11 +85,8 @@ def failure(
     details: tuple[str, ...] | list[str] = (),
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
-    # APIError rejects blank and duplicate details, so normalise them first.
-    cleaned = tuple(dict.fromkeys(item.strip() for item in details if item and item.strip()))
-    response = APIResponse(
-        request_id=request_id,
-        success=False,
-        error=APIError(code=code, message=message, details=cleaned),
+    return JSONResponse(
+        failure_body(request_id, code, message, details),
+        status_code=status_code,
+        headers=dict(headers or {}),
     )
-    return JSONResponse(to_jsonable(response), status_code=status_code, headers=dict(headers or {}))

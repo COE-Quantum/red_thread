@@ -97,6 +97,18 @@ input,select,textarea{background:#111619;color:#f3eee9;border:1px solid #566063;
 .clue-chip:hover{border-color:#d2635f}
 .clue-chip.active{background:#842d31;border-color:#e47770;color:#fff}
 .presented-tag{font-size:10px;color:#7d3437;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin:2px 0 4px!important}
+.thinking{display:flex;align-items:center;gap:8px;color:#6b6568}
+.typing-dots{display:inline-flex;gap:3px}
+.typing-dots i{width:5px;height:5px;border-radius:50%;background:currentColor;animation:typing-dot 1.2s ease-in-out infinite}
+.typing-dots i:nth-child(2){animation-delay:.15s}
+.typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes typing-dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.caret{display:inline-block;width:2px;height:1em;margin-left:3px;vertical-align:-2px;background:currentColor;animation:caret-blink 1s steps(1) infinite}
+@keyframes caret-blink{50%{opacity:0}}
+.reply-error{color:#8f2a2e}
+.ask-again{margin-top:8px;font-size:12px;font-weight:650;color:#8f2a2e;background:none;border:1px solid #8f2a2e;border-radius:16px;padding:4px 12px}
+.ask-again:hover:not(:disabled){background:#8f2a2e;color:#fff}
+@media(prefers-reduced-motion:reduce){.typing-dots i,.caret{animation:none}}
 .collectable-leads{margin:0 0 18px;background:#1b2023;border:1px solid #41474a;padding:16px}
 .lead-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .lead-pill{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#242a2d;border:1px solid #554c49;color:#eee;padding:10px 12px;text-align:left;border-radius:5px}
