@@ -7,6 +7,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
+from shared.contracts._validation import reject_duplicate_keys, require_id_tuple, require_string
 from shared.contracts.errors import ContractValidationError, ResourceNotFoundError
 from src.case_engine import CaseEngine
 from src.case_engine.loader import DEFAULT_DATA_ROOT
@@ -44,14 +45,14 @@ class NpcKnowledge:
 
     def __post_init__(self) -> None:
         for name in ("suspect_id", "schema_version"):
-            _require_string(name, getattr(self, name))
+            require_string(name, getattr(self, name))
         if not isinstance(self.knowledge_notes, str):
             raise TypeError(
                 "'knowledge_notes' must be a str, "
                 f"got {type(self.knowledge_notes).__name__}."
             )
         for name in ("known_fact_ids", "unknown_fact_ids", "secret_fact_ids"):
-            _require_id_tuple(name, getattr(self, name))
+            require_id_tuple(name, getattr(self, name))
         if not isinstance(self.evidence_reactions, tuple):
             raise TypeError(
                 "'evidence_reactions' must be a tuple, "
@@ -94,7 +95,7 @@ def load_npc_knowledge(
         )
     try:
         raw = json.loads(
-            path.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_keys
+            path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys
         )
     except (OSError, ValueError) as exc:
         raise ContractValidationError(
@@ -174,30 +175,3 @@ def _build_entry(
     except (TypeError, ValueError) as exc:
         problems.append(f"{location}: {exc}")
         return None
-
-
-def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate JSON key {key!r}")
-        result[key] = value
-    return result
-
-
-def _require_string(field_name: str, value: object) -> None:
-    if not isinstance(value, str):
-        raise TypeError(f"'{field_name}' must be a str, got {type(value).__name__}.")
-    if not value.strip():
-        raise ValueError(f"'{field_name}' must not be empty or whitespace.")
-
-
-def _require_id_tuple(field_name: str, value: object) -> None:
-    if not isinstance(value, tuple):
-        raise TypeError(f"'{field_name}' must be a tuple, got {type(value).__name__}.")
-    seen: set[str] = set()
-    for index, item in enumerate(value):
-        _require_string(f"{field_name}[{index}]", item)
-        if item in seen:
-            raise ValueError(f"'{field_name}' contains duplicate ID: {item!r}.")
-        seen.add(item)

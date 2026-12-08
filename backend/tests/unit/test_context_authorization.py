@@ -4,33 +4,29 @@ import inspect
 
 import pytest
 
-from api.services.dialogue_service import DialogueService
+from api.services.dialogue_service import llm_inputs
 from api.services.runtime import build_runtime
 from src.llm.prompt_synthesizer import build_prompt
-from src.progression.authorization import PreparedDialogueTurn
 from src.progression.knowledge import load_npc_knowledge
 
 pytestmark = pytest.mark.sprint2
 
 
-def make_dialogue_turn(case_001_gate, game_state, suspect_id):
-    # Ask the backend to decide which facts this suspect may use.
-    request = case_001_gate.authorization.build_dialogue_request(
+def make_dialogue_turn(case_001_progression, game_state, suspect_id):
+    # Ask the backend to decide which facts, reactions and secrets this turn gets.
+    return case_001_progression.authorization.prepare_dialogue_turn(
         game_state,
         request_id="qa-" + suspect_id,
         suspect_id=suspect_id,
         player_message="Tell me what you remember.",
     )
 
-    # Package the approved request for the dialogue pipeline.
-    return PreparedDialogueTurn(request=request, reactions=())
-
 
 def test_authorized_facts_are_permitted_for_that_suspect(
-    case_001_gate, initial_game_state, project_case_data_root
+    case_001_progression, initial_game_state, project_case_data_root
 ):
     # Arrange: load the known, unknown and secret fact lists for every NPC.
-    authorization = case_001_gate.authorization
+    authorization = case_001_progression.authorization
     knowledge_by_suspect = load_npc_knowledge(
         authorization.engine,
         project_case_data_root,
@@ -59,11 +55,11 @@ def test_each_suspect_gets_only_their_own_dialogue_context(
     state = runtime.manager.create_game_session(case_id="case_001")
 
     for suspect_id in runtime.engine.case.suspect_ids:
-        turn = make_dialogue_turn(runtime.gate, state, suspect_id)
-        context = DialogueService._npc_context(runtime, state, turn)
+        turn = make_dialogue_turn(runtime.progression, state, suspect_id)
+        context = llm_inputs(runtime, turn)
 
-        context_fact_ids = [fact.fact_id for fact in context.facts]
-        assert context.suspect.suspect_id == suspect_id
+        context_fact_ids = [fact.fact_id for fact in context["knowledge"]]
+        assert context["suspect"].suspect_id == suspect_id
         assert set(context_fact_ids) <= set(turn.request.authorized_fact_ids)
 
 
@@ -73,14 +69,14 @@ def test_fact_not_permitted_for_suspect_does_not_enter_context(
     runtime = build_runtime("case_001", project_case_data_root)
     state = runtime.manager.create_game_session(case_id="case_001")
     suspect_id = runtime.engine.case.suspect_ids[0]
-    turn = make_dialogue_turn(runtime.gate, state, suspect_id)
+    turn = make_dialogue_turn(runtime.progression, state, suspect_id)
     knowledge = load_npc_knowledge(runtime.engine, project_case_data_root)[suspect_id]
 
     all_fact_ids = [fact.fact_id for fact in runtime.engine.list_facts()]
     not_permitted_ids = set(all_fact_ids) - set(knowledge.permitted_fact_ids)
 
-    context = DialogueService._npc_context(runtime, state, turn)
-    context_fact_ids = {fact.fact_id for fact in context.facts}
+    context = llm_inputs(runtime, turn)
+    context_fact_ids = {fact.fact_id for fact in context["knowledge"]}
 
     assert len(not_permitted_ids) > 0
     assert context_fact_ids.isdisjoint(not_permitted_ids)
@@ -91,8 +87,8 @@ def test_prompt_shows_allowed_facts_but_hides_secret_facts(
 ):
     runtime = build_runtime("case_001", project_case_data_root)
     state = runtime.manager.create_game_session(case_id="case_001")
-    turn = make_dialogue_turn(runtime.gate, state, "suspect_002")
-    context = DialogueService._npc_context(runtime, state, turn)
+    turn = make_dialogue_turn(runtime.progression, state, "suspect_002")
+    context = llm_inputs(runtime, turn)
 
     prompt_text = build_prompt(
         {
@@ -103,24 +99,24 @@ def test_prompt_shows_allowed_facts_but_hides_secret_facts(
             "authorized_fact_ids": list(turn.request.authorized_fact_ids),
             "presented_clue_ids": list(turn.request.presented_clue_ids),
             "dialogue_history": list(turn.request.dialogue_history),
-            "revision": context.revision,
+            "revision": context["revision"],
         },
-        suspect=context.suspect,
-        knowledge=context.facts,
-        clues=context.clues,
+        suspect=context["suspect"],
+        knowledge=context["knowledge"],
+        clues=context["clues"],
         reactions=turn.reactions,
-        concealed_fact_ids=context.concealed_fact_ids,
+        concealed_fact_ids=context["concealed_fact_ids"],
     )
 
-    for fact in context.facts:
+    for fact in context["knowledge"]:
         assert fact.statement in prompt_text
 
-    for hidden_statement in context.hidden_statements:
+    for hidden_statement in context["hidden_statements"]:
         assert hidden_statement not in prompt_text
 
 
-def test_player_cannot_supply_authorized_fact_ids(case_001_gate):
+def test_player_cannot_supply_authorized_fact_ids(case_001_progression):
     request_inputs = inspect.signature(
-        case_001_gate.authorization.build_dialogue_request
+        case_001_progression.authorization.build_dialogue_request
     ).parameters
     assert "authorized_fact_ids" not in request_inputs

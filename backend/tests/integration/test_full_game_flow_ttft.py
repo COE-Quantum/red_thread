@@ -2,7 +2,7 @@
 
  this test sends a request through
 POST /api/v1/sessions/{session_id}/dialogue. That route uses DialogueService,
-which prepares the turn through ProgressionGate/AuthorizationService and calls
+which prepares the turn through ProgressionManager/AuthorizationService and calls
 src.llm.InterrogationService.
 
 The test is opt-in because it contacts the local Ollama server and runs a real
@@ -30,7 +30,7 @@ pytestmark = [pytest.mark.sprint2, pytest.mark.ollama]
 
 CASE_ID = "case_001"
 PLAYER_MESSAGE = "What do you remember about the evening of the murder?"
-CASE_DATA_ROOT = Path(__file__).resolve().parents[1] / "case_data"
+CASE_DATA_ROOT = Path(__file__).resolve().parents[2] / "case_data"
 TTFT_SLA_MS = 800.0
 
 
@@ -168,7 +168,7 @@ def test_active_api_dialogue_uses_authorization_service_and_interrogation_servic
             # 2. Confirm the runtime is wired to AuthorizationService and the API's
             #    DialogueService has constructed InterrogationService.
             runtime = app.state.container.registry.get(CASE_ID)
-            assert isinstance(runtime.gate.authorization, AuthorizationService)
+            assert isinstance(runtime.authorization, AuthorizationService)
             assert isinstance(
                 app.state.container.dialogue._llm_service,
                 InterrogationService,
@@ -176,10 +176,10 @@ def test_active_api_dialogue_uses_authorization_service_and_interrogation_servic
 
             # 3. Calculate the allowed set from the actual initial session state.
             #    The API request below does NOT supply authorized_fact_ids; the backend
-            #    must derive them through its ProgressionGate/AuthorizationService.
+            #    must derive them through its ProgressionManager/AuthorizationService.
             state_before = runtime.manager.get_game_state(session_id)
             suspect_id = runtime.engine.case.suspect_ids[0]
-            fact_authorization = runtime.gate.authorization.authorize_facts(
+            fact_authorization = runtime.authorization.authorize_facts(
                 state_before,
                 suspect_id,
             )

@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Body
 
-from ..dependencies import CaseSvc, GameSvc, RequestId
+from ..dependencies import GameSvc, Registry, RequestId
 from ..envelope import success
+from ..presenters import present_clue_summary
 from ._common import ERROR_RESPONSES, CaseIdPath, ClueIdPath, SessionIdPath
 from ..schemas.requests import DiscoverClueRequest
 from ..schemas.responses import (
@@ -25,8 +26,9 @@ router = APIRouter(tags=["Clues"], responses=ERROR_RESPONSES)
     description="Title and location only. Descriptions are revealed when a clue is discovered "
     "inside a session. Later clues are not listed.",
 )
-def list_case_clues(case_id: CaseIdPath, request_id: RequestId, cases: CaseSvc):
-    items = cases.list_clues(case_id)
+def list_case_clues(case_id: CaseIdPath, request_id: RequestId, registry: Registry):
+    rt = registry.get(case_id)
+    items = [present_clue_summary(rt.engine.get_clue(c)) for c in rt.public.clue_ids]
     return success(request_id, ListData[ClueSummary](items=items, count=len(items)))
 
 
@@ -43,7 +45,7 @@ def list_discovered_clues(session_id: SessionIdPath, request_id: RequestId, game
     "/sessions/{session_id}/clues/{clue_id}/discover",
     response_model=ApiEnvelope[ClueDiscoveryData],
     summary="Discover (collect) a clue",
-    description="Authorized by the progression gate: a locked clue returns 403 CLUE_LOCKED. "
+    description="Authorized by the progression rules: a locked clue returns 403 CLUE_LOCKED. "
     "Discovering an already discovered clue is a harmless no-op (`already_discovered: true`).",
 )
 def discover_clue(

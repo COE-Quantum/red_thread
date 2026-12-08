@@ -1,21 +1,13 @@
+"""Cross-file consistency checks for a loaded case. Any ERROR stops the case from loading."""
 
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
 
-from .entities import EntityResolution, classify_entity_id
 from .loader import CaseData
-from .temporal import (
-    OrderingAssumption,
-    OrderRelation,
-    TemporalDescriptor,
-    TemporalFrame,
-    derive_ordering,
-    parse_timestamp,
-)
+from .temporal import parse_timestamp
 
 __all__ = [
     "Severity",
@@ -27,11 +19,14 @@ __all__ = [
 
 SUPPORTED_SCHEMA_VERSIONS: frozenset[str] = frozenset({"1.0"})
 
+# Entity IDs that must match a record, and prefixes allowed for people/things without one.
+_RESERVED_ID_PREFIXES = frozenset({"suspect_", "victim_", "fact_", "clue_", "event_"})
+_EXTERNAL_ID_PREFIXES = frozenset({"entity_", "object_", "location_", "player_"})
+
 
 class Severity(str, Enum):
     ERROR = "ERROR"
     WARNING = "WARNING"
-    INFO = "INFO"
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,24 +49,29 @@ class ValidationReport:
         return tuple(i for i in self.issues if i.severity is Severity.ERROR)
 
     @property
-    def warnings(self) -> tuple[ValidationIssue, ...]:
-        return tuple(i for i in self.issues if i.severity is Severity.WARNING)
-
-    @property
-    def infos(self) -> tuple[ValidationIssue, ...]:
-        return tuple(i for i in self.issues if i.severity is Severity.INFO)
-
-    @property
     def is_valid(self) -> bool:
         return not self.errors
 
-    def by_code(self, code: str) -> tuple[ValidationIssue, ...]:
-        return tuple(i for i in self.issues if i.code == code)
+
+def _entity_id_problem(entity_id: str, suspect_ids: frozenset[str], victim_id: str) -> str | None:
+    """Why ``entity_id`` is not a valid reference, or ``None`` when it is."""
+    if entity_id in suspect_ids or entity_id == victim_id:
+        return None
+    marker = entity_id.split("_", 1)[0] + "_"
+    if marker in _EXTERNAL_ID_PREFIXES:
+        return None
+    if marker in _RESERVED_ID_PREFIXES:
+        return (
+            f"{entity_id!r} uses the reserved prefix {marker!r} but does not "
+            "match any registered record."
+        )
+    return (
+        f"{entity_id!r} has an unrecognised prefix; it can be classified "
+        "neither as a registered record nor as an external reference."
+    )
 
 
-def validate_case_data(
-    data: CaseData, ordering_assumptions: Iterable[OrderingAssumption] = ()
-) -> ValidationReport:
+def validate_case_data(data: CaseData) -> ValidationReport:
     """Validate ``data`` and return every issue found, in a deterministic order."""
     issues: list[ValidationIssue] = []
 
@@ -79,110 +79,50 @@ def validate_case_data(
         issues.append(ValidationIssue(severity, code, location, message))
 
     case = data.case
-    assumptions = tuple(ordering_assumptions)
-
     _check_collections(data, add)
     _check_victim(data, add)
     _check_schema_and_case_ids(data, add)
 
     suspect_ids = frozenset(case.suspect_ids)
     fact_ids = frozenset(f.fact_id for f in data.facts)
-    externals: dict[str, list[str]] = {}
 
-    def check_entity(entity_id: str, record_id: str, location: str) -> None:
-        try:
-            ref = classify_entity_id(entity_id, suspect_ids, case.victim_id)
-        except ValueError as exc:
-            add(Severity.ERROR, "INVALID_ENTITY_REFERENCE", location, str(exc))
-            return
-        if ref.resolution is EntityResolution.UNREGISTERED_EXTERNAL:
-            referrers = externals.setdefault(entity_id, [])
-            if record_id not in referrers:
-                referrers.append(record_id)
+    def check_entity(entity_id: str, location: str) -> None:
+        problem = _entity_id_problem(entity_id, suspect_ids, case.victim_id)
+        if problem:
+            add(Severity.ERROR, "INVALID_ENTITY_REFERENCE", location, problem)
 
-    referenced_fact_ids: set[str] = set()
+    def check_fact_refs(related_fact_ids: tuple[str, ...], location: str) -> None:
+        for fact_id in related_fact_ids:
+            if fact_id not in fact_ids:
+                add(
+                    Severity.ERROR,
+                    "UNKNOWN_FACT_REFERENCE",
+                    location,
+                    f"References fact {fact_id!r}, which does not exist.",
+                )
 
-    # Facts
     for fact in data.facts:
         for entity_id in fact.related_entity_ids:
-            check_entity(entity_id, fact.fact_id, f"facts.json {fact.fact_id}.related_entity_ids")
+            check_entity(entity_id, f"facts.json {fact.fact_id}.related_entity_ids")
 
-    # Clues
     for clue in data.clues:
         location = f"clues.json {clue.clue_id}"
         if not clue.related_fact_ids:
             add(Severity.WARNING, "CLUE_WITHOUT_FACTS", location, "Clue references no facts.")
-        for fact_id in clue.related_fact_ids:
-            if fact_id in fact_ids:
-                referenced_fact_ids.add(fact_id)
-            else:
-                add(
-                    Severity.ERROR,
-                    "UNKNOWN_FACT_REFERENCE",
-                    f"{location}.related_fact_ids",
-                    f"References fact {fact_id!r}, which does not exist.",
-                )
+        check_fact_refs(clue.related_fact_ids, f"{location}.related_fact_ids")
         if clue.source_entity_id is not None:
-            check_entity(clue.source_entity_id, clue.clue_id, f"{location}.source_entity_id")
+            check_entity(clue.source_entity_id, f"{location}.source_entity_id")
 
-    # Timeline
-    descriptors: dict[str, TemporalDescriptor] = {}
     for event in data.timeline_events:
         location = f"timeline.json {event.timeline_event_id}"
-        for fact_id in event.related_fact_ids:
-            if fact_id in fact_ids:
-                referenced_fact_ids.add(fact_id)
-            else:
-                add(
-                    Severity.ERROR,
-                    "UNKNOWN_FACT_REFERENCE",
-                    f"{location}.related_fact_ids",
-                    f"References fact {fact_id!r}, which does not exist.",
-                )
+        check_fact_refs(event.related_fact_ids, f"{location}.related_fact_ids")
         for entity_id in event.involved_entity_ids:
-            check_entity(entity_id, event.timeline_event_id, f"{location}.involved_entity_ids")
-        if not event.involved_entity_ids:
-            add(
-                Severity.INFO,
-                "EVENT_WITHOUT_ENTITIES",
-                location,
-                "Event lists no involved entities; recorded as-is, not inferred.",
-            )
+            check_entity(entity_id, f"{location}.involved_entity_ids")
         try:
-            descriptor = parse_timestamp(event.timestamp)
+            parse_timestamp(event.timestamp)
         except ValueError as exc:
             add(Severity.ERROR, "TIMESTAMP_INVALID", f"{location}.timestamp", str(exc))
-        else:
-            descriptors[event.timeline_event_id] = descriptor
-            if descriptor.frame is TemporalFrame.UNANCHORED:
-                add(
-                    Severity.INFO,
-                    "TIMESTAMP_UNANCHORED",
-                    f"{location}.timestamp",
-                    "Timestamp text does not place the event relative to Day 1; "
-                    "its order against other events is not established.",
-                )
 
-    for entity_id, referrers in externals.items():
-        add(
-            Severity.INFO,
-            "UNREGISTERED_EXTERNAL_ENTITY",
-            f"entity {entity_id}",
-            "Referenced but has no registered record; treated as an "
-            f"external/unresolved reference. Referenced by: {', '.join(referrers)}.",
-        )
-
-    for fact in data.facts:
-        if fact.fact_id not in referenced_fact_ids:
-            add(
-                Severity.INFO,
-                "FACT_WITHOUT_CLUE_OR_EVENT",
-                f"facts.json {fact.fact_id}",
-                "Fact is referenced by no clue and no timeline event. It is "
-                "kept as canonical; no evidence link is invented.",
-            )
-
-    _check_ordering_assumptions(data, descriptors, assumptions, add)
     return ValidationReport(tuple(issues))
 
 
@@ -267,13 +207,6 @@ def _check_victim(data: CaseData, add) -> None:
             "case.json",
             f"victim_id {case.victim_id!r} is also listed as a suspect.",
         )
-    add(
-        Severity.INFO,
-        "VICTIM_HAS_NO_RECORD",
-        "case.json",
-        f"victim_id {case.victim_id!r} is an ID only; no victim record exists in "
-        "the case data or the shared contracts.",
-    )
 
 
 def _check_schema_and_case_ids(data: CaseData, add) -> None:
@@ -300,65 +233,3 @@ def _check_schema_and_case_ids(data: CaseData, add) -> None:
                 f"case_id {record.case_id!r} does not match case.json "
                 f"case_id {case.case_id!r}.",
             )
-
-
-def _check_ordering_assumptions(
-    data: CaseData,
-    descriptors: dict[str, TemporalDescriptor],
-    assumptions: tuple[OrderingAssumption, ...],
-    add,
-) -> None:
-    event_ids = {e.timeline_event_id for e in data.timeline_events}
-    edges: dict[str, list[str]] = {}
-    for a in assumptions:
-        location = f"ordering assumption {a.earlier_event_id} -> {a.later_event_id}"
-        unknown = [i for i in (a.earlier_event_id, a.later_event_id) if i not in event_ids]
-        if unknown:
-            add(
-                Severity.ERROR,
-                "UNKNOWN_EVENT_REFERENCE",
-                location,
-                f"References unknown timeline event(s): {', '.join(unknown)}.",
-            )
-            continue
-        if a.earlier_event_id == a.later_event_id:
-            add(Severity.ERROR, "ORDERING_ASSUMPTION_SELF_EDGE", location, "An event cannot precede itself.")
-            continue
-        first = descriptors.get(a.earlier_event_id)
-        second = descriptors.get(a.later_event_id)
-        if first is not None and second is not None:
-            relation, _, _ = derive_ordering(first, second)
-            if relation is OrderRelation.AFTER:
-                add(
-                    Severity.ERROR,
-                    "ORDERING_ASSUMPTION_CONFLICT",
-                    location,
-                    "Contradicts the order already stated by the events' own timestamps.",
-                )
-                continue
-        edges.setdefault(a.earlier_event_id, []).append(a.later_event_id)
-
-    # Cycle detection (iterative three-colour DFS, deterministic node order).
-    state: dict[str, int] = {}
-    for start in edges:
-        if state.get(start):
-            continue
-        stack = [(start, iter(edges.get(start, ())))]
-        state[start] = 1
-        while stack:
-            node, children = stack[-1]
-            for child in children:
-                if state.get(child) == 1:
-                    add(
-                        Severity.ERROR,
-                        "ORDERING_ASSUMPTION_CYCLE",
-                        "ordering assumptions",
-                        f"Assumptions form a cycle through {child!r}.",
-                    )
-                elif not state.get(child):
-                    state[child] = 1
-                    stack.append((child, iter(edges.get(child, ()))))
-                    break
-            else:
-                state[node] = 2
-                stack.pop()

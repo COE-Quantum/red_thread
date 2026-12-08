@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { api, getOrCreateSession } from "./api";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { api, getOrCreateSession, streamDialogue } from "./api";
 import { presentClue, presentSuspect } from "./story";
 
 const menu = [
@@ -10,6 +10,8 @@ const menu = [
   ["notes", "Notes", "▤"],
   ["theory", "Solve the case", "◎"],
 ];
+// A chat entry still waiting for its reply, or whose reply failed, is not a stored turn.
+const isAnswered = (m) => !m.pending && !m.failed;
 
 export default function Game({ caseInfo, goHome, progress, setProgress, initialSection = "overview" }) {
   const [section, setSection] = useState(initialSection);
@@ -32,6 +34,9 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   const [messages, setMessages] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const chatLogRef = useRef(null);
+  // True while the player follows the conversation, false once they scroll up to reread it.
+  const followChat = useRef(true);
 
   const found = useMemo(() => evidence.collected.map(presentClue), [evidence.collected]);
   const missing = useMemo(
@@ -102,6 +107,12 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
     };
   }, [caseInfo.case_id]);
 
+  // Keep the newest message in view as questions are added and replies stream in.
+  useLayoutEffect(() => {
+    const log = chatLogRef.current;
+    if (log && followChat.current) log.scrollTop = log.scrollHeight;
+  }, [messages, npc?.id, section]);
+
   function go(s) {
     setSection(s);
     setNotice("");
@@ -110,6 +121,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   function openInterview(id) {
     setNpcId(id);
     setPresentedClues([]);
+    followChat.current = true;
     go("interview");
   }
 
@@ -153,43 +165,72 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
     }
   }
 
-  async function ask(text) {
+  async function ask(text, clueIds = presentedClues) {
     const clean = text.trim();
     if (!clean || !npc || busy) return;
-    const cluesToSend = [...presentedClues];
+    const cluesToSend = [...clueIds];
     const presentedNames = cluesToSend
       .map((cid) => found.find((c) => c.id === cid)?.name)
       .filter(Boolean);
     setBusy(true);
     setQuestion("");
-    try {
-      const data = await api(`/sessions/${session.session_id}/dialogue`, {
-        method: "POST",
-        timeoutMs: 180000,
-        body: {
-          npc_id: npc.id,
-          message: clean,
-          presented_clue_ids: cluesToSend,
-          expected_revision: session.revision,
-        },
+    const npcId = npc.id;
+    // Show the question at once; the answer fills in as the suspect "speaks".
+    const updateLast = (change) =>
+      setMessages((p) => {
+        const list = [...(p[npcId] || [])];
+        if (list.length) list[list.length - 1] = change(list[list.length - 1]);
+        return { ...p, [npcId]: list };
       });
+    followChat.current = true; // asking always scrolls the chat down to the new question
+    setMessages((p) => ({
+      ...p,
+      [npcId]: [
+        ...(p[npcId] || []),
+        { question: clean, answer: "", presented: presentedNames, presentedIds: cluesToSend, pending: true },
+      ],
+    }));
+    const body = {
+      npc_id: npcId,
+      message: clean,
+      presented_clue_ids: cluesToSend,
+      expected_revision: session.revision,
+    };
+    let answered = false;
+    try {
+      let data;
+      try {
+        data = await streamDialogue(`/sessions/${session.session_id}/dialogue/stream`, body, (text) =>
+          updateLast((m) => ({ ...m, answer: text }))
+        );
+      } catch (e) {
+        if (e.code !== "ROUTE_NOT_FOUND") throw e;
+        // Streaming switched off on the backend (API_DIALOGUE_STREAMING=false).
+        data = await api(`/sessions/${session.session_id}/dialogue`, { method: "POST", timeoutMs: 180000, body });
+      }
       setSession(data.state);
       setPresentedClues([]);
-      setMessages((p) => ({
-        ...p,
-        [npc.id]: [
-          ...(p[npc.id] || []),
-          { question: clean, answer: data.npc_response, presented: presentedNames },
-        ],
-      }));
+      updateLast((m) => ({ ...m, answer: data.npc_response, pending: false }));
+      answered = true;
       await refreshSessionViews();
       const unlockMsg = formatUnlockNotice("", data);
       if (unlockMsg) setNotice(unlockMsg);
     } catch (e) {
-      setNotice(e.message);
+      if (answered) setNotice(e.message);
+      // The turn failed, so nothing was stored: keep the question on screen, show why it
+      // went unanswered, and let the player ask it again.
+      else updateLast((m) => ({ ...m, answer: "", pending: false, failed: e.message }));
     } finally {
       setBusy(false);
     }
+  }
+
+  // Re-send a question whose reply failed, with the same evidence, in place of the failed one.
+  function askAgain(index) {
+    if (busy) return;
+    const failed = (messages[npc.id] || [])[index];
+    setMessages((p) => ({ ...p, [npc.id]: (p[npc.id] || []).filter((_, j) => j !== index) }));
+    ask(failed.question, failed.presentedIds);
   }
 
   async function completeInterview() {
@@ -266,6 +307,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   }
 
   const chat = messages[npc.id] || [];
+  const answeredCount = chat.filter(isAnswered).length;
   const total = found.length + missing.length;
   const npcInterviewed = interviewedSet.has(npc.id);
   const nextStageProgress = progression?.next_stage
@@ -371,7 +413,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                   <small>INTERVIEWS COMPLETED</small>
                 </div>
                 <div>
-                  <b>{Object.values(messages).flat().length}</b>
+                  <b>{Object.values(messages).flat().filter(isAnswered).length}</b>
                   <small>QUESTIONS ASKED</small>
                 </div>
               </div>
@@ -446,7 +488,14 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                   </div>
                 </div>
                 <div className="interview-chat">
-                  <div className="chat-log">
+                  <div
+                    className="chat-log"
+                    ref={chatLogRef}
+                    onScroll={(e) => {
+                      const log = e.currentTarget;
+                      followChat.current = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+                    }}
+                  >
                     <div className="bubble npc-bubble">
                       <b>{npc.name}</b>
                       <p>{npc.intro}</p>
@@ -464,7 +513,32 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                         </div>
                         <div className="bubble npc-bubble">
                           <b>{npc.name}</b>
-                          <p>{m.answer}</p>
+                          {m.failed ? (
+                            <>
+                              <p className="reply-error">No answer: {m.failed}</p>
+                              <button
+                                type="button"
+                                className="ask-again"
+                                disabled={busy}
+                                onClick={() => askAgain(i)}
+                              >
+                                Ask again
+                              </button>
+                            </>
+                          ) : m.pending && !m.answer ? (
+                            <Thinking
+                              moods={
+                                m.presented?.length
+                                  ? ["examining the evidence", ...npc.thinking]
+                                  : npc.thinking
+                              }
+                            />
+                          ) : (
+                            <p>
+                              {m.answer}
+                              {m.pending && <span className="caret" aria-hidden="true" />}
+                            </p>
+                          )}
                         </div>
                       </React.Fragment>
                     ))}
@@ -523,12 +597,12 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                   </form>
                   <button
                     className="text-button accent"
-                    disabled={!chat.length || busy || npcInterviewed}
+                    disabled={!answeredCount || busy || npcInterviewed}
                     onClick={completeInterview}
                   >
                     {npcInterviewed
                       ? "✓ Interview completed"
-                      : chat.length
+                      : answeredCount
                         ? "Complete interview"
                         : "Ask at least 1 question to complete interview"}
                   </button>
@@ -765,5 +839,24 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
         </main>
       </div>
     </div>
+  );
+}
+
+// Stands in for the suspect's reply until its first words arrive, cycling through moods.
+function Thinking({ moods }) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setStep((s) => s + 1), 1800);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <p className="thinking">
+      <em>{moods[step % moods.length]}…</em>
+      <span className="typing-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+    </p>
   );
 }

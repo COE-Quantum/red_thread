@@ -59,7 +59,6 @@ _INVALID_STATE = _Rule(500, "SESSION_STATE_INVALID", "The stored game session is
 _RULES: dict[str, _Rule] = {
     "GAME_SESSION_NOT_FOUND": _Rule(404, "SESSION_NOT_FOUND", "The requested session does not exist"),
     "CASE_NOT_FOUND": _Rule(404, "CASE_NOT_FOUND", "The requested case does not exist"),
-    "CLUE_WRONG_CASE": _Rule(404, "CLUE_NOT_FOUND", "The requested clue does not exist"),
     "REVISION_CONFLICT": _Rule(
         409,
         "REVISION_CONFLICT",
@@ -86,9 +85,6 @@ _RULES: dict[str, _Rule] = {
     "GAME_STATE_FOREIGN_ID": _INVALID_STATE,
     "STAGE_MARKER_UNKNOWN": _INVALID_STATE,
     "STAGE_SKIP_DETECTED": _INVALID_STATE,
-    "REVISION_INVALID": _INVALID_STATE,
-    "DIALOGUE_HISTORY_REWRITTEN": _INVALID_STATE,
-    "SESSION_CASE_CHANGED": _INVALID_STATE,
 }
 
 

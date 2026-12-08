@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import API_PREFIX, API_VERSION, Settings
-from .dependencies import AppContainer, build_container
+from .dependencies import build_container
 from .errors import register_exception_handlers
 from .middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from .routes import build_api_router
@@ -25,22 +25,19 @@ Sessions live in memory and are lost when the backend restarts. See `backend/doc
 """
 
 
-def create_app(
-    settings: Settings | None = None,
-    *,
-    llm_engine: Any | None = None,
-    container: AppContainer | None = None,
-) -> FastAPI:
-    """Build the app. ``llm_engine`` / ``container`` exist so tests never need a real LLM."""
+def create_app(settings: Settings | None = None, *, llm_engine: Any | None = None) -> FastAPI:
+    """Build the app. ``llm_engine`` lets tests supply a fake model server."""
     settings = settings or Settings.from_env()
     logging.basicConfig(
         level=getattr(logging, settings.log_level, logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
-    container = container or build_container(settings, llm_engine=llm_engine)
+    container = build_container(settings, llm_engine=llm_engine)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        if settings.llm_warmup:
+            container.dialogue.start_warmup()  # background: the API answers immediately
         yield
         container.close()
 
@@ -67,5 +64,5 @@ def create_app(
             allow_headers=["Content-Type", REQUEST_ID_HEADER],
             expose_headers=[REQUEST_ID_HEADER],
         )
-    app.include_router(build_api_router(), prefix=API_PREFIX)
+    app.include_router(build_api_router(settings.dialogue_streaming), prefix=API_PREFIX)
     return app

@@ -21,7 +21,7 @@ For a browser frontend on another origin, set CORS (nothing is hard-coded):
 API_CORS_ORIGINS=http://localhost:5173 python -m uvicorn main:app --port 8000
 ```
 
-NPC dialogue needs the local LLM (Ollama by default, see `docs/llm-integration.md`).
+NPC dialogue needs the local LLM (Ollama by default, see `llm_pipeline.md`).
 Everything except dialogue works without it. `GET /health/ready` reports the LLM state.
 
 ### Configuration (environment variables)
@@ -31,7 +31,9 @@ Everything except dialogue works without it. `GET /health/ready` reports the LLM
 | `API_CORS_ORIGINS` | *(empty = no CORS headers)* | Comma-separated allowed browser origins (`*` allowed) |
 | `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | Used by `python main.py` |
 | `API_DIALOGUE_TIMEOUT_S` | `150` | Hard cap on one NPC reply. The LLM engine has its own finer `LLM_*` timeouts |
-| `API_LLM_CONCURRENCY` | `2` | Simultaneous LLM generations across all players |
+| `API_LLM_CONCURRENCY` | `2` | Simultaneous LLM generations across all players (JSON and streamed turns together) |
+| `API_LLM_WARMUP` | `true` | Load the model in the background at startup and when a session is created, so the first question is not a cold start |
+| `API_DIALOGUE_STREAMING` | `true` | Serve `POST /sessions/{id}/dialogue/stream` (SSE) |
 | `API_INTERVIEW_MIN_TURNS` | `1` | NPC replies required before an interview can be completed |
 | `API_MAX_BODY_BYTES` | `16384` | Larger request bodies get `413` |
 | `API_CASE_IDS` | all cases in `case_data/` | Restrict which cases load |
@@ -44,19 +46,16 @@ Everything except dialogue works without it. `GET /health/ready` reports the LLM
 ```bash
 cd backend
 python -m pytest tests/api -q      # API tests (scripted fake LLM, no network)
-python -m pytest -q                # everything
 ```
 
-`tests/test_engine_latency.py` is a command-line latency probe that needs a live model, not a pytest
-test file; pytest collects no tests from it. Known issue: two tests in `tests/test_prompt_assembly.py`
-expect an older prompt layout and currently fail.
+See `tests/README.md` for the rest of the suite.
 
 ---
 
 ## 2. Conventions
 
 ### Envelope
-Every response (success or failure) has exactly this shape, built from `shared/contracts/api.py`:
+Every response (success or failure) has exactly this shape (`api/envelope.py`):
 
 ```json
 { "request_id": "req_...", "success": true,  "data": { }, "error": null, "schema_version": "1.0" }
@@ -65,7 +64,6 @@ Every response (success or failure) has exactly this shape, built from `shared/c
              "details": [], "schema_version": "1.0" },
   "schema_version": "1.0" }
 ```
-(`error.schema_version` comes from the existing `APIError` contract.)
 
 ### Request IDs
 Each response carries `request_id` and the `X-Request-ID` header. A client may send its own
@@ -76,7 +74,7 @@ Each response carries `request_id` and the `X-Request-ID` header. A client may s
   bearer capability: whoever holds it can read and play that session. Treat it as a secret.
 * Sessions are **in memory**. They are **lost when the backend restarts** and never expire
   automatically. After a restart the old ID returns `404 SESSION_NOT_FOUND`; the frontend must
-  start a new session. The repository abstraction is intact, so persistent storage can be added later.
+  start a new session.
 * Sessions are isolated from each other (separate state, history and progress).
 
 ### Optimistic concurrency
@@ -98,7 +96,7 @@ progression markers or the solution. Details of what is public:
 | session `clues` / `evidence` | full description **only for clues the player discovered** |
 | progression | current/reached stages, and for the next stage only `requirements_met / requirements_total` |
 
-"Public" is derived from the existing `ProgressionGate` initial-state rules, not a second list.
+"Public" is whatever a brand-new game already unlocks (the progression rules' initial state), not a second list.
 Case authors must gate any spoiler fact (stage, clue link or NPC secret); un-gated facts count as public.
 
 ### Status codes
@@ -107,7 +105,7 @@ Case authors must gate any spoiler fact (stage, clue link or NPC secret); un-gat
 |---|---|
 | 200 / 201 | Success / session created |
 | 400 | `INVALID_JSON`, `INVALID_REQUEST` |
-| 403 | `CLUE_LOCKED`, `CLUE_NOT_DISCOVERED`, `ACCESS_DENIED` (progression gate said no) |
+| 403 | `CLUE_LOCKED`, `CLUE_NOT_DISCOVERED`, `ACCESS_DENIED` (progression rules said no) |
 | 404 | Unknown case/session/NPC/clue/route |
 | 405 / 413 | Wrong method / body too large |
 | 409 | `REVISION_CONFLICT`, `DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `GAME_NOT_ACTIVE` |
@@ -115,7 +113,6 @@ Case authors must gate any spoiler fact (stage, clue link or NPC secret); un-gat
 | 500 | `INTERNAL_ERROR` (no stack traces, paths or internals are ever returned) |
 | 503 | `NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED` |
 
-`403` is used (not in the original list) because "not allowed yet" is neither a missing resource nor a state conflict.
 
 ### Error codes
 `SESSION_NOT_FOUND`, `CASE_NOT_FOUND`, `NPC_NOT_FOUND`, `CLUE_NOT_FOUND`, `ROUTE_NOT_FOUND`,
@@ -202,12 +199,14 @@ History message: `{message_id, conversation_id, npc_id, speaker_type: player|sus
 `message`: 1-500 characters (the prompt builder's limit). `presented_clue_ids` (optional, max 10) must be clues the
 player has already discovered. `expected_revision` optional.
 
-Flow (`api/services/dialogue_service.py`): validate session/NPC/clues/revision and LLM health →
-`GameStateManager.prepare_dialogue_turn` (the `ProgressionGate` chooses facts and evidence reactions, plus up to
-5 recent turns of this conversation) → `InterrogationService.generate_reply` in a worker thread, bounded by
-`API_DIALOGUE_TIMEOUT_S` (prompt, LLM, parse, citation stripping, leak/format checks, up to 2 attempts, fallback;
-the prompt itself keeps the last 6 history messages) → `complete_dialogue_turn` (re-validates, records one-time
-reactions; skipped for a fallback) → player and NPC messages appended to history.
+Flow: see `architecture.md`, "One dialogue turn". In short: validate session/NPC/clues/revision →
+the progression rules choose facts, reactions and concealed secrets (plus the last 5 turns with this NPC) →
+`InterrogationService.generate_reply` (prompt, LLM, parse, citation stripping, leak/format checks, up to 2
+attempts, fallback), bounded by `API_DIALOGUE_TIMEOUT_S` → one-time reactions recorded (not for a fallback) →
+player and NPC messages appended to history.
+
+A dialogue turn never unlocks stages or clues (only discoveries and interviews do), so
+`newly_unlocked_stages` and `newly_collectable_clues` are always empty here; they are kept for a uniform shape.
 
 One turn raises the session `revision` by 2 (the two history messages), or by 3 when a one-time reaction is
 recorded. Use the `revision` returned in the response for your next `expected_revision`.
@@ -226,7 +225,29 @@ recorded. Use the `revision` returned in the response for your next `expected_re
 * One turn per session at a time: a second concurrent request gets `409 DIALOGUE_TURN_IN_PROGRESS`.
 * LLM unreachable → `503 LLM_UNAVAILABLE`; exceeded `API_DIALOGUE_TIMEOUT_S` → `503 LLM_TIMEOUT`. In both cases
   nothing is stored and the revision is unchanged, so the client can simply retry.
-* Set a generous client timeout (the first request after a model load can take over a minute).
+* Set a generous client timeout. With `API_LLM_WARMUP` the model is loaded before the first question if the player
+  takes a few seconds; a question sent while it is still loading waits for the load.
+
+### Streamed NPC dialogue (used by the frontend; off with `API_DIALOGUE_STREAMING=false`)
+
+`POST /sessions/{id}/dialogue/stream`, same body and rules as `POST /sessions/{id}/dialogue`. Errors found before the model runs
+(unknown NPC, revision conflict, turn in progress, ...) are normal JSON envelopes with their status code.
+Otherwise the response is `text/event-stream`:
+
+```
+event: start   data: {"npc_id": "suspect_001"}
+event: delta   data: {"text": "I was at home all "}          (repeated)
+event: reset   data: {"attempt": 2}   (the reply was rejected and is retried: clear the shown text)
+event: done    data: <the same envelope POST /sessions/{id}/dialogue returns>
+event: error   data: <an error envelope, e.g. LLM_UNAVAILABLE>   (instead of done)
+```
+Show `delta` text as it arrives, then replace it with `done.data.npc_response` (the final, fully checked reply,
+or the fallback line). Deltas contain only the reply text, never JSON or IDs, and lag the model by 4 words: each
+word is released only after the LLM layer's leak check has seen every 5-word window it belongs to. After a leak
+nothing more is streamed for that attempt. Streamed turns use `InterrogationService.stream_reply`, which is
+`generate_reply` with its tokens passed on: the same checks, the same retry and the same fallback, so `done` is
+exactly what `POST /sessions/{id}/dialogue` would have answered. `API_DIALOGUE_TIMEOUT_S` does not apply; the engine's `LLM_*`
+deadlines do. With streaming off the route does not exist (404 `ROUTE_NOT_FOUND`).
 
 ### Clues and evidence
 
@@ -236,7 +257,7 @@ recorded. Use the `revision` returned in the response for your next `expected_re
 | POST | `/sessions/{id}/clues/{clue_id}/discover` | body optional `{"expected_revision":n}` |
 | GET | `/sessions/{id}/evidence` | `{collected:[full clues], collectable:[{clue_id,title,clue_type,source}]}` |
 
-`discover` is authorized by the progression gate: a locked clue returns `403 CLUE_LOCKED` (no detail about why),
+`discover` is authorized by the progression rules: a locked clue returns `403 CLUE_LOCKED` (no detail about why),
 an unknown one `404 CLUE_NOT_FOUND`. Re-discovering is a no-op (`already_discovered:true`). The result lists
 `newly_unlocked_stages` and `newly_collectable_clues` caused by the discovery. Which clues are *unlocked*
 comes from stage progress and completed interviews; the backend has no separate "search the room" mechanic,
@@ -256,14 +277,12 @@ curl -X POST $BASE/sessions/$SID/clues/clue_001/discover
 | GET | `/sessions/{id}/unlocks` | current stage, reached stage IDs, `collectable_clues`, discovered clue IDs, completed interviews |
 | POST | `/sessions/{id}/interviews/{suspect_id}/complete` | `{suspect_id, already_completed, newly_unlocked_stages, newly_collectable_clues, state}` |
 
-There is **no** endpoint that sets a stage or unlocks anything directly; stages advance only inside the progression
-gate after clue discoveries and interviews.
+There is **no** endpoint that sets a stage or unlocks anything directly; stages advance only after clue
+discoveries and interviews.
 
-**Added endpoint: interview completion.** The existing code records an interview only when "called explicitly"
-and never defines when one counts as complete, yet stage 3 and the testimony clues depend on it. The API therefore
-exposes this call, guarded by one rule of its own: the suspect must have answered the player at least
-`API_INTERVIEW_MIN_TURNS` times in this session, otherwise `409 INTERVIEW_NOT_READY`. The threshold is a
-game-design decision for the team; change it by env var, or replace this with automatic completion later.
+**Interview completion** is explicit: the suspect must have answered the player at least
+`API_INTERVIEW_MIN_TURNS` times in this session, otherwise `409 INTERVIEW_NOT_READY`. Stage 3 and the
+witness-statement clues depend on completed interviews.
 
 ---
 
@@ -315,33 +334,7 @@ CORS: start the backend with `API_CORS_ORIGINS=<your frontend origin>`. The `X-R
 
 ## 5. Architecture
 
-```
-backend/
-  main.py                      app = create_app(); python main.py -> uvicorn
-  api/
-    app.py                     app factory: middleware, CORS, handlers, router
-    config.py                  Settings from env (API_*)
-    envelope.py                APIResponse/APIError (shared contracts) + JSON serialization
-    errors.py                  ApiError, domain-error -> safe HTTP error translation
-    middleware.py              request IDs, body-size guard, safe access log, last-resort 500
-    dependencies.py            AppContainer + injected services
-    presenters.py              domain objects -> public models (the allow-list decisions)
-    routes/                    health, cases, suspects, timeline, clues, sessions, dialogue, progression
-    schemas/                   requests.py (validation), responses.py (public models)
-    services/                  runtime (per-case wiring), case_service, game_service,
-                               dialogue_service, system_service, guards, llm_gateway
-  tests/api/                   64 test functions, some parametrized (scripted fake LLM engine, no network)
-```
-
-| Endpoint group | Existing module used |
-|---|---|
-| cases, suspects, clues, facts, timeline | `CaseEngine`; public subset from `ProgressionGate.authorization` initial state |
-| sessions, history | `GameStateManager` + `InMemoryGameStateRepository` |
-| discover clue | `GameStateManager.discover_clue` → `ProgressionGate` (`require_clue_discoverable`) |
-| interview complete | `GameStateManager.record_interview` → stage evaluation in `ProgressionGate` |
-| dialogue | `prepare_dialogue_turn` → `InterrogationService.generate_reply` (`build_prompt`, `LocalLLMEngine`, `FactExtractor`, `check_reply`) → `complete_dialogue_turn` → `append_dialogue_message` |
-| progression, unlocks, progress | `ProgressionGate.manager`, `authorization`, `progression_rules` |
-| health/ready | case runtimes + `LocalLLMEngine.check_health` |
+See `architecture.md` for the module layout, game rules and the dialogue turn in detail.
 
 ## 6. Known limitations / gaps
 
@@ -353,10 +346,7 @@ backend/
   *may* say, including secrets), so exposing them would leak the solution. Only public backstory is returned.
 * **No accusation / game-over endpoint**: no such logic exists in the backend. Sessions are never marked `completed`.
 * **No idempotency keys**: retrying a POST dialogue after a lost response may create a second turn.
-* **Epistemic Engine** (`src/progression/epistemic_engine.py`) is not connected to dialogue anywhere in the repository, so it is not used here.
 * Request-size guard relies on `Content-Length`; put a reverse proxy in front for chunked uploads in production.
 * `current_suspect_id` is never updated by the API (always `null`); the client tracks the active NPC.
-* No streaming endpoint: `InterrogationService.stream_reply` and the engine's SSE/NDJSON helpers exist but no route exposes them.
-* Each dialogue turn performs an LLM health probe before generating, which adds one extra local HTTP call per question.
 * After `503 LLM_TIMEOUT` the generation thread cannot be cancelled; it keeps one of the `API_LLM_CONCURRENCY`
   slots busy until the engine's own deadline (`LLM_TOTAL_DEADLINE_S`, default 30 s) ends it.

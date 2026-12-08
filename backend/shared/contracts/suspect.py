@@ -1,8 +1,8 @@
-
-
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from ._validation import require_string
 
 __all__ = ["Suspect"]
 
@@ -21,7 +21,7 @@ class Suspect:
     schema_version: str = "1.0"
 
     def __post_init__(self) -> None:
-        for field_name in (
+        for name in (
             "suspect_id",
             "name",
             "occupation",
@@ -31,56 +31,21 @@ class Suspect:
             "speech_style",
             "schema_version",
         ):
-            self._validate_required_string(field_name, getattr(self, field_name))
+            require_string(name, getattr(self, name))
 
-        self._validate_age(self.age)
-        self._validate_personality_traits(self.personality_traits)
+        age = self.age
+        if age is not None:
+            if isinstance(age, bool) or not isinstance(age, int):
+                raise TypeError(f"'age' must be an int or None, got {type(age).__name__}.")
+            if age <= 0:
+                raise ValueError(f"'age' must be a positive integer, got {age}.")
 
-    @staticmethod
-    def _validate_required_string(field_name: str, value: object) -> None:
-        """Ensure ``value`` is a non-empty, non-whitespace string."""
-        if not isinstance(value, str):
-            raise TypeError(
-                f"'{field_name}' must be a str, got {type(value).__name__}."
-            )
-        if not value.strip():
-            raise ValueError(f"'{field_name}' must not be empty or whitespace.")
-
-    @staticmethod
-    def _validate_age(value: object) -> None:
-        """Ensure ``value`` is ``None`` or a positive integer (not a bool)."""
-        if value is None:
-            return
-        if isinstance(value, bool) or not isinstance(value, int):
-            raise TypeError(
-                f"'age' must be an int or None, got {type(value).__name__}."
-            )
-        if value <= 0:
-            raise ValueError(f"'age' must be a positive integer, got {value}.")
-
-    @staticmethod
-    def _validate_personality_traits(value: object) -> None:
-        """Ensure ``value`` is a tuple of unique, non-blank string traits."""
-        if not isinstance(value, tuple):
-            raise TypeError(
-                "'personality_traits' must be a tuple, "
-                f"got {type(value).__name__}."
-            )
-
+        traits = self.personality_traits
+        if not isinstance(traits, tuple):
+            raise TypeError(f"'personality_traits' must be a tuple, got {type(traits).__name__}.")
         seen: set[str] = set()
-        for index, trait in enumerate(value):
-            if not isinstance(trait, str):
-                raise TypeError(
-                    f"'personality_traits[{index}]' must be a str, "
-                    f"got {type(trait).__name__}."
-                )
-            if not trait.strip():
-                raise ValueError(
-                    f"'personality_traits[{index}]' must not be empty "
-                    "or whitespace."
-                )
+        for index, trait in enumerate(traits):
+            require_string(f"personality_traits[{index}]", trait)
             if trait in seen:
-                raise ValueError(
-                    f"'personality_traits' contains duplicate trait: {trait!r}."
-                )
+                raise ValueError(f"'personality_traits' contains duplicate trait: {trait!r}.")
             seen.add(trait)

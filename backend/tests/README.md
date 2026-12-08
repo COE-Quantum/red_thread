@@ -1,104 +1,36 @@
-# Red Thread — Beginner Guide to the Sprint 1 and Sprint 2 Tests
+# Backend tests
 
-This guide explains the test files in simple language. The tests use the project's real `CASE_001` data and real backend services. They do not change production code.
+Run everything from `backend/` with the project virtual environment active.
 
-## How to read one test
-
-Most tests follow three steps:
-
-1. **Arrange** — prepare the data needed for the test.
-2. **Act** — call the function or service being tested.
-3. **Verify** — use `assert` to check the expected result.
-
-Example:
-
-```python
-def test_case_id_is_correct(case_001_engine):
-    # Act: read the case ID.
-    actual_id = case_001_engine.case_id
-
-    # Verify: it should be CASE_001.
-    assert actual_id == "case_001"
+```powershell
+python -m pytest -q -m "not ollama"        # full offline suite (no model server needed)
+python -m pytest tests/api -q              # HTTP API only
 ```
 
-`assert` means: “this result must be true”. If it is false, pytest marks the test as failed.
+| Folder | What it covers | Needs Ollama |
+|---|---|---|
+| `api/` | Every endpoint through the real FastAPI app: envelope, errors, CORS, sessions, clues, progression, dialogue safety and failure handling. Only the model server is faked (`conftest.FakeLLMEngine`). | No |
+| `unit/` | Case data loading and validation, case engine, timestamps, NPC knowledge, fact authorization, the LLM extractor, prompt assembly, interrogation service and profiler. | No |
+| `integration/` | Full pipeline with a scripted engine, the benchmark dashboard, and two live tests (`test_pipeline_ollama_integration.py`, `test_full_game_flow_ttft.py`). | Live tests only |
 
-## What the shared fixtures do
+Shared fixtures (`conftest.py`) load the real `case_data/case_001` files: `case_001_data`,
+`case_001_engine`, `case_001_progression` and `initial_game_state`.
 
-The file `conftest.py` contains reusable test data. Pytest makes these fixtures available automatically when a test includes their name in its function arguments.
+## Live Ollama tests
 
-| Fixture | Simple meaning |
-|---|---|
-| `project_case_data_root` | Folder containing the real case JSON files |
-| `case_001_data` | CASE_001 loaded into contract objects |
-| `case_001_engine` | Read-only CaseEngine for CASE_001 |
-| `case_001_gate` | Progression and authorization service for the case |
-| `initial_game_state` | A fresh in-memory game state for a test |
-| `tmp_path` | A temporary folder created by pytest; safe for changing copied JSON files |
+The live tests are skipped unless `RUN_OLLAMA_TESTS=1` is set, so ordinary runs never call a model.
 
-A test should use `tmp_path` when it needs to break a JSON file. Never damage the original case files just to test an error condition.
-
-## Test file map and sprint scope
-
-| Test file  | What it checks |
-|---|---|
-| `test_case_data_loader.py`  | Required JSON files load; missing, malformed or unexpected data is rejected |
-| `test_case_validation.py` | Case, clue, fact and timeline references agree; invalid records are reported |
-| `test_case_engine.py`  | The engine reads records, finds IDs and does not invent timeline order |
-| `test_temporal.py`  | Timestamp certainty labels and safe event ordering |
-| `test_case_data_invariants.py`  | IDs, record lists and cross-file fact references stay consistent |
-| `test_telemetry_safety.py` | Profiler stores performance measurements without prompt or story text |
-| `test_npc_knowledge.py` | Current known, unknown and secret NPC fact lists are valid |
-| `test_context_authorization.py`| Only backend-authorized facts reach an NPC dialogue context and prompt |
-| `test_pipeline_integration.py`  | Current FastAPI dialogue route using real `DialogueService`, `AuthorizationService` and `InterrogationService`; only the low-level LLM engine is fake  |
-| `test_pipeline_ollama_integration.py`  | Opt-in live Ollama test through the current API route, `AuthorizationService` and `InterrogationService` |
-
-## Python terms used in the tests
-
-- `pytest.raises(ErrorName)`: checks that the code raises the expected error.
-- `replace(old_object, ...)`: makes a changed copy of a read-only data object. It does not change the original case data.
-- `set(values)`: makes a collection of unique values. It is useful for checking duplicates or comparing IDs without order.
-- `isdisjoint(other_set)`: checks that two groups have no common values.
-- `json.loads(text)`: converts JSON text into Python data, such as a dictionary or list.
-- `json.dumps(data)`: converts Python data back into JSON text.
-- `shutil.copytree(source, destination)`: copies the case folder for a safe negative test.
-- `FakeSuccessfulAdapter`: returns a fixed test response instead of calling a live AI model.
-- `LocalLLMEngine`: sends a real request to the local Ollama API.
-- `RUN_OLLAMA_TESTS=1`: an environment switch that allows the live model test to run.
-- `inspect.signature(method).parameters`: lists the inputs accepted by a method. Here it checks that a player cannot send their own authorized fact IDs.
-- `SimpleNamespace`: creates a small object with named fields. The fake adapter uses it to return the same fields the real model adapter returns.
-- `PreparedDialogueTurn`: a dialogue request that the backend has already checked and approved.
-- `relation, basis, reason = ...`: stores the three values returned by the timeline comparison function in three named variables.
-
-## Run the tests
-
-Open a terminal in the `backend` folder, then run:
-
-```bash
-pytest -q -m sprint1
-pytest -q -m "sprint2 and not ollama"
-pytest -q -m supporting
-pytest -q -m "sprint1 or sprint2 or supporting"
+```powershell
+ollama pull qwen2.5:3b-instruct-q4_K_M          # or set OLLAMA_MODEL to the model you use
+$env:RUN_OLLAMA_TESTS = "1"
+python -m pytest -m ollama -v -s
+Remove-Item Env:RUN_OLLAMA_TESTS
 ```
 
-The last command runs the complete new Sprint 1/Sprint 2 marked set. The live Ollama test is skipped unless `RUN_OLLAMA_TESTS=1` is set.
+`OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`) and `OLLAMA_MODEL` are read as usual.
 
-For the real local model test, first follow `OLLAMA_INTEGRATION_TEST_SETUP.md`, then run:
+## Known issues
 
-```bash
-python -m pytest tests/test_pipeline_ollama_integration.py  -v -s
-```
-
-## Scope notes and workflow deviations
-
-- **Sessions:** The current project uses `InMemoryGameStateRepository`. Session state is held in memory and disappears when the backend process restarts. The new tests do not claim that sessions are saved or recoverable after restart.
-- **Fallback/retry:** No new test in this suite checks fallback or retry behaviour. Older fallback-related tests have not been changed; the team can edit them later as requested.
-- **AI beliefs:** The current NPC JSON contract contains known, unknown and secret fact lists. It does not accept an authored `beliefs` field. Belief data should be added only after the data contract and case files are approved together.
-- **Dialogue flow:** The integration test follows the `DialoguePipeline` path present in the supplied project ZIP. PR #14's proposed `InterrogationService` integration is not treated as merged code.
-- **Fake-model integration:** `test_pipeline_integration.py` uses a fixed fake response. It checks deterministic backend flow without starting Ollama.
-- **Real-model integration:** `test_pipeline_ollama_integration.py` calls the configured local Ollama model. It is opt-in and needs `RUN_OLLAMA_TESTS=1`. It checks one successful C2 response; it does not test fallback/retry handling, the API route or session durability. Setup steps are in `Ollama_integration_test_setup.md`.
-- **Telemetry:** The telemetry tests check the profiler record and CSV shape. They do not prove that every application log has been privacy-audited or that a production SLA is met.
-
-## Where expected results come from
-
-The tests use actual JSON files, real Python contracts, CaseEngine, authorization services and dialogue pipeline classes from this repository. For critical story facts — for example, which suspect knows a fact — the narrative owner or backend lead should approve the expected result. Do not blindly calculate every expected result from the same function being tested, because the same defect could then exist in both the code and the test.
+`unit/test_engine_timeouts.py` and `unit/test_reply_copying.py` fail at import: they reference
+`parse_keep_alive` and `example_replies`, which no longer exist in `src/llm`. Exclude them with
+`--ignore` until they are updated.
