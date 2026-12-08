@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { api, getOrCreateSession } from "./api";
 import { presentClue, presentSuspect } from "./story";
+import EvidenceBoard from "./components/EvidenceBoard";
+import NotesDrawer from "./components/NotesDrawer";
+import AccusationModal, { CaseResolution } from "./components/AccusationModal";
 
 const menu = [
   ["overview", "Dashboard", "⌂"],
@@ -13,6 +16,7 @@ const menu = [
 
 export default function Game({ caseInfo, goHome, progress, setProgress, initialSection = "overview" }) {
   const [section, setSection] = useState(initialSection);
+  const [dialog, setDialog] = useState("");
   const [npcId, setNpcId] = useState("");
   const [selectedClue, setSelectedClue] = useState("");
   const [question, setQuestion] = useState("");
@@ -32,6 +36,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   const [messages, setMessages] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const completed = session?.status === "completed";
+  const investigationLocked = busy || completed;
 
   const found = useMemo(() => evidence.collected.map(presentClue), [evidence.collected]);
   const missing = useMemo(
@@ -135,7 +141,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   }
 
   async function discover(target = missing[0]) {
-    if (!target || busy) return;
+    if (!target || investigationLocked) return;
     setBusy(true);
     try {
       const data = await api(`/sessions/${session.session_id}/clues/${target.id}/discover`, {
@@ -155,7 +161,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
 
   async function ask(text) {
     const clean = text.trim();
-    if (!clean || !npc || busy) return;
+    if (!clean || !npc || investigationLocked) return;
     const cluesToSend = [...presentedClues];
     const presentedNames = cluesToSend
       .map((cid) => found.find((c) => c.id === cid)?.name)
@@ -193,7 +199,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   }
 
   async function completeInterview() {
-    if (!npc || busy) return;
+    if (!npc || investigationLocked) return;
     setBusy(true);
     try {
       const data = await api(`/sessions/${session.session_id}/interviews/${npc.id}/complete`, {
@@ -266,6 +272,15 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   }
 
   const chat = messages[npc.id] || [];
+  function togglePin(suspect, clue) {
+    const sid = session.session_id;
+    setProgress((previous) => {
+      const pins = previous.dossierPins?.[sid] || {};
+      const linked = pins[suspect] || [];
+      const next = linked.includes(clue) ? linked.filter((id) => id !== clue) : [...linked, clue];
+      return { ...previous, dossierPins: { ...previous.dossierPins, [sid]: { ...pins, [suspect]: next } } };
+    });
+  }
   const total = found.length + missing.length;
   const npcInterviewed = interviewedSet.has(npc.id);
   const nextStageProgress = progression?.next_stage
@@ -320,7 +335,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
             <span className="countdown">
               STAGE {session.stage.index} OF {session.total_stages}
             </span>
-            <span className="saved">● Session active</span>
+            <button className="btn secondary small" disabled={busy} onClick={() => setDialog("notes")}>Session notes</button>
+            <span className="saved">● Session {session.status.toLowerCase()}</span>
           </div>
         </header>
         <main className="content">
@@ -479,7 +495,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                             <button
                               type="button"
                               key={c.id}
-                              disabled={busy}
+                              disabled={investigationLocked}
                               className={"clue-chip " + (active ? "active" : "")}
                               onClick={() => togglePresentedClue(c.id)}
                               title={c.detail}
@@ -494,7 +510,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                   <div className="suggested">
                     <span>ASK ABOUT</span>
                     {npc.questions.map((q) => (
-                      <button key={q} disabled={busy} onClick={() => ask(q)}>
+                      <button key={q} disabled={investigationLocked} onClick={() => ask(q)}>
                         {q}
                       </button>
                     ))}
@@ -514,16 +530,16 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                       }
                       value={question}
                       maxLength={500}
-                      disabled={busy}
+                      disabled={investigationLocked}
                       onChange={(e) => setQuestion(e.target.value)}
                     />
-                    <button className="btn primary" disabled={busy}>
+                    <button className="btn primary" disabled={investigationLocked}>
                       {busy ? "…" : "➤"}
                     </button>
                   </form>
                   <button
                     className="text-button accent"
-                    disabled={!chat.length || busy || npcInterviewed}
+                    disabled={!chat.length || investigationLocked || npcInterviewed}
                     onClick={completeInterview}
                   >
                     {npcInterviewed
@@ -554,7 +570,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                       <button
                         key={c.id}
                         className="lead-pill"
-                        disabled={busy}
+                        disabled={investigationLocked}
                         onClick={() => discover(c)}
                       >
                         <span>
@@ -582,7 +598,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                     <button
                       className="btn primary small"
                       onClick={() => discover(missing[0])}
-                      disabled={!missing.length || busy}
+                      disabled={!missing.length || investigationLocked}
                     >
                       {missing.length ? "+ Search for next clue" : "No clues currently available"}
                     </button>
@@ -622,6 +638,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                   </aside>
                 )}
               </div>
+              <EvidenceBoard clues={found} suspects={suspects} selectedId={selectedClue}
+                pins={progress.dossierPins?.[session.session_id] || {}} onToggle={togglePin}/>
               <div className="link-panel">
                 <h2>Connect two clues</h2>
                 <div className="link-form">
@@ -713,7 +731,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
             </div>
           )}
 
-          {section === "theory" && (
+          {section === "theory" && completed && <CaseResolution sessionId={session.session_id}/>}
+          {section === "theory" && !completed && (
             <div className="theory-layout">
               <form className="theory-form" onSubmit={saveTheory}>
                 <p className="eyebrow">YOUR WORKING THEORY</p>
@@ -751,6 +770,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
               <aside className="detail-card">
                 <div className="theory-symbol">?</div>
                 <h2>Working theory</h2>
+                <button className="btn secondary" disabled={busy || !found.length} onClick={() => setDialog("accuse")}>Make final accusation</button>
+                {!found.length && <p>Collect supporting evidence to make an accusation.</p>}
                 {progress.theory && (
                   <div className="recorded">
                     <b>{suspects.find((s) => s.id === progress.theory.suspect)?.name}</b>
@@ -761,6 +782,14 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
             </div>
           )}
 
+          {dialog === "notes" && <NotesDrawer session={session} suspects={suspects}
+            onRevision={(revision) => setSession((current) => ({ ...current, revision }))}
+            onClose={() => setDialog("")}/>}
+          {dialog === "accuse" && <AccusationModal session={session} suspects={suspects} clues={found}
+            onComplete={() => {
+              setSession((current) => ({ ...current, status: "completed" }));
+              setDialog("");
+            }} onClose={() => setDialog("")}/>}
           <footer className="game-footer">Red Thread · Live backend session</footer>
         </main>
       </div>

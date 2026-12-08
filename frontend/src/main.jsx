@@ -7,13 +7,13 @@ import "./styles.css";
 
 const KEY = "red-thread-local-v3";
 
-// Notes, evidence links, and theories have no backend endpoints, so only these
-// player-authored fields remain in localStorage. Case data never comes from here.
+// Browser journal, evidence pins, and working theories are player-authored.
 function loadProgress() {
   try {
     const p = JSON.parse(localStorage.getItem(KEY));
     if (p && typeof p === "object") return {
       notes: typeof p.notes === "string" ? p.notes.slice(0, 20000) : "",
+      dossierPins: p.dossierPins ?? {},
       links: Array.isArray(p.links) ? p.links.filter(l => l && typeof l.a === "string" && typeof l.b === "string" && typeof l.reason === "string").slice(-100) : [],
       theory: p.theory && typeof p.theory.reason === "string" && Array.isArray(p.theory.evidence) ? p.theory : null,
     };
