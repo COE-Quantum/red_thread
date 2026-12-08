@@ -10,6 +10,9 @@ export function CaseResolution({ sessionId }) {
     let active = true;
     setError("");
     api(`/sessions/${sessionId}/resolution`).then((data) => {
+      if (typeof data?.verdict !== "string" || typeof data.debrief !== "string" || typeof data.score !== "number") {
+        throw new Error("The server returned an incomplete case report.");
+      }
       if (active) setReport(data);
     }).catch((e) => { if (active) setError(e.message); });
     return () => { active = false; };
