@@ -14,11 +14,14 @@ service only renders that context, runs the model and sanitizes the reply agains
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import queue
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Iterator
 
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest, GenerationMetrics
@@ -28,8 +31,8 @@ from shared.contracts.suspect import Suspect
 from .engine_runner import EngineError, LocalLLMEngine
 from .extractor import ExtractionResult, FactExtractor
 from .profiler import LatencyProfiler
-from .prompt_synthesizer import build_prompt
-from .reply_checks import check_reply
+from .prompt_synthesizer import DEFAULT_CASE_DATA_DIR, build_prompt
+from .reply_checks import OUT_OF_CHARACTER, PROMPT_LEAK, UNAUTHORISED_CITATION, ReplyGuard, check_reply
 
 log = logging.getLogger(__name__)
 
@@ -37,28 +40,59 @@ SAFE_FALLBACK_TEXT = (
     "I'd rather not speak on that right now, detective. There are things I cannot discuss."
 )
 
-SUSPECT_FALLBACK_LINES: dict[str, tuple[str, ...]] = {
-    "suspect_001": (
-        SAFE_FALLBACK_TEXT,
-        "I'd rather not speak further on that, detective—ask me something simpler.",
-        "I'd rather not speak on anything I cannot confirm for certain, detective.",
-    ),
-    "suspect_002": (
-        "Look, I'm not entertaining speculation. Stick to what you can prove, detective.",
-        "Ask whatever else you have—I've nothing useful to give you on that front.",
-        "Don't waste both our time guessing. Move on to another question.",
-    ),
-    "suspect_003": (
-        "That line of questioning isn't productive, detective. Let us stay grounded.",
-        "I prefer not to speculate beyond what I can directly verify.",
-        "You're asking me to step outside what I actually observed. Ask another question.",
-    ),
-}
+#: Fallback categories of ``fallback_lines.json``: ``hostile_input`` when the model was pushed
+#: out of its role (prompt leak, out-of-character reply), ``deflect`` for every other rejection.
+FALLBACK_CATEGORIES = ("deflect", "hostile_input")
 
-ALL_FALLBACK_LINES: frozenset[str] = frozenset(
-    {SAFE_FALLBACK_TEXT}
-    | {line for lines in SUSPECT_FALLBACK_LINES.values() for line in lines}
-)
+
+@lru_cache(maxsize=None)
+def load_fallback_lines(case_id: str) -> dict[str, dict[str, tuple[str, ...]]]:
+    """``case_data/<case_id>/fallback_lines.json`` as ``{suspect_id: {category: lines}}``.
+
+    Raises ``OSError`` / ``ValueError`` for a missing or malformed file.
+    """
+    path = DEFAULT_CASE_DATA_DIR / case_id / "fallback_lines.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path.name} must be an object of suspect_id -> categories.")
+    lines: dict[str, dict[str, tuple[str, ...]]] = {}
+    for suspect_id, categories in raw.items():
+        if not isinstance(categories, dict) or set(categories) != set(FALLBACK_CATEGORIES):
+            raise ValueError(f"{suspect_id}: needs exactly the categories {FALLBACK_CATEGORIES}.")
+        entry: dict[str, tuple[str, ...]] = {}
+        for category in FALLBACK_CATEGORIES:
+            values = categories[category]
+            if not isinstance(values, list) or not values or not all(
+                isinstance(v, str) and v.strip() for v in values
+            ):
+                raise ValueError(f"{suspect_id}.{category}: needs a non-empty list of lines.")
+            entry[category] = tuple(v.strip() for v in values)
+        every = [line for values in entry.values() for line in values]
+        if len(set(every)) != len(every):
+            raise ValueError(f"{suspect_id}: fallback lines must be distinct.")
+        lines[suspect_id] = entry
+    return lines
+
+
+def _all_fallback_lines() -> frozenset[str]:
+    found = {SAFE_FALLBACK_TEXT}
+    for path in DEFAULT_CASE_DATA_DIR.glob("*/fallback_lines.json"):
+        try:
+            data = load_fallback_lines(path.parent.name)
+        except (OSError, ValueError) as exc:
+            log.error("Invalid fallback lines in %s: %s", path, exc)
+            continue
+        found.update(line for entry in data.values() for ls in entry.values() for line in ls)
+    return frozenset(found)
+
+
+#: Every fallback line, so prompt history can leave fallback turns out.
+ALL_FALLBACK_LINES: frozenset[str] = _all_fallback_lines()
+
+
+def _fallback_category(problems: Iterable[str]) -> str:
+    pushed_out = any(p == OUT_OF_CHARACTER or p == PROMPT_LEAK for p in problems)
+    return "hostile_input" if pushed_out else "deflect"
 
 
 def _extract_profile_texts(
@@ -143,6 +177,7 @@ class InterrogationService:
         reactions: Iterable[Any] = (),
         concealed_fact_ids: Iterable[str] = (),
         hidden_statements: Iterable[str] = (),
+        reply_guard: ReplyGuard | None = None,
         on_token: Callable[[int, str], None] | None = None,
     ) -> InterrogationResponse:
         """Executes one complete interrogation turn from DialogueRequest to DialogueDraft.
@@ -157,6 +192,10 @@ class InterrogationService:
             concealed_fact_ids: Authorized facts the suspect hides (its secrets).
             hidden_statements: Statements of facts the NPC must NOT reveal; a reply that
                 repeats their wording is rejected.
+            reply_guard: Sprint 3 validation for this turn (``build_reply_guard``). With it, a
+                reply citing an unauthorized fact or clue is rejected instead of having the
+                citation stripped, and ``check_reply`` runs the groundedness and
+                hidden-knowledge checks.
             on_token: Optional ``on_token(attempt, token)`` called for every raw model
                 token as it arrives (used by ``stream_reply``). Tokens are unchecked.
 
@@ -233,7 +272,12 @@ class InterrogationService:
                 profile_texts,
                 check_previous,
                 request.player_message,
+                guard=reply_guard,
             )
+            if reply_guard is not None and (
+                extraction_res.stripped_fact_ids or extraction_res.stripped_clue_ids
+            ):
+                found.append(UNAUTHORISED_CITATION)
             if extraction_res.parse_strategy == "fallback_regex" and _looks_like_broken_json(
                 extraction_res.draft.content
             ):
@@ -307,9 +351,15 @@ class InterrogationService:
     ) -> InterrogationResponse:
         """An in-character deflection that cites no fact or clue (safe to show any time).
 
+        The line comes from the suspect's ``fallback_lines.json`` entry: ``hostile_input``
+        when ``problems`` show the model was pushed out of its role, else ``deflect``. It is
+        chosen from ``request_id`` (stable across runs) and never repeats the NPC's last line.
+        If the file cannot be used, the generic ``SAFE_FALLBACK_TEXT`` is said instead.
+
         A fallback delivers no evidence reaction, so callers must not record one-time
         reactions as consumed for it.
         """
+        problems = tuple(problems)
         safe_metrics = GenerationMetrics(
             model_id="fallback",
             time_to_first_token_ms=0.0,
@@ -317,8 +367,17 @@ class InterrogationService:
             prompt_tokens=0,
             completion_tokens=0,
         )
-        lines = SUSPECT_FALLBACK_LINES.get(request.suspect_id, (SAFE_FALLBACK_TEXT,))
-        idx = len(request.player_message) % len(lines)
+        lines: tuple[str, ...] = (SAFE_FALLBACK_TEXT,)
+        try:
+            entry = load_fallback_lines(request.case_id).get(request.suspect_id)
+            if entry is None:
+                log.error("No fallback lines for %s in %s", request.suspect_id, request.case_id)
+            else:
+                lines = entry[_fallback_category(problems)]
+        except (OSError, ValueError) as exc:
+            log.error("Fallback lines for %s unusable: %s", request.case_id, exc)
+        digest = hashlib.sha256(request.request_id.encode("utf-8")).digest()
+        idx = int.from_bytes(digest[:8], "big") % len(lines)
         chosen = lines[idx]
         if len(lines) > 1 and request.dialogue_history:
             last_suspect = next(
@@ -354,7 +413,7 @@ class InterrogationService:
             is_fallback=True,
             fallback_reason=reason,
             attempts=attempts,
-            problems=tuple(problems),
+            problems=problems,
         )
 
     # Backwards-compatible name used by earlier callers.

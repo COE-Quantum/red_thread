@@ -29,7 +29,9 @@ from typing import Any
 
 from shared.contracts.dialogue import DialogueMessage
 from shared.contracts.errors import RedThreadError
+from shared.contracts.game_state import GameState
 from src.llm import InterrogationResponse, InterrogationService
+from src.llm.reply_checks import ReplyGuard, build_reply_guard, load_guard_terms
 from src.progression import PreparedDialogueTurn
 
 from ..envelope import failure_body, success_body
@@ -80,11 +82,14 @@ class DialogueService:
         engine: Any | None,
         timeout_s: float,
         concurrency: int = 2,
+        reply_validation: bool = False,
     ) -> None:
         self._registry = registry
         self._guards = guards
         self._engine = engine
         self._timeout_s = timeout_s
+        # API_REPLY_VALIDATION: Sprint 3 groundedness / hidden-knowledge checks on every reply.
+        self._reply_validation = reply_validation
         # One limit for both paths: at most `concurrency` generations hit the model at once.
         self._slots = threading.BoundedSemaphore(concurrency)
         self._executor = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="dialogue")
@@ -192,7 +197,8 @@ class DialogueService:
         try:
             yield _sse("start", {"npc_id": turn.npc_id})
             hidden = turn.llm_inputs["hidden_statements"]
-            safe = SafeReplyStream(hidden)
+            guard = turn.llm_inputs.get("reply_guard")
+            safe = SafeReplyStream(hidden, guard)
             result: InterrogationResponse | None = None
             with self._slots:
                 assert self._llm_service is not None  # checked in _prepare
@@ -204,7 +210,7 @@ class DialogueService:
                             yield _sse("delta", {"text": text})
                     elif kind == "retry":
                         # The LLM layer rejected the attempt and retries: discard shown text.
-                        safe = SafeReplyStream(hidden)
+                        safe = SafeReplyStream(hidden, guard)
                         yield _sse("reset", {"attempt": event["attempt"]})
                     elif kind == "done":
                         result = event["response"]
@@ -265,7 +271,7 @@ class DialogueService:
         )
         return _Turn(
             runtime, session_id, npc_id, conv_id, message, prepared,
-            llm_inputs(runtime, prepared), started,
+            llm_inputs(runtime, prepared, state if self._reply_validation else None), started,
         )
 
     def _generate(self, turn: _Turn) -> InterrogationResponse:
@@ -323,13 +329,19 @@ class DialogueService:
         )
 
 
-def llm_inputs(runtime: CaseRuntime, prepared: PreparedDialogueTurn) -> dict[str, Any]:
+def llm_inputs(
+    runtime: CaseRuntime, prepared: PreparedDialogueTurn, state: GameState | None = None
+) -> dict[str, Any]:
     """Keyword arguments for ``InterrogationService``: case records for exactly the IDs the
-    authorized request lists, plus the statements the reply must not repeat."""
+    authorized request lists, plus the statements the reply must not repeat.
+
+    With ``state`` (the session the turn was prepared from) a ``reply_guard`` is added: the
+    Sprint 3 groundedness and hidden-knowledge checks for this NPC at this stage.
+    """
     engine = runtime.engine
     request = prepared.request
     revealable = set(request.authorized_fact_ids) - set(prepared.concealed_fact_ids)
-    return {
+    inputs = {
         "suspect": engine.get_suspect(request.suspect_id),
         "knowledge": tuple(engine.get_fact(f) for f in request.authorized_fact_ids),
         "clues": tuple(engine.get_clue(c) for c in request.presented_clue_ids),
@@ -341,6 +353,57 @@ def llm_inputs(runtime: CaseRuntime, prepared: PreparedDialogueTurn) -> dict[str
             f.statement for f in engine.list_facts() if f.fact_id not in revealable
         ),
     }
+    if state is not None:
+        inputs["reply_guard"] = _reply_guard(runtime, prepared, state, revealable)
+    return inputs
+
+
+def _reply_guard(
+    runtime: CaseRuntime, prepared: PreparedDialogueTurn, state: GameState, revealable: set[str]
+) -> ReplyGuard:
+    """S3-VAL-02 / S3-VAL-03 context for one turn.
+
+    Grounding (what the NPC may say): its revealable facts, the presented clues, its evidence
+    reaction, its profile and the public case brief with every suspect's name. Hidden (what
+    must not surface): facts the player has not unlocked at this stage plus the NPC's still
+    concealed secrets. A missing or invalid ``guard_terms.json`` raises: no unchecked reply.
+    """
+    engine = runtime.engine
+    case = engine.case
+    request = prepared.request
+    suspect = engine.get_suspect(request.suspect_id)
+    facts = engine.list_facts()
+    unlocked = set(runtime.authorization.unlocked_fact_ids(state))
+    hidden = {f.fact_id for f in facts if f.fact_id not in unlocked} | set(prepared.concealed_fact_ids)
+    terms = load_guard_terms(runtime.case_id, known_fact_ids=case.fact_ids)
+    clues = tuple(engine.get_clue(c) for c in request.presented_clue_ids)
+    profile = (
+        suspect.name, suspect.occupation, suspect.background, suspect.public_description,
+        suspect.relationship_to_victim,
+    )
+    allowed = (
+        *profile,
+        case.title,
+        case.description,
+        *(s.name for s in engine.list_suspects()),
+        *(f.statement for f in facts if f.fact_id in revealable),
+        *(text for c in clues for text in (c.title, c.description)),
+        *(text for r in prepared.reactions for text in (r.stated_position, r.statement_change)),
+    )
+    return build_reply_guard(
+        allowed_texts=allowed,
+        known_texts=tuple(f.statement for f in facts if f.fact_id not in hidden),
+        case_texts=(
+            case.description,
+            *(f.statement for f in facts),
+            *(c.description for c in engine.list_clues()),
+            *(text for s in engine.list_suspects() for text in (s.name, s.background)),
+        ),
+        hidden_terms=tuple(t for fact_id in sorted(hidden) for t in terms.get(fact_id, ())),
+        critical_statements=tuple(
+            f.statement for f in facts if f.fact_id in hidden and f.importance == "critical"
+        ),
+    )
 
 
 def _engine_down(result: InterrogationResponse) -> bool:

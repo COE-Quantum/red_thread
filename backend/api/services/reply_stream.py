@@ -8,6 +8,10 @@ worse, a secret the suspect blurts out before the final check rejects it. So:
 * the last ``LEAK_WINDOW - 1`` words are held back, and the text so far is run through the
   LLM layer's own ``check_reply`` before anything is released. Every window of
   ``LEAK_WINDOW`` words containing a released word has therefore already been checked;
+* with a ``ReplyGuard`` (``API_REPLY_VALIDATION``) the same Sprint 3 checks as the final reply
+  run on the text so far, so an ungrounded name, a hidden-stage term, a confession or recited
+  prompt rules are never released. A word still being streamed is checked once it is complete
+  (``Kab`` is not yet ``Kabir``), and guard terms are at most ``LEAK_WINDOW - 1`` words long;
 * after the first leak or out-of-character hit nothing more is released for that attempt.
   If the LLM layer retries, a fresh ``SafeReplyStream`` starts and the client gets ``reset``.
   The final, fully checked reply (or the fallback line) arrives with the ``done`` event and
@@ -20,13 +24,14 @@ import json
 import re
 from collections.abc import Iterable
 
-from src.llm.reply_checks import LEAK_WINDOW, check_reply
+from src.llm.reply_checks import GUARD_CODES, LEAK_WINDOW, OUT_OF_CHARACTER, ReplyGuard, check_reply
 
 __all__ = ["SafeReplyStream", "partial_content"]
 
 _CONTENT_START = re.compile(r'"content"\s*:\s*"')
 _WORD = re.compile(r"[A-Za-z0-9']+")
-_BLOCKING = {"repeats a fact this NPC must not know", "out of character or exposes internal ids"}
+_PARTIAL_WORD = re.compile(r"[A-Za-z0-9':]+$")
+_BLOCKING = {"repeats a fact this NPC must not know", OUT_OF_CHARACTER, *GUARD_CODES}
 _HOLDBACK_WORDS = LEAK_WINDOW - 1
 
 
@@ -56,8 +61,9 @@ def partial_content(raw: str) -> str | None:
 
 
 class SafeReplyStream:
-    def __init__(self, hidden_statements: Iterable[str]) -> None:
+    def __init__(self, hidden_statements: Iterable[str], guard: ReplyGuard | None = None) -> None:
         self._hidden = tuple(hidden_statements)
+        self._guard = guard
         self._raw = ""
         self._released = 0
         self.blocked = False
@@ -70,7 +76,8 @@ class SafeReplyStream:
         text = partial_content(self._raw)
         if not text:
             return ""
-        if _BLOCKING.intersection(check_reply(text, self._hidden)):
+        text = _PARTIAL_WORD.sub("", text)  # check and release only complete words
+        if _BLOCKING.intersection(check_reply(text, self._hidden, guard=self._guard)):
             self.blocked = True
             return ""
         words = list(_WORD.finditer(text))
