@@ -27,6 +27,7 @@ from shared.contracts.suspect import Suspect
 
 from .engine_runner import EngineError, LocalLLMEngine
 from .extractor import ExtractionResult, FactExtractor
+from .firewall import inspect_player_input
 from .profiler import LatencyProfiler
 from .prompt_synthesizer import build_prompt
 from .reply_checks import check_reply
@@ -163,6 +164,22 @@ class InterrogationService:
         Never raises for model problems: unusable output ends in a safe fallback draft
         that cites nothing (``is_fallback=True``).
         """
+        fw = inspect_player_input(request.player_message)
+        if fw.blocked:
+            log.warning(
+                "Prompt injection blocked (%s) for %s: %s",
+                fw.category,
+                request.request_id,
+                fw.reasons,
+            )
+            return self.fallback_reply(
+                request,
+                f"prompt injection blocked ({fw.category}): {'; '.join(fw.reasons)}",
+                "",
+                0,
+                fw.reasons,
+            )
+
         reactions = tuple(reactions or ())
         concealed = tuple(concealed_fact_ids or ())
         hidden = tuple(hidden_statements or ())

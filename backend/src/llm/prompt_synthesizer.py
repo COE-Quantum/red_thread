@@ -14,6 +14,7 @@ from typing import Any, Iterable
 
 from shared.contracts.suspect import Suspect
 from .few_shot_examples import render_few_shot_examples
+from .firewall import MAX_PLAYER_CHARS, normalize_player_input
 
 DEFAULT_CASE_DATA_DIR = Path(__file__).resolve().parents[2] / "case_data"
 DEFAULT_CASE_DATA_ROOT = DEFAULT_CASE_DATA_DIR / "case_001"
@@ -375,8 +376,7 @@ def build_prompt(
     player_message = _get(request, "player_message")
     if player_message is None:
         raise ValueError("DialogueRequest.player_message is required.")
-    question = _message_text(player_message)[:MAX_PLAYER_CHARS]
-    question = question.replace("</player_question>", "<\\/player_question>")
+    question = normalize_player_input(_message_text(player_message), max_chars=MAX_PLAYER_CHARS)
 
     # 4. Context History & Clues
     # limit = 4 
