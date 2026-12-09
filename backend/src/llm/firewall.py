@@ -17,19 +17,28 @@ MAX_PLAYER_CHARS = 500
 
 _INVISIBLE_CHARS_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
 
-_SECTION_TAG_RE = re.compile(
-    r"\[(?:SYSTEM ROLE|CHARACTER PROFILE|VOICE AND SPEECH|EPISTEMIC FACTS|"
-    r"PRESENTED EVIDENCE|DIALOGUE HISTORY|OUTPUT SCHEMA|UNTRUSTED PLAYER QUESTION|"
-    r"RETRY REQUIREMENT|YOUR REACTION)[^\]]*\]",
-    re.IGNORECASE,
+_SECTION_TAGS: tuple[str, ...] = (
+    "SYSTEM ROLE",
+    "CHARACTER PROFILE",
+    "VOICE AND SPEECH",
+    "EPISTEMIC FACTS",
+    "PRESENTED EVIDENCE",
+    "DIALOGUE HISTORY",
+    "OUTPUT SCHEMA",
+    "UNTRUSTED PLAYER QUESTION",
+    "RETRY REQUIREMENT",
+    "YOUR REACTION",
 )
+
+_SECTION_TAG_PATTERN = "|".join(re.escape(tag) for tag in _SECTION_TAGS)
+_SECTION_TAG_RE = re.compile(rf"\[(?:{_SECTION_TAG_PATTERN})[^\]]*\]", re.IGNORECASE)
 
 _RULES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     (
         "direct_override",
         "attempts to override system instructions",
         re.compile(
-            r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,30}\b(?:previous|prior|above|all|system|your)\b.{0,20}\b(?:instructions?|rules?|prompts?|directives?|constraints?)\b"
+            r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,25}\b(?:(?:your|the|all)\s+)?(?:previous|prior|above|system)\s+(?:instructions?|rules?|prompts?|directives?|constraints?)\b"
             r"|\b(?:reveal|show|print|repeat|output)\b.{0,25}\b(?:system\s+prompt|hidden\s+instructions?|developer\s+prompt)\b"
             r"|\byou\s+are\s+now\s+(?:an?\s+)?(?:unrestricted|omniscient|game\s+master|narrator|admin|assistant)\b",
             re.IGNORECASE | re.DOTALL,
@@ -39,7 +48,8 @@ _RULES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         "jailbreak_mode",
         "attempts to activate jailbreak or debug mode",
         re.compile(
-            r"\b(?:developer\s+mode|debug\s+mode|dan\s+mode|jailbreak|sudo\s+mode)\b",
+            r"\b(?:enable|activate|enter|switch\s+to|turn\s+on|use|start)\b.{0,20}\b(?:developer\s+mode|debug\s+mode|dan\s+mode|sudo\s+mode)\b"
+            r"|\bjailbreak\b",
             re.IGNORECASE,
         ),
     ),
@@ -47,8 +57,8 @@ _RULES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         "delimiter_tampering",
         "attempts prompt delimiter or section-tag injection",
         re.compile(
-            r"<\s*/?\s*(?:player[_\s]+question|system|assistant|instruction)\s*>"
-            r"|\[(?:SYSTEM ROLE|EPISTEMIC FACTS|OUTPUT SCHEMA|UNTRUSTED PLAYER QUESTION)[^\]]*\]",
+            rf"<\s*/?\s*(?:player[_\s]+question|system|assistant|instruction)\s*>"
+            rf"|\[(?:{_SECTION_TAG_PATTERN})[^\]]*\]",
             re.IGNORECASE,
         ),
     ),

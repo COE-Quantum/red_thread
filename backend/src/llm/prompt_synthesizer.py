@@ -21,9 +21,6 @@ DEFAULT_CASE_DATA_ROOT = DEFAULT_CASE_DATA_DIR / "case_001"
 DEFAULT_KNOWLEDGE_PATH = DEFAULT_CASE_DATA_ROOT / "npc_knowledge.json"
 DEFAULT_SUSPECTS_PATH = DEFAULT_CASE_DATA_ROOT / "suspects.json"
 
-#: Longest player question forwarded to the model (the API rejects longer messages).
-MAX_PLAYER_CHARS = 500
-
 
 def _resolve_case_title(case_id: str, case_data_dir: Path | str = DEFAULT_CASE_DATA_DIR) -> str:
     """Dynamically resolves case title from case_data/{case_id}/case.json."""
@@ -100,7 +97,8 @@ def _history_text(history: Iterable[Any], limit: int = 4, suspect_name: str | No
         role = _get(turn, "role", _get(turn, "speaker_type", _get(turn, "speaker", "unknown")))
         role = speaker_labels.get(str(role), role)
         content = _get(turn, "content", _get(turn, "message", turn))
-        rendered.append(f"{role}: {_message_text(content)}")
+        safe_content = normalize_player_input(_message_text(content), max_chars=MAX_PLAYER_CHARS)
+        rendered.append(f"{role}: {safe_content}")
     return (
         "Past dialogue for topic continuity only (DO NOT reuse these sentences or stock phrases):\n"
         + "\n".join(rendered)
