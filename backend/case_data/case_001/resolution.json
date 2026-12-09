@@ -1,0 +1,24 @@
+{
+  "case_id": "case_001",
+  "culprit_suspect_id": "suspect_003",
+  "accepted_motives": [
+    "To silence Rishabh because he knew she helped the Puppeteer",
+    "To stop Rishabh from exposing her part in the murder of Aarav's family",
+    "To protect her role in the Puppeteer's psychological experiment"
+  ],
+  "essential_clue_ids": [
+    "clue_020",
+    "clue_021",
+    "clue_022",
+    "clue_023"
+  ],
+  "revealed_fact_ids": [
+    "fact_016",
+    "fact_018",
+    "fact_031",
+    "fact_033",
+    "fact_034",
+    "fact_013"
+  ],
+  "schema_version": "1.0"
+}

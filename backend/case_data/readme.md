@@ -22,6 +22,7 @@ It has 3 suspects, 44 facts, 23 clues, 16 timeline events and 5 progression stag
 | `clues.json` | Case Engine + Progression | Evidence records and links to related facts. |
 | `timeline.json` | Case Engine | Events and their time/temporal metadata. |
 | `progression.json` | Progression | Ordered stages, prerequisites, and clue/fact unlock declarations. |
+| `resolution.json` (optional) | Accusation evaluator | Culprit, accepted motives, essential clues and debrief facts. See `src/case_engine/readme.md`, section 8. |
 | `npc_knowledge.json` | Progression | Per-suspect known, unknown and secret facts, notes and clue reaction mappings. |
 
 The Case Engine's required file set is currently the first five files.
@@ -240,7 +241,7 @@ The LLM must not expand `limits` into invented facts.
 7. Add evidence reactions only when the case narrative supports the reaction.
 8. Define strict reaction limits to prevent invention.
 9. Load with `CaseEngine.load(new_case_id)`.
-10. Build `ProgressionManager.from_engine(engine)` to validate the progression and NPC knowledge files too.
+10. Build `ProgressionGate.from_engine(engine)` to exercise both validation paths.
 11. Add tests for data loading, stage unlocks, NPC authorization and clue confrontation behavior.
 
 ## 6. Authoring and review checklist
@@ -262,5 +263,5 @@ The LLM must not expand `limits` into invented facts.
 
 ```powershell
 cd backend
-python -c "from src.case_engine import CaseEngine; from src.progression import ProgressionManager; e = CaseEngine.load('case_001'); ProgressionManager.from_engine(e); print(e)"
+python -c "from src.case_engine import CaseEngine; from src.progression import ProgressionGate; e = CaseEngine.load('case_001'); ProgressionGate.from_engine(e); print(e)"
 ```
