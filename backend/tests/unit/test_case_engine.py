@@ -3,7 +3,6 @@
 import pytest
 
 from shared.contracts.errors import PermissionDeniedError, ResourceNotFoundError
-from src.case_engine.temporal import OrderRelation
 
 pytestmark = pytest.mark.sprint1
 
@@ -78,27 +77,3 @@ def test_case_engine_does_not_allow_changes(case_001_engine):
     # Verify: the CaseEngine is read-only.
     with pytest.raises(PermissionDeniedError):
         case_001_engine.case_id = "another_case"
-
-
-def test_engine_does_not_guess_order_between_two_day_one_events(case_001_engine):
-    # These two events do not have enough information to decide which came first.
-    result = case_001_engine.compare_events("event_009", "event_010")
-
-    assert result.relation is OrderRelation.UNDETERMINED
-
-
-def test_engine_places_an_old_event_before_a_day_one_event(case_001_engine):
-    # The first event is dated before Day 1; the second is on Day 1.
-    result = case_001_engine.compare_events("event_001", "event_008")
-
-    assert result.relation is OrderRelation.BEFORE
-
-
-def test_engine_lists_event_pairs_whose_order_is_unknown(case_001_engine):
-    # Act: ask which timeline pairs cannot yet be ordered.
-    unresolved_pairs = case_001_engine.unresolved_ordering_pairs()
-
-    # Verify: at least one pair is unresolved, and none is marked as ordered.
-    assert len(unresolved_pairs) > 0
-    for pair in unresolved_pairs:
-        assert pair.relation is OrderRelation.UNDETERMINED

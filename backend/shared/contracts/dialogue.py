@@ -1,13 +1,11 @@
-# FILE: backend/shared/contracts/dialogue.py
 from __future__ import annotations
 
-import json
 import math
-from dataclasses import MISSING, dataclass, field, fields
+from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Callable, TypeVar
 
-from shared.contracts.errors import ContractValidationError
+from ._validation import require_id_tuple, require_string
+from .errors import ContractValidationError
 
 __all__ = [
     "DialogueMessage",
@@ -23,8 +21,6 @@ DEFAULT_MAX_TOKENS: int = 512
 DEFAULT_TEMPERATURE: float = 0.7
 DEFAULT_TOP_P: float = 1.0
 MAX_TEMPERATURE: float = 2.0
-
-T = TypeVar("T")
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,23 +46,13 @@ class DialogueMessage:
             "content",
             "schema_version",
         ):
-            self._validate_required_string(field_name, getattr(self, field_name))
+            require_string(field_name, getattr(self, field_name))
 
         self._validate_speaker_type(self.speaker_type)
         self._validate_speaker_id(self.speaker_id)
         self._validate_suspect_has_speaker_id(self.speaker_type, self.speaker_id)
         self._validate_sequence_number(self.sequence_number)
         self._validate_created_at(self.created_at)
-
-    @staticmethod
-    def _validate_required_string(field_name: str, value: object) -> None:
-        """Ensure ``value`` is a non-empty, non-whitespace string."""
-        if not isinstance(value, str):
-            raise TypeError(
-                f"'{field_name}' must be a str, got {type(value).__name__}."
-            )
-        if not value.strip():
-            raise ValueError(f"'{field_name}' must not be empty or whitespace.")
 
     @staticmethod
     def _validate_speaker_type(value: object) -> None:
@@ -127,43 +113,8 @@ class DialogueMessage:
 
 
 # ---------------------------------------------------------------------------
-# Shared validation helpers for the DialogueRequest / DialogueDraft interface
+# Numeric validation helpers
 # ---------------------------------------------------------------------------
-
-
-def _validate_required_string(field_name: str, value: object) -> None:
-    """Ensure ``value`` is a non-empty, non-whitespace string."""
-    if not isinstance(value, str):
-        raise TypeError(
-            f"'{field_name}' must be a str, got {type(value).__name__}."
-        )
-    if not value.strip():
-        raise ValueError(f"'{field_name}' must not be empty or whitespace.")
-
-
-def _validate_id_collection(field_name: str, value: object) -> None:
-    """Ensure ``value`` is a tuple of unique, non-blank string IDs."""
-    if not isinstance(value, tuple):
-        raise TypeError(
-            f"'{field_name}' must be a tuple, got {type(value).__name__}."
-        )
-
-    seen: set[str] = set()
-    for index, item in enumerate(value):
-        if not isinstance(item, str):
-            raise TypeError(
-                f"'{field_name}[{index}]' must be a str, "
-                f"got {type(item).__name__}."
-            )
-        if not item.strip():
-            raise ValueError(
-                f"'{field_name}[{index}]' must not be empty or whitespace."
-            )
-        if item in seen:
-            raise ValueError(
-                f"'{field_name}' contains duplicate ID: {item!r}."
-            )
-        seen.add(item)
 
 
 def _validate_non_negative_number(field_name: str, value: object) -> None:
@@ -192,168 +143,6 @@ def _validate_non_negative_int(field_name: str, value: object) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Serialization helpers
-# ---------------------------------------------------------------------------
-
-
-def _parse_datetime(value: object) -> datetime:
-    """Parse an ISO 8601 string (a trailing ``Z`` means UTC) into a datetime."""
-    if not isinstance(value, str):
-        raise TypeError(
-            "'created_at' must be an ISO 8601 string, "
-            f"got {type(value).__name__}."
-        )
-    text = value.strip()
-    if text.endswith(("Z", "z")):
-        text = f"{text[:-1]}+00:00"
-    try:
-        return datetime.fromisoformat(text)
-    except ValueError as exc:
-        raise ValueError(
-            f"'created_at' must be an ISO 8601 datetime string, got {value!r}."
-        ) from exc
-
-
-def _message_to_dict(message: DialogueMessage) -> dict[str, Any]:
-    """Convert a ``DialogueMessage`` into a JSON-safe dictionary."""
-    return {
-        "message_id": message.message_id,
-        "session_id": message.session_id,
-        "case_id": message.case_id,
-        "speaker_type": message.speaker_type,
-        "speaker_id": message.speaker_id,
-        "content": message.content,
-        "sequence_number": message.sequence_number,
-        "created_at": message.created_at.isoformat(),
-        "schema_version": message.schema_version,
-    }
-
-
-def _build_record(
-    cls: type[T],
-    record: object,
-    label: str,
-    code: str,
-    transforms: dict[str, Callable[[Any], Any]] | None = None,
-) -> T:
-    """Construct a contract from a mapping, raising ``ContractValidationError``.
-
-    Missing required fields and unknown fields are rejected. JSON arrays become
-    tuples for tuple-typed fields; any other type mismatch is left for the
-    contract's own validation to reject.
-    """
-    if not isinstance(record, dict):
-        raise ContractValidationError(
-            f"{label} must be a JSON object.",
-            details=(f"Expected a mapping, got {type(record).__name__}.",),
-            code=code,
-        )
-
-    transforms = transforms or {}
-    contract_fields = fields(cls)  # type: ignore[arg-type]
-    names = {item.name for item in contract_fields}
-    missing = [
-        item.name
-        for item in contract_fields
-        if item.default is MISSING
-        and item.default_factory is MISSING
-        and item.name not in record
-    ]
-    unknown = sorted(str(key) for key in record if key not in names)
-
-    problems: list[str] = []
-    if missing:
-        problems.append(f"missing required field(s): {', '.join(missing)}.")
-    if unknown:
-        problems.append(f"unknown field(s): {', '.join(unknown)}.")
-    if problems:
-        raise ContractValidationError(
-            f"{label} does not conform to the contract.",
-            details=tuple(problems),
-            code=code,
-        )
-
-    try:
-        kwargs: dict[str, Any] = {}
-        for item in contract_fields:
-            if item.name not in record:
-                continue
-            value = record[item.name]
-            if item.name in transforms:
-                value = transforms[item.name](value)
-            elif isinstance(value, list) and str(item.type).startswith("tuple"):
-                value = tuple(value)
-            kwargs[item.name] = value
-        return cls(**kwargs)
-    except (TypeError, ValueError) as exc:
-        raise ContractValidationError(
-            f"{label} does not conform to the contract.",
-            details=(str(exc),),
-            code=code,
-        ) from exc
-
-
-def _message_from_dict(record: object, label: str) -> DialogueMessage:
-    """Build a ``DialogueMessage`` from a mapping."""
-    return _build_record(
-        DialogueMessage,
-        record,
-        label,
-        "DIALOGUE_MESSAGE_MALFORMED",
-        {"created_at": _parse_datetime},
-    )
-
-
-def _history_from_value(value: object) -> tuple[DialogueMessage, ...]:
-    """Build a tuple of ``DialogueMessage`` from a list of mappings."""
-    if not isinstance(value, (list, tuple)):
-        raise TypeError(
-            f"'dialogue_history' must be a list, got {type(value).__name__}."
-        )
-    return tuple(
-        item
-        if isinstance(item, DialogueMessage)
-        else _message_from_dict(item, f"dialogue_history[{index}]")
-        for index, item in enumerate(value)
-    )
-
-
-def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    """json.loads hook: a repeated key would silently drop data, so refuse it."""
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate JSON key {key!r}")
-        result[key] = value
-    return result
-
-
-def _loads_object(text: object, label: str, code: str) -> dict[str, Any]:
-    """Parse ``text`` as a JSON object, raising ``ContractValidationError``."""
-    if not isinstance(text, (str, bytes, bytearray)):
-        raise ContractValidationError(
-            f"{label} JSON must be a str or bytes.",
-            details=(f"Got {type(text).__name__}.",),
-            code=code,
-        )
-    try:
-        parsed = json.loads(text, object_pairs_hook=_reject_duplicate_keys)
-    except ValueError as exc:  # JSONDecodeError and UnicodeDecodeError
-        raise ContractValidationError(
-            f"{label} could not be parsed as JSON.",
-            details=(str(exc),),
-            code=code,
-        ) from exc
-    if not isinstance(parsed, dict):
-        raise ContractValidationError(
-            f"{label} JSON must be an object.",
-            details=(f"Got {type(parsed).__name__}.",),
-            code=code,
-        )
-    return parsed
-
-
-# ---------------------------------------------------------------------------
 # DialogueRequest
 # ---------------------------------------------------------------------------
 
@@ -369,7 +158,7 @@ class GenerationLimits:
 
     def __post_init__(self) -> None:
         """Validate all fields after initialization."""
-        _validate_required_string("schema_version", self.schema_version)
+        require_string("schema_version", self.schema_version)
         self._validate_max_tokens(self.max_tokens)
         self._validate_temperature(self.temperature)
         self._validate_top_p(self.top_p)
@@ -412,21 +201,6 @@ class GenerationLimits:
                 f"got {value}."
             )
 
-    def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-safe dictionary representation."""
-        return {
-            "max_tokens": self.max_tokens,
-            "temperature": self.temperature,
-            "top_p": self.top_p,
-            "schema_version": self.schema_version,
-        }
-
-    @classmethod
-    def from_dict(cls, data: object) -> GenerationLimits:
-        """Build ``GenerationLimits`` from a mapping."""
-        return _build_record(
-            cls, data, "generation_limits", "GENERATION_LIMITS_MALFORMED"
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -456,10 +230,10 @@ class DialogueRequest:
             "player_message",
             "schema_version",
         ):
-            _validate_required_string(field_name, getattr(self, field_name))
+            require_string(field_name, getattr(self, field_name))
 
-        _validate_id_collection("authorized_fact_ids", self.authorized_fact_ids)
-        _validate_id_collection("presented_clue_ids", self.presented_clue_ids)
+        require_id_tuple("authorized_fact_ids", self.authorized_fact_ids)
+        require_id_tuple("presented_clue_ids", self.presented_clue_ids)
         self._validate_dialogue_history(self.case_id, self.dialogue_history)
         self._validate_generation_limits(self.generation_limits)
 
@@ -528,46 +302,8 @@ class DialogueRequest:
         """Return ``True`` if ``clue_id`` was presented by the detective."""
         return clue_id in self.presented_clue_ids
 
-    def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-safe dictionary representation."""
-        return {
-            "request_id": self.request_id,
-            "case_id": self.case_id,
-            "suspect_id": self.suspect_id,
-            "player_message": self.player_message,
-            "authorized_fact_ids": list(self.authorized_fact_ids),
-            "presented_clue_ids": list(self.presented_clue_ids),
-            "dialogue_history": [
-                _message_to_dict(message) for message in self.dialogue_history
-            ],
-            "generation_limits": self.generation_limits.to_dict(),
-            "schema_version": self.schema_version,
-        }
 
-    def to_json(self) -> str:
-        """Serialize the request to a JSON string."""
-        return json.dumps(self.to_dict(), ensure_ascii=False)
 
-    @classmethod
-    def from_dict(cls, data: object) -> DialogueRequest:
-        """Build a ``DialogueRequest`` from a mapping."""
-        return _build_record(
-            cls,
-            data,
-            "DialogueRequest",
-            "DIALOGUE_REQUEST_MALFORMED",
-            {
-                "dialogue_history": _history_from_value,
-                "generation_limits": GenerationLimits.from_dict,
-            },
-        )
-
-    @classmethod
-    def from_json(cls, text: str | bytes) -> DialogueRequest:
-        """Build a ``DialogueRequest`` from a JSON string."""
-        return cls.from_dict(
-            _loads_object(text, "DialogueRequest", "DIALOGUE_REQUEST_MALFORMED")
-        )
 
 
 # ---------------------------------------------------------------------------
@@ -593,7 +329,7 @@ class GenerationMetrics:
     def __post_init__(self) -> None:
         """Validate all fields after initialization."""
         for field_name in ("model_id", "schema_version"):
-            _validate_required_string(field_name, getattr(self, field_name))
+            require_string(field_name, getattr(self, field_name))
 
         _validate_non_negative_number(
             "time_to_first_token_ms", self.time_to_first_token_ms
@@ -609,21 +345,6 @@ class GenerationMetrics:
                 f"got {self.time_to_first_token_ms} > {self.generation_time_ms}."
             )
 
-    def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-safe dictionary representation."""
-        return {
-            "model_id": self.model_id,
-            "time_to_first_token_ms": self.time_to_first_token_ms,
-            "generation_time_ms": self.generation_time_ms,
-            "prompt_tokens": self.prompt_tokens,
-            "completion_tokens": self.completion_tokens,
-            "schema_version": self.schema_version,
-        }
-
-    @classmethod
-    def from_dict(cls, data: object) -> GenerationMetrics:
-        """Build ``GenerationMetrics`` from a mapping."""
-        return _build_record(cls, data, "metrics", "GENERATION_METRICS_MALFORMED")
 
 
 @dataclass(frozen=True, slots=True)
@@ -646,10 +367,10 @@ class DialogueDraft:
     def __post_init__(self) -> None:
         """Validate all fields after initialization."""
         for field_name in ("request_id", "suspect_id", "content", "schema_version"):
-            _validate_required_string(field_name, getattr(self, field_name))
+            require_string(field_name, getattr(self, field_name))
 
-        _validate_id_collection("cited_fact_ids", self.cited_fact_ids)
-        _validate_id_collection("cited_clue_ids", self.cited_clue_ids)
+        require_id_tuple("cited_fact_ids", self.cited_fact_ids)
+        require_id_tuple("cited_clue_ids", self.cited_clue_ids)
         self._validate_metrics(self.metrics)
 
     @staticmethod
@@ -722,37 +443,3 @@ class DialogueDraft:
                 ),
                 code="DRAFT_UNPRESENTED_CLUE",
             )
-
-    def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-safe dictionary representation."""
-        return {
-            "request_id": self.request_id,
-            "suspect_id": self.suspect_id,
-            "content": self.content,
-            "cited_fact_ids": list(self.cited_fact_ids),
-            "cited_clue_ids": list(self.cited_clue_ids),
-            "metrics": self.metrics.to_dict(),
-            "schema_version": self.schema_version,
-        }
-
-    def to_json(self) -> str:
-        """Serialize the draft to a JSON string."""
-        return json.dumps(self.to_dict(), ensure_ascii=False)
-
-    @classmethod
-    def from_dict(cls, data: object) -> DialogueDraft:
-        """Build a ``DialogueDraft`` from a mapping."""
-        return _build_record(
-            cls,
-            data,
-            "DialogueDraft",
-            "DIALOGUE_DRAFT_MALFORMED",
-            {"metrics": GenerationMetrics.from_dict},
-        )
-
-    @classmethod
-    def from_json(cls, text: str | bytes) -> DialogueDraft:
-        """Build a ``DialogueDraft`` from a JSON string."""
-        return cls.from_dict(
-            _loads_object(text, "DialogueDraft", "DIALOGUE_DRAFT_MALFORMED")
-        )

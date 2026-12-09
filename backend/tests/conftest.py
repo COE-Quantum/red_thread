@@ -11,7 +11,7 @@ import pytest
 from shared.contracts.game_state import GameState
 from src.case_engine import CaseEngine
 from src.case_engine.loader import load_case_data
-from src.progression.gate import ProgressionGate
+from src.progression import ProgressionManager
 
 # Find the real case files inside this backend folder.
 BACKEND_FOLDER = Path(__file__).resolve().parents[1]
@@ -37,12 +37,9 @@ def case_001_engine():
 
 
 @pytest.fixture(scope="session")
-def case_001_gate(case_001_engine):
-    # Create the same progression gate used by the backend.
-    return ProgressionGate.from_engine(
-        case_001_engine,
-        data_root=CASE_DATA_FOLDER,
-    )
+def case_001_progression(case_001_engine):
+    # Create the same progression manager used by the backend.
+    return ProgressionManager.from_engine(case_001_engine, CASE_DATA_FOLDER)
 
 
 @pytest.fixture

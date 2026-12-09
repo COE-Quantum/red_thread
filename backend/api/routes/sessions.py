@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Query
 
 from ..config import API_PREFIX
-from ..dependencies import GameSvc, RequestId
+from ..dependencies import Container, GameSvc, RequestId
 from ..envelope import success
 from ._common import ERROR_RESPONSES, SessionIdPath
 from ..schemas.requests import CreateSessionRequest
@@ -26,8 +26,12 @@ router = APIRouter(prefix="/sessions", tags=["Sessions"], responses=ERROR_RESPON
     summary="Create a game session",
     description="Sessions are held in memory and are lost when the backend restarts.",
 )
-def create_session(body: CreateSessionRequest, request_id: RequestId, games: GameSvc):
+def create_session(
+    body: CreateSessionRequest, request_id: RequestId, games: GameSvc, container: Container
+):
     created = games.create_session(body.case_id)
+    if container.settings.llm_warmup:
+        container.dialogue.start_warmup()  # the first question is usually seconds away
     return success(
         request_id,
         created,

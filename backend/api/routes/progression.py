@@ -35,7 +35,7 @@ def get_unlocks(session_id: SessionIdPath, request_id: RequestId, games: GameSvc
     summary="Complete an interview with a suspect",
     description="Needed for progression (some stages and testimony clues require completed "
     "interviews). Refused with 409 INTERVIEW_NOT_READY until the suspect has actually "
-    "answered the player. Stages are evaluated by the progression gate, never by the client.",
+    "answered the player. Stages are evaluated by the backend, never by the client.",
 )
 def complete_interview(
     session_id: SessionIdPath,

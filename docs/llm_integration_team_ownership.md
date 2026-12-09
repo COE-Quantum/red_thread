@@ -117,7 +117,7 @@ Files:
   - [`test_fact_extractor.py`](../backend/tests/test_fact_extractor.py) (7)
   - [`test_latency_profiler.py`](../backend/tests/test_latency_profiler.py) (3)
   - [`test_benchmark_visualizer.py`](../backend/tests/test_benchmark_visualizer.py) (2)
-- Docs: [`backend/docs/backend_integration_guide.md`](../backend/docs/backend_integration_guide.md), [`backend/docs/llm_pipeline.md`](../backend/docs/llm_pipeline.md)
+- Docs: [`backend/docs/architecture.md`](../backend/docs/architecture.md), [`backend/docs/llm_pipeline.md`](../backend/docs/llm_pipeline.md)
 
 ---
 

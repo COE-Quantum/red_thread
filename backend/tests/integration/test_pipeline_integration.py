@@ -1,6 +1,6 @@
 """Sprint 2 / C2: exercise the active API -> AuthorizationService -> InterrogationService path.
 
-These tests use the real FastAPI route, real DialogueService, real ProgressionGate/
+These tests use the real FastAPI route, real DialogueService, real ProgressionManager/
 AuthorizationService and real InterrogationService. Only the low-level local LLM engine
 is replaced with a deterministic fake, so the tests do not require Ollama or a GPU.
 
@@ -52,7 +52,7 @@ class FakeSuccessfulLLMEngine:
         self.calls = 0
 
     def check_health(self) -> bool:
-        """Match the health-check interface expected by LLMGateway."""
+        """Match the health-check interface expected by DialogueService."""
         return True
 
     def stream_generate(
@@ -129,7 +129,7 @@ def _create_session(client: TestClient) -> str:
 def _authorized_facts(runtime, session_id: str, suspect_id: str) -> tuple[str, ...]:
     """Ask the active AuthorizationService for facts at this session's current state."""
     state = runtime.manager.get_game_state(session_id)
-    decision = runtime.gate.authorization.authorize_facts(state, suspect_id)
+    decision = runtime.authorization.authorize_facts(state, suspect_id)
     return decision.authorized_fact_ids
 
 
@@ -154,7 +154,7 @@ def test_active_api_interrogation_service_returns_reply_using_authorized_facts(
 
     # The app's runtime is built from the real case data and the real progression rules.
     runtime = app.state.container.registry.get(CASE_ID)
-    assert isinstance(runtime.gate.authorization, AuthorizationService)
+    assert isinstance(runtime.authorization, AuthorizationService)
 
     # Confirm the active API DialogueService has constructed the current LLM facade.
     assert isinstance(
@@ -190,7 +190,7 @@ def test_active_api_interrogation_service_returns_reply_using_authorized_facts(
     )
 
     # Send the request through the real API route. The client does not send fact IDs;
-    # the backend derives them through ProgressionGate/AuthorizationService.
+    # the backend derives them through ProgressionManager/AuthorizationService.
     response = client.post(
         f"{API_PREFIX}/sessions/{session_id}/dialogue",
         json={
@@ -252,7 +252,7 @@ def test_active_api_prompt_does_not_include_unapproved_fact_statements(active_ap
     # Select a real suspect and obtain their allowed facts from the active authorization service.
     suspect_id = runtime.engine.case.suspect_ids[1]
     state_before = runtime.manager.get_game_state(session_id)
-    authorization = runtime.gate.authorization.authorize_facts(
+    authorization = runtime.authorization.authorize_facts(
         state_before,
         suspect_id,
     )

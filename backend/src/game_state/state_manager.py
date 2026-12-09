@@ -4,7 +4,7 @@ import threading
 import uuid
 from dataclasses import dataclass, replace
 
-from shared.contracts.dialogue import DialogueDraft, DialogueMessage, DialogueRequest
+from shared.contracts.dialogue import DialogueMessage
 from shared.contracts.errors import (
     ContractValidationError,
     ResourceNotFoundError,
@@ -12,26 +12,12 @@ from shared.contracts.errors import (
 )
 from shared.contracts.game_state import GameState
 from src.case_engine import CaseEngine
-from src.progression import PreparedDialogueTurn, ProgressionGate, reaction_marker
+from src.progression import PreparedDialogueTurn, ProgressionManager, reaction_marker
 
-from .state_repository import GameSession, GameStateRepository
+from .state_repository import GameSession, InMemoryGameStateRepository
 
 # How much past conversation the LLM gets. One turn = player message + suspect reply.
-DEFAULT_RECENT_TURNS = 5
-MAX_RECENT_TURNS = 10
-MESSAGES_PER_TURN = 2
-
-
-class _Unset:
-    """Type of UNSET, so we can tell "not given" apart from None."""
-
-    __slots__ = ()
-
-    def __repr__(self) -> str:
-        return "UNSET"
-
-
-UNSET = _Unset()
+RECENT_TURNS = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,25 +32,26 @@ class StateChange:
 class GameStateManager:
     """Creates game sessions and moves them from one valid state to the next.
 
-    IDs are checked with the Case Engine, and stage/fact rules are left to the
-    ProgressionGate. Every change is saved once and bumps the revision by one;
+    IDs are checked with the Case Engine; stage, clue and fact rules come from the
+    ProgressionManager. Every change is saved once and bumps the revision by one;
     a no-op or a failure does not touch the revision.
     """
 
     def __init__(
         self,
         engine: CaseEngine,
-        repository: GameStateRepository,
-        progression: ProgressionGate | None = None,
+        repository: InMemoryGameStateRepository,
+        progression: ProgressionManager,
     ) -> None:
-        if progression is not None and progression.authorization.engine is not engine:
+        if progression.authorization.engine is not engine:
             raise ContractValidationError(
-                "Progression gate was built on a different Case Engine.",
+                "Progression manager was built on a different Case Engine.",
                 code="PROGRESSION_ENGINE_MISMATCH",
             )
         self._engine = engine
         self._repository = repository
         self._progression = progression
+        self._authorization = progression.authorization
         self._lock = threading.RLock()
 
     # ---------------------------------------------------------------- sessions
@@ -79,10 +66,7 @@ class GameStateManager:
 
         game_id = uuid.uuid4().hex if game_id is None else game_id
         try:
-            if self._progression is not None:
-                state = self._progression.manager.initial_state(game_id)
-            else:
-                state = GameState(game_id=game_id, case_id=case_id)
+            state = self._progression.initial_state(game_id)
         except (TypeError, ValueError) as exc:
             raise ContractValidationError(
                 "Game session could not be created.",
@@ -97,13 +81,6 @@ class GameStateManager:
     def get_game_state(self, game_id: str) -> GameState:
         return self._repository.get(game_id).state
 
-    def get_current_stage_id(self, game_id: str) -> str | None:
-        """Current stage, or None when there is no Progression Gate."""
-        if self._progression is None:
-            return None
-        state = self.get_game_state(game_id)
-        return self._progression.manager.get_current_stage(state).stage_id
-
     def delete_game_session(self, game_id: str) -> None:
         with self._lock:
             self._repository.delete(game_id)
@@ -114,25 +91,6 @@ class GameStateManager:
         """Every stored message of the game, oldest first."""
         return self._repository.get(game_id).dialogue_history
 
-    def get_recent_dialogue_history(
-        self,
-        game_id: str,
-        dialogue_session_id: str,
-        max_turns: int = DEFAULT_RECENT_TURNS,
-    ) -> tuple[DialogueMessage, ...]:
-        """Last `max_turns` turns of one conversation, used as LLM context."""
-        if isinstance(max_turns, bool) or not isinstance(max_turns, int):
-            raise ContractValidationError("'max_turns' must be an int.", code="RECENT_TURNS_INVALID")
-        if not 1 <= max_turns <= MAX_RECENT_TURNS:
-            raise ContractValidationError(
-                f"'max_turns' must be between 1 and {MAX_RECENT_TURNS}.",
-                details=(str(max_turns),),
-                code="RECENT_TURNS_INVALID",
-            )
-        history = self._repository.get(game_id).dialogue_history
-        this_chat = tuple(m for m in history if m.session_id == dialogue_session_id)
-        return this_chat[-max_turns * MESSAGES_PER_TURN :]
-
     def append_dialogue_message(
         self,
         game_id: str,
@@ -140,13 +98,6 @@ class GameStateManager:
         expected_revision: int | None = None,
     ) -> StateChange:
         """Add a message. Sending the exact same message again is a no-op."""
-        if not isinstance(message, DialogueMessage):
-            raise ContractValidationError(
-                "Only DialogueMessage objects may enter the history.",
-                details=(type(message).__name__,),
-                code="DIALOGUE_MESSAGE_INVALID",
-            )
-
         with self._lock:
             session = self._load(game_id, expected_revision)
             state = session.state
@@ -198,29 +149,6 @@ class GameStateManager:
             )
             return StateChange(new_state, True)
 
-    def build_dialogue_request(
-        self,
-        game_id: str,
-        *,
-        request_id: str,
-        suspect_id: str,
-        player_message: str,
-        dialogue_session_id: str,
-        presented_clue_ids: tuple[str, ...] = (),
-        max_turns: int = DEFAULT_RECENT_TURNS,
-    ) -> DialogueRequest:
-        """Build the LLM request from stored state (needs a Progression Gate)."""
-        gate = self._require_progression("build dialogue requests")
-        state, history = self._state_and_recent_history(game_id, dialogue_session_id, max_turns)
-        return gate.authorization.build_dialogue_request(
-            state,
-            request_id=request_id,
-            suspect_id=suspect_id,
-            player_message=player_message,
-            presented_clue_ids=presented_clue_ids,
-            dialogue_history=history,
-        )
-
     def prepare_dialogue_turn(
         self,
         game_id: str,
@@ -230,12 +158,16 @@ class GameStateManager:
         player_message: str,
         dialogue_session_id: str,
         presented_clue_ids: tuple[str, ...] = (),
-        max_turns: int = DEFAULT_RECENT_TURNS,
     ) -> PreparedDialogueTurn:
-        """Like build_dialogue_request, plus evidence reactions. Stores nothing."""
-        gate = self._require_progression("prepare dialogue turns")
-        state, history = self._state_and_recent_history(game_id, dialogue_session_id, max_turns)
-        return gate.authorization.prepare_dialogue_turn(
+        """Build the authorized LLM request plus evidence reactions. Stores nothing.
+
+        The LLM gets the last ``RECENT_TURNS`` turns of this conversation as context.
+        """
+        session = self._repository.get(game_id)
+        this_chat = tuple(m for m in session.dialogue_history if m.session_id == dialogue_session_id)
+        history = this_chat[-RECENT_TURNS * 2 :]
+        state = session.state
+        return self._authorization.prepare_dialogue_turn(
             state,
             request_id=request_id,
             suspect_id=suspect_id,
@@ -248,40 +180,33 @@ class GameStateManager:
         self,
         game_id: str,
         turn: PreparedDialogueTurn,
-        draft: DialogueDraft,
         expected_revision: int | None = None,
     ) -> StateChange:
-        """Finish a turn once the LLM draft is back and save new one-time reactions.
+        """Finish a turn once the LLM reply is back and save new one-time reactions.
 
-        Reactions are worked out again from the stored state; if they differ from
-        the prepared ones, the turn is stale (or forged) and is rejected.
+        The reply's citations were already checked against ``turn.request`` by the LLM
+        layer (``FactExtractor``), so only the game state is checked here. If the state is
+        still at the revision the turn was prepared from, nothing can have changed. If it
+        moved on (a clue or interview landed while the model was answering), the request
+        and reactions are worked out again; differing reactions make the turn stale.
         """
-        gate = self._require_progression("complete dialogue turns")
-        if not isinstance(turn, PreparedDialogueTurn):
-            raise ContractValidationError(
-                "'turn' must be a PreparedDialogueTurn.", code="DIALOGUE_TURN_INVALID"
-            )
-        if not isinstance(draft, DialogueDraft):
-            raise ContractValidationError(
-                "'draft' must be a DialogueDraft.", code="DIALOGUE_DRAFT_INVALID"
-            )
-
-        authorization = gate.authorization
+        authorization = self._authorization
         with self._lock:
             session = self._load(game_id, expected_revision)
             state = session.state
             self._require_active(state)
 
-            draft.validate_against_request(turn.request)
-            authorization.validate_dialogue_request(state, turn.request)
-            reactions = authorization.resolve_evidence_reactions(
-                state, turn.request.suspect_id, turn.request.presented_clue_ids
-            )
-            if reactions != turn.reactions:
-                raise StateConflictError(
-                    "Evidence reactions no longer match the game state.",
-                    code="DIALOGUE_TURN_STALE",
+            reactions = turn.reactions
+            if state.revision != turn.state_revision:
+                authorization.validate_dialogue_request(state, turn.request)
+                reactions = authorization.resolve_evidence_reactions(
+                    state, turn.request.suspect_id, turn.request.presented_clue_ids
                 )
+                if reactions != turn.reactions:
+                    raise StateConflictError(
+                        "Evidence reactions no longer match the game state.",
+                        code="DIALOGUE_TURN_STALE",
+                    )
 
             # Only one-time reactions that were not already shown get a marker.
             markers = tuple(
@@ -311,8 +236,7 @@ class GameStateManager:
             self._engine.get_clue(clue_id)  # raises for unknown / other-case clue IDs
             if clue_id in state.discovered_clue_ids:
                 return StateChange(state, False)
-            if self._progression is not None:
-                self._progression.authorization.require_clue_discoverable(state, clue_id)
+            self._authorization.require_clue_discoverable(state, clue_id)
 
             return self._advance(
                 session, replace(state, discovered_clue_ids=state.discovered_clue_ids + (clue_id,))
@@ -336,60 +260,14 @@ class GameStateManager:
                 replace(state, interviewed_suspect_ids=state.interviewed_suspect_ids + (suspect_id,)),
             )
 
-    def update_game_state(
-        self,
-        game_id: str,
-        *,
-        current_suspect_id: str | None | _Unset = UNSET,
-        status: str | _Unset = UNSET,
-        expected_revision: int | None = None,
-    ) -> StateChange:
-        """Change current_suspect_id / status. Everything else has its own method."""
-        with self._lock:
-            session = self._load(game_id, expected_revision)
-            state = session.state
-
-            changes: dict[str, object] = {}
-            if current_suspect_id is not UNSET:
-                if current_suspect_id is not None:
-                    self._engine.get_suspect(current_suspect_id)
-                if current_suspect_id != state.current_suspect_id:
-                    changes["current_suspect_id"] = current_suspect_id
-            if status is not UNSET and status != state.status:
-                changes["status"] = status
-
-            if not changes:
-                return StateChange(state, False)
-            self._require_active(state)
-
-            try:
-                candidate = replace(state, **changes)  # type: ignore[arg-type]
-            except (TypeError, ValueError) as exc:
-                raise ContractValidationError(
-                    "Invalid game state update.",
-                    details=(str(exc),),
-                    code="GAME_STATE_UPDATE_INVALID",
-                ) from exc
-            return StateChange(self._save(session, candidate), True)
-
-    def increment_revision(
-        self, game_id: str, expected_revision: int | None = None
-    ) -> GameState:
-        """Bump the revision by one and nothing else."""
-        with self._lock:
-            session = self._load(game_id, expected_revision)
-            return self._save(session, session.state)
-
     # ----------------------------------------------------------------- helpers
 
     def _advance(self, session: GameSession, candidate: GameState) -> StateChange:
-        """Let the Progression Gate react (it may unlock stages), then save."""
-        unlocked: tuple[str, ...] = ()
-        if self._progression is not None:
-            result = self._progression.manager.evaluate(candidate)
-            candidate = result.state
-            unlocked = result.newly_unlocked_stage_ids
-        return StateChange(self._save(session, candidate), True, unlocked)
+        """Let progression unlock any stages the change completes, then save."""
+        result = self._progression.evaluate(candidate)
+        return StateChange(
+            self._save(session, result.state), True, result.newly_unlocked_stage_ids
+        )
 
     def _save(
         self,
@@ -419,20 +297,6 @@ class GameStateManager:
                 code="REVISION_CONFLICT",
             )
         return session
-
-    def _state_and_recent_history(
-        self, game_id: str, dialogue_session_id: str, max_turns: int
-    ) -> tuple[GameState, tuple[DialogueMessage, ...]]:
-        state = self.get_game_state(game_id)
-        history = self.get_recent_dialogue_history(game_id, dialogue_session_id, max_turns)
-        return state, history
-
-    def _require_progression(self, action: str) -> ProgressionGate:
-        if self._progression is None:
-            raise StateConflictError(
-                f"A Progression Gate is required to {action}.", code="PROGRESSION_UNAVAILABLE"
-            )
-        return self._progression
 
     @staticmethod
     def _require_active(state: GameState) -> None:

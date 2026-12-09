@@ -240,7 +240,7 @@ The LLM must not expand `limits` into invented facts.
 7. Add evidence reactions only when the case narrative supports the reaction.
 8. Define strict reaction limits to prevent invention.
 9. Load with `CaseEngine.load(new_case_id)`.
-10. Build `ProgressionGate.from_engine(engine)` to exercise both validation paths.
+10. Build `ProgressionManager.from_engine(engine)` to validate the progression and NPC knowledge files too.
 11. Add tests for data loading, stage unlocks, NPC authorization and clue confrontation behavior.
 
 ## 6. Authoring and review checklist
@@ -262,5 +262,5 @@ The LLM must not expand `limits` into invented facts.
 
 ```powershell
 cd backend
-python -c "from src.case_engine import CaseEngine; from src.progression import ProgressionGate; e = CaseEngine.load('case_001'); ProgressionGate.from_engine(e); print(e)"
+python -c "from src.case_engine import CaseEngine; from src.progression import ProgressionManager; e = CaseEngine.load('case_001'); ProgressionManager.from_engine(e); print(e)"
 ```

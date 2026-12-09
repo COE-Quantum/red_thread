@@ -31,15 +31,15 @@ backend/
 │   └── profiler.py            LatencyProfiler (TTFT, throughput, SLA, CSV export)
 ├── benchmarks/
 │   ├── run_latency_benchmark.py      live 50-turn streaming benchmark against Ollama
+│   ├── engine_latency_probe.py       CLI probe: client TTFT and prompt-prefill timing (writes latency_report.json)
 │   ├── sprint2_benchmark_report.csv  recorded benchmark data
 │   ├── visualize_performance.py      statistics + CLI summary + HTML report
 │   └── benchmark_visualizer.html     generated Chart.js dashboard
 └── tests/
-    ├── test_fact_extractor.py        7 tests
-    ├── test_latency_profiler.py      3 tests
-    ├── test_interrogation_service.py 3 tests
-    ├── test_prompt_assembly.py       14 tests (2 currently failing, see section 5)
-    └── test_benchmark_visualizer.py  2 tests
+    ├── unit/test_fact_extractor.py, test_interrogation_service.py, test_prompt_assembly.py,
+    │   test_latency_profiler.py, test_telemetry_safety.py, test_engine_timeouts.py, test_reply_copying.py
+    └── integration/test_pipeline_integration.py, test_benchmark_visualizer.py,
+        test_pipeline_ollama_integration.py and test_full_game_flow_ttft.py (live Ollama)
 ```
 
 ---
@@ -78,7 +78,20 @@ Runs prompt → engine → extract → check, up to `max_attempts=2` times, with
 - Output that was cut off, failed to parse, or had problems is retried.
 - It never raises for model problems: the last resort is `fallback_reply` (`is_fallback=True`, no citations).
 
-See `backend_integration_guide.md` for the call signature.
+Call it the way `api/services/dialogue_service.py` does (one shared engine per app):
+
+```python
+service = InterrogationService(engine=engine)          # does not contact the model server
+response = service.generate_reply(
+    turn.request,                          # DialogueRequest from AuthorizationService
+    suspect=suspect, knowledge=facts, clues=presented_clues, revision=state.revision,
+    reactions=turn.reactions, concealed_fact_ids=concealed, hidden_statements=hidden,
+)
+response.draft.content, response.is_fallback, response.fallback_reason, response.attempts
+```
+
+`hidden_statements` are the statements of every fact the suspect may not reveal; a reply that copies
+5+ consecutive words from one is rejected.
 
 ### 3.4 `LatencyProfiler` (`profiler.py`)
 
@@ -143,11 +156,11 @@ The benchmark script defaults to the tag `qwen2.5:3b`. To benchmark the exact mo
 
 ```powershell
 cd backend
-python -m pytest tests/test_fact_extractor.py tests/test_latency_profiler.py tests/test_interrogation_service.py tests/test_benchmark_visualizer.py -v
-python -m pytest -q          # whole backend, including the API tests
+python -m pytest tests/unit/test_fact_extractor.py tests/unit/test_latency_profiler.py tests/unit/test_interrogation_service.py tests/integration/test_benchmark_visualizer.py -v
 ```
 
-**Known issue:** `test_prompt_assembly.py::test_history_is_limited_to_last_four_turns` and `::test_includes_only_authorized_and_revealed_facts` fail. The prompt now renders facts as `[fact_001] …` and keeps the last **6** history messages; the tests expect `fact_001: …` and 4.
+**Known issue:** `tests/unit/test_engine_timeouts.py` and `tests/unit/test_reply_copying.py` fail at import:
+they use `parse_keep_alive` and `example_replies`, which no longer exist in `src/llm`.
 
 ### Live benchmark
 
@@ -196,4 +209,5 @@ These figures come from the benchmark's own short prompt (42 tokens). A real int
 | 3. Live GPU benchmark | `run_latency_benchmark.py`, `sprint2_benchmark_report.csv` | Done |
 | 4. Telemetry dashboard | `visualize_performance.py`, `benchmark_visualizer.html` | Done |
 | 5. Backend integration | `InterrogationService` wired into `POST /sessions/{id}/dialogue` via `DialogueService` | Done |
-| Next | Expose streaming (`stream_reply`) through an API route; measure TTFT with real game prompts; update the two stale prompt tests | Open |
+| 6. Streaming | `stream_reply` = `generate_reply(on_token=...)` (retry and checks included), served by `POST /sessions/{id}/dialogue/stream` with leak-checked deltas; used by the frontend | Done |
+| Next | Fix the two stale test modules | Open |
