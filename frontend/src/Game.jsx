@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, getOrCreateSession, streamDialogue } from "./api";
 import { presentClue, presentSuspect } from "./story";
-
+import useTypewriter from "./hooks/useTypewriter";
 const menu = [
   ["overview", "Dashboard", "⌂"],
   ["suspects", "NPCs", "♙"],
@@ -109,9 +109,15 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
 
   // Keep the newest message in view as questions are added and replies stream in.
   useLayoutEffect(() => {
-    const log = chatLogRef.current;
-    if (log && followChat.current) log.scrollTop = log.scrollHeight;
-  }, [messages, npc?.id, section]);
+  const log = chatLogRef.current;
+
+  if (!log || !followChat.current) return;
+
+  log.scrollTo({
+    top: log.scrollHeight,
+    behavior: "instant",
+  });
+}, [messages, npc?.id, section]);
 
   function go(s) {
     setSection(s);
@@ -535,8 +541,16 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                             />
                           ) : (
                             <p>
-                              {m.answer}
-                              {m.pending && <span className="caret" aria-hidden="true" />}
+                              <TypewriterReply
+                                text={m.answer}
+                                pending={m.pending}
+                                onTypingUpdate={() => {
+                                  const log = chatLogRef.current;
+                                  if (log && followChat.current) {
+                                    log.scrollTop = log.scrollHeight;
+                                  }
+                                }}
+                              />
                             </p>
                           )}
                         </div>
@@ -857,6 +871,39 @@ function Thinking({ moods }) {
         <i />
         <i />
       </span>
+    </p>
+  );
+}
+
+
+
+function TypewriterReply({ text, pending, onTypingUpdate }) {
+  const { displayedText, isTyping, skip } = useTypewriter(text);
+
+  useEffect(() => {
+    if (onTypingUpdate) {
+      onTypingUpdate();
+    }
+  }, [displayedText, onTypingUpdate]);
+
+  function handleKeyDown(e) {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      skip();
+    }
+  }
+
+  return (
+    <p
+      tabIndex={0}
+      onClick={skip}
+      onKeyDown={handleKeyDown}
+      title="Click or press Space / Enter to skip"
+    >
+      {displayedText}
+      {(pending || isTyping) && (
+        <span className="caret" aria-hidden="true" />
+      )}
     </p>
   );
 }
