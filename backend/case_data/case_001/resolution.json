@@ -1,0 +1,22 @@
+{
+  "case_id": "case_001",
+  "culprit_suspect_id": "suspect_003",
+  "accepted_motives": [
+    "To hide her role in developing the Puppeteer's profiling techniques",
+    "To protect her confidential research from being exposed"
+  ],
+  "essential_clue_ids": [
+    "clue_004",
+    "clue_020",
+    "clue_021",
+    "clue_022"
+  ],
+  "revealed_fact_ids": [
+    "fact_002",
+    "fact_031",
+    "fact_032",
+    "fact_033",
+    "fact_034"
+  ],
+  "schema_version": "1.0"
+}
