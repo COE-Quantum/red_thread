@@ -27,7 +27,7 @@ backend/
 │   ├── few_shot_examples.py   two JSON-format examples for the prompt
 │   ├── engine_runner.py       LocalLLMEngine (Ollama / llama.cpp, streaming, typed errors)
 │   ├── extractor.py           FactExtractor (parsing + citation stripping)
-│   ├── reply_checks.py        check_reply (AI-speak, length, hidden-fact leaks)
+│   ├── reply_checks.py        check_reply (AI-speak, length, hidden-fact leaks; Sprint 3 ReplyGuard)
 │   └── profiler.py            LatencyProfiler (TTFT, throughput, SLA, CSV export)
 ├── benchmarks/
 │   ├── run_latency_benchmark.py      live 50-turn streaming benchmark against Ollama
@@ -37,7 +37,8 @@ backend/
 │   └── benchmark_visualizer.html     generated Chart.js dashboard
 └── tests/
     ├── unit/test_fact_extractor.py, test_interrogation_service.py, test_prompt_assembly.py,
-    │   test_latency_profiler.py, test_telemetry_safety.py, test_engine_timeouts.py, test_reply_copying.py
+    │   test_latency_profiler.py, test_telemetry_safety.py, test_engine_timeouts.py, test_reply_copying.py,
+    │   test_reply_guard.py
     └── integration/test_pipeline_integration.py, test_benchmark_visualizer.py,
         test_pipeline_ollama_integration.py and test_full_game_flow_ttft.py (live Ollama)
 ```
@@ -71,12 +72,33 @@ Returns a list of problems; an empty list means usable. It flags:
 - internal IDs (`fact_###`, `clue_###`) appearing in the spoken text
 - **leaks**: `LEAK_WINDOW = 5` or more consecutive words copied from the statement of any fact the suspect is not authorized to use
 
+**Sprint 3 reply guard (`API_REPLY_VALIDATION=true`).** The backend builds a `ReplyGuard` per turn
+(`dialogue_service._reply_guard`) and passes it as `check_reply(..., guard=...)`. It adds one reason
+code per rule:
+
+| Code | Rejects |
+|---|---|
+| `UNGROUNDED_DETAIL` | a name, clock time or digit number not in what the NPC may use this turn (its revealable facts, presented clues, reaction, profile, the public case brief and suspect names; never the player's question). Weekday and month names are ordinary words. Any other capitalised word counts as a name, so an unknown place ("I grew up in Mumbai") is rejected on purpose |
+| `HIDDEN_KNOWLEDGE` | a term from `case_data/<case>/guard_terms.json` for a fact still locked at the player's stage (or a concealed secret), or 3 consecutive words of a hidden `critical` fact. A term already in text the player has unlocked is allowed |
+| `CONFESSION` | first-person confessions ("I killed", "I did it") |
+| `PROMPT_LEAK` | prompt section names, or 5 consecutive words of the prompt's fixed rules (`PROMPT_RULE_TEXT`) |
+| `UNAUTHORISED_CITATION` | a cited fact or clue the NPC was not given (the citation is no longer just stripped) |
+| `VALIDATION_ERROR` | the checks could not run. A missing or invalid `guard_terms.json` gives an unusable guard: the model is not called and the turn ends in a fallback line (fail closed) |
+
+The stream (`SafeReplyStream`) runs the same guard on complete words before releasing them, so a
+rejected term is never shown. Guard terms are at most 4 words (the stream's holdback).
+
 ### 3.3 `InterrogationService` (`service.py`)
 
 Runs prompt → engine → extract → check, up to `max_attempts=2` times, with a stricter prompt on the second try.
 - Engine errors are **not** retried; they go straight to the fallback.
 - Output that was cut off, failed to parse, or had problems is retried.
 - It never raises for model problems: the last resort is `fallback_reply` (`is_fallback=True`, no citations).
+- Fallback lines: with `InterrogationService(case_fallback_lines=True)` (set from `API_REPLY_VALIDATION`)
+  the line comes from `case_data/<case>/fallback_lines.json`. It is a `hostile_input` line when the model
+  was pushed out of its role (`PROMPT_LEAK`, out of character) or the question was blocked
+  (`HOSTILE_INPUT`), otherwise a `deflect` line, and is picked from `sha256(request_id)`. An unusable file
+  gives the generic safe line. With the flag off, the built-in `SUSPECT_FALLBACK_LINES` are used as before.
 
 Call it the way `api/services/dialogue_service.py` does (one shared engine per app):
 

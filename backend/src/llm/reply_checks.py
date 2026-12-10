@@ -28,8 +28,8 @@ from .prompt_synthesizer import DEFAULT_CASE_DATA_DIR, PROMPT_RULE_TEXT
 __all__ = [
     "MAX_REPLY_CHARS", "LEAK_WINDOW", "check_reply", "OUT_OF_CHARACTER",
     "UNAUTHORISED_CITATION", "UNGROUNDED_DETAIL", "HIDDEN_KNOWLEDGE", "CONFESSION",
-    "PROMPT_LEAK", "VALIDATION_ERROR", "GUARD_CODES", "ReplyGuard", "build_reply_guard",
-    "load_guard_terms",
+    "PROMPT_LEAK", "VALIDATION_ERROR", "GUARD_CODES", "HOSTILE_INPUT", "ReplyGuard",
+    "build_reply_guard", "unusable_reply_guard", "load_guard_terms",
 ]
 
 log = logging.getLogger(__name__)
@@ -49,6 +49,10 @@ CONFESSION = "CONFESSION: a first-person confession"
 PROMPT_LEAK = "PROMPT_LEAK: repeats your instructions"
 VALIDATION_ERROR = "VALIDATION_ERROR: the reply could not be validated"
 GUARD_CODES = (UNGROUNDED_DETAIL, HIDDEN_KNOWLEDGE, CONFESSION, PROMPT_LEAK, VALIDATION_ERROR)
+#: Not a reply check: the code an input check (the prompt-injection firewall, PR #28) passes
+#: to ``fallback_reply`` for a question it blocked, so the NPC answers with a
+#: ``hostile_input`` line instead of a ``deflect`` line.
+HOSTILE_INPUT = "HOSTILE_INPUT: the question was blocked as an attempt to manipulate you"
 
 _AI_SPEAK = re.compile(
     r"as an ai|language model|i am an ai|i'm an ai|i cannot assist|i'm sorry, but|"
@@ -110,7 +114,7 @@ def _sentences(text: str) -> list[str]:
 
 
 def _six_grams(words: list[str]) -> set[tuple[str, ...]]:
-    return {tuple(words[i : i + 6]) for i in range(len(words) - 5)}
+    return _grams(words, 6)
 
 
 def _repeats_previous_reply(text: str, previous_replies: Iterable[str]) -> bool:
@@ -141,10 +145,7 @@ def _repeats_previous_reply(text: str, previous_replies: Iterable[str]) -> bool:
 
 
 def _ngrams(text: str) -> set[tuple[str, ...]]:
-    words = _words(text)
-    return {
-        tuple(words[i : i + LEAK_WINDOW]) for i in range(len(words) - LEAK_WINDOW + 1)
-    }
+    return _grams(_words(text), LEAK_WINDOW)
 
 
 def _profile_grams(profile_texts: Iterable[str]) -> set[tuple[str, ...]]:
@@ -174,10 +175,21 @@ def _leaks_hidden_fact(
 
 # ---------------------------------------------------------------- Sprint 3 reply guard
 
-# Capitalised words that are not names (sentence-internal "I", forms of address...).
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_MONTHS = (
+    "january", "february", "march", "april", "may", "june", "july", "august", "september",
+    "october", "november", "december",
+)
+# Capitalised words that are not names: sentence-internal "I", forms of address, and weekday
+# and month names (singular and plural: "on Monday evening", "on Sundays") - they are everyday
+# words, and a wrong day is not a spoiler. Any other capitalised word is a name and must be
+# grounded. That includes place names: "I grew up in Mumbai" is rejected as UNGROUNDED_DETAIL
+# unless the case grounds Mumbai. This is intentional: an invented place is an invented
+# detail that the player may take for a clue.
 _COMMON_CAPITALISED = frozenset({
     "i", "i'm", "i'd", "i've", "i'll", "detective", "inspector", "officer", "mr", "mrs",
     "ms", "dr", "sir", "madam", "ma'am", "ok", "okay", "god",
+    *_WEEKDAYS, *(f"{d}s" for d in _WEEKDAYS), *_MONTHS, *(f"{m}s" for m in _MONTHS),
 })
 _STOPWORDS = frozenset(
     "a an the of to in on at by for from with as and or but not no is was were be been am are "
@@ -219,6 +231,9 @@ class ReplyGuard:
       player may already use.
     * ``critical_grams`` / ``prompt_grams``: wording of hidden critical facts and of the
       prompt rules that the reply must not repeat.
+    * ``error``: set by ``unusable_reply_guard`` when the guard could not be built (for
+      example ``guard_terms.json`` is missing). Every reply then fails with
+      ``VALIDATION_ERROR``: validation fails closed.
     """
 
     allowed_words: frozenset[str]
@@ -228,6 +243,13 @@ class ReplyGuard:
     blocked_terms: re.Pattern[str] | None
     critical_grams: frozenset[tuple[str, ...]]
     prompt_grams: frozenset[tuple[str, ...]]
+    error: str = ""
+
+
+def unusable_reply_guard(error: str) -> ReplyGuard:
+    """A guard that rejects every reply with ``VALIDATION_ERROR`` (fail closed)."""
+    empty: frozenset = frozenset()
+    return ReplyGuard(empty, empty, empty, empty, None, empty, empty, error=error or "unusable")
 
 
 def build_reply_guard(
@@ -252,10 +274,15 @@ def build_reply_guard(
     allowed_words = frozenset(w for t in allowed for w in _name_words(t))
     exempt_words = frozenset(w for t in exempt for w in _words(t))
 
+    # One search per term: the exempt texts joined by NUL, which neither ``\s`` nor the
+    # term pattern's word boundaries can match across. A term whose first word is not even a
+    # substring cannot match, so the (slower) regex runs only for the few that might.
+    exempt_lower = "\0".join(t.lower() for t in exempt)
     terms = []
     for term in dict.fromkeys(_norm(t).strip() for t in hidden_terms if t and t.strip()):
         pattern = _term_pattern(term)
-        if not any(re.search(pattern, t.lower()) for t in exempt):
+        first = term.lower().split()[0]
+        if first not in exempt_lower or not re.search(pattern, exempt_lower):
             terms.append(pattern)
 
     exempt_3 = {g for t in exempt for g in _grams(_words(t), CRITICAL_LEAK_WINDOW)}
@@ -275,8 +302,13 @@ def build_reply_guard(
         ),
         blocked_terms=re.compile("|".join(terms)) if terms else None,
         critical_grams=frozenset(critical),
-        prompt_grams=frozenset(_grams(_words(prompt_text), LEAK_WINDOW) - allowed_5),
+        prompt_grams=_prompt_grams(prompt_text) - allowed_5,
     )
+
+
+@lru_cache(maxsize=8)
+def _prompt_grams(prompt_text: str) -> frozenset[tuple[str, ...]]:
+    return frozenset(_grams(_words(prompt_text), LEAK_WINDOW))
 
 
 @lru_cache(maxsize=None)
@@ -328,6 +360,8 @@ def load_guard_terms(
 
 
 def _guard_problems(text: str, guard: ReplyGuard) -> list[str]:
+    if guard.error:
+        return [VALIDATION_ERROR]
     norm = _norm(text)
     lower = norm.lower()
     words = _words(norm)
@@ -377,7 +411,8 @@ def _name_words(text: str) -> list[str]:
     return [_base(w) for w in _NAME_WORD.findall(text)]
 
 
-def _proper_nouns(text: str) -> set[str]:
+@lru_cache(maxsize=4096)  # called with the same case texts on every turn
+def _proper_nouns(text: str) -> frozenset[str]:
     """Capitalised words that do not start a segment (so are names, not sentence starts)."""
     names: set[str] = set()
     for segment in _SEGMENT_SPLIT.split(text):
@@ -385,7 +420,7 @@ def _proper_nouns(text: str) -> set[str]:
             word = _base(match.group())
             if index and match.group()[0].isupper() and word not in _COMMON_CAPITALISED:
                 names.add(word)
-    return names
+    return frozenset(names)
 
 
 def _times(text: str) -> list[frozenset[int]]:

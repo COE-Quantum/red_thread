@@ -65,6 +65,7 @@ class SafeReplyStream:
         self._hidden = tuple(hidden_statements)
         self._guard = guard
         self._raw = ""
+        self._checked = ""  # complete-word text last checked: unchanged text needs no re-check
         self._released = 0
         self.blocked = False
 
@@ -77,6 +78,9 @@ class SafeReplyStream:
         if not text:
             return ""
         text = _PARTIAL_WORD.sub("", text)  # check and release only complete words
+        if text == self._checked:
+            return ""
+        self._checked = text
         if _BLOCKING.intersection(check_reply(text, self._hidden, guard=self._guard)):
             self.blocked = True
             return ""

@@ -7,7 +7,7 @@ from typing import Any, Iterator
 
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest
 from shared.contracts.suspect import Suspect
-from src.llm.service import InterrogationService, load_fallback_lines
+from src.llm.service import InterrogationService
 
 
 class MockEngine:
@@ -97,10 +97,7 @@ class InterrogationServiceTests(unittest.TestCase):
         )
 
         self.assertTrue(response.is_fallback)
-        # An engine failure is no hostile input: one of Anaya's own "deflect" lines.
-        self.assertIn(
-            response.draft.content, load_fallback_lines("case_001")["suspect_001"]["deflect"]
-        )
+        self.assertIn("rather not speak", response.draft.content.lower())
         self.assertEqual(response.draft.cited_fact_ids, ())
         self.assertEqual(response.draft.metrics.model_id, "fallback")
 

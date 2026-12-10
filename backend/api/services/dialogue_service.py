@@ -28,10 +28,12 @@ from datetime import datetime, timezone
 from typing import Any
 
 from shared.contracts.dialogue import DialogueMessage
-from shared.contracts.errors import RedThreadError
+from shared.contracts.errors import ContractValidationError, RedThreadError
 from shared.contracts.game_state import GameState
 from src.llm import InterrogationResponse, InterrogationService
-from src.llm.reply_checks import ReplyGuard, build_reply_guard, load_guard_terms
+from src.llm.reply_checks import (
+    ReplyGuard, build_reply_guard, load_guard_terms, unusable_reply_guard,
+)
 from src.progression import PreparedDialogueTurn
 
 from ..envelope import failure_body, success_body
@@ -94,7 +96,9 @@ class DialogueService:
         self._slots = threading.BoundedSemaphore(concurrency)
         self._executor = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="dialogue")
         self._llm_service: InterrogationService | None = (
-            InterrogationService(engine=engine) if engine is not None else None
+            InterrogationService(engine=engine, case_fallback_lines=reply_validation)
+            if engine is not None
+            else None
         )
         self._warmup_lock = threading.Lock()
         self._warming = False
@@ -366,7 +370,8 @@ def _reply_guard(
     Grounding (what the NPC may say): its revealable facts, the presented clues, its evidence
     reaction, its profile and the public case brief with every suspect's name. Hidden (what
     must not surface): facts the player has not unlocked at this stage plus the NPC's still
-    concealed secrets. A missing or invalid ``guard_terms.json`` raises: no unchecked reply.
+    concealed secrets. A missing or invalid ``guard_terms.json`` gives an unusable guard: the
+    turn ends in a fallback line with ``VALIDATION_ERROR`` and no reply goes unchecked.
     """
     engine = runtime.engine
     case = engine.case
@@ -375,7 +380,11 @@ def _reply_guard(
     facts = engine.list_facts()
     unlocked = set(runtime.authorization.unlocked_fact_ids(state))
     hidden = {f.fact_id for f in facts if f.fact_id not in unlocked} | set(prepared.concealed_fact_ids)
-    terms = load_guard_terms(runtime.case_id, known_fact_ids=case.fact_ids)
+    try:
+        terms = load_guard_terms(runtime.case_id, known_fact_ids=case.fact_ids)
+    except ContractValidationError as exc:
+        log.error("Guard terms for %s unusable: %s", runtime.case_id, exc)
+        return unusable_reply_guard(f"guard terms unusable: {exc}")
     clues = tuple(engine.get_clue(c) for c in request.presented_clue_ids)
     profile = (
         suspect.name, suspect.occupation, suspect.background, suspect.public_description,
