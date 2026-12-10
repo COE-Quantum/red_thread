@@ -193,7 +193,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
       ...p,
       [npcId]: [
         ...(p[npcId] || []),
-        { question: clean, answer: "", presented: presentedNames, presentedIds: cluesToSend, pending: true },
+        { question: clean, answer: "", presented: presentedNames, presentedIds: cluesToSend, pending: true, animate: true },
       ],
     }));
     const body = {
@@ -540,18 +540,28 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                               }
                             />
                           ) : (
-                            <p>
+                            <div>
                               <TypewriterReply
                                 text={m.answer}
                                 pending={m.pending}
+                                animate={m.animate}
                                 onTypingUpdate={() => {
                                   const log = chatLogRef.current;
                                   if (log && followChat.current) {
                                     log.scrollTop = log.scrollHeight;
                                   }
                                 }}
-                              />
-                            </p>
+                                  onAnimationComplete={() => {
+                                    setMessages((p) => {
+                                      const list = [...(p[npc.id] || [])];
+                                      if (list[i]) {
+                                        list[i] = { ...list[i], animate: false };
+                                      }
+                                      return { ...p, [npc.id]: list };
+                                    });
+                                  }}
+                                />
+                                </div>
                           )}
                         </div>
                       </React.Fragment>
@@ -875,10 +885,18 @@ function Thinking({ moods }) {
   );
 }
 
-
-
-function TypewriterReply({ text, pending, onTypingUpdate }) {
-  const { displayedText, isTyping, skip } = useTypewriter(text);
+function TypewriterReply({
+  text,
+  pending,
+  animate = false,
+  onTypingUpdate,
+  onAnimationComplete,
+}) {
+  const { displayedText, isTyping, skip } = useTypewriter(
+    text,
+    60,
+    pending
+  );
 
   useEffect(() => {
     if (onTypingUpdate) {
@@ -886,24 +904,52 @@ function TypewriterReply({ text, pending, onTypingUpdate }) {
     }
   }, [displayedText, onTypingUpdate]);
 
-  function handleKeyDown(e) {
-    if (e.key === " " || e.key === "Enter") {
-      e.preventDefault();
-      skip();
+  useEffect(() => {
+    if (!pending && animate && !isTyping && onAnimationComplete) {
+      onAnimationComplete();
     }
+  }, [pending, animate, isTyping, onAnimationComplete]);
+
+  useEffect(() => {
+  if (!animate || !isTyping) return;
+
+  function handleKeyDown(e) {
+    if (e.code !== "Space" && e.key !== "Enter") return;
+
+    const target = e.target;
+
+    if (
+      target.isContentEditable ||
+      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
+    ) {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+    skip();
+  }
+
+  document.addEventListener("keydown", handleKeyDown);
+
+  return () => {
+    document.removeEventListener("keydown", handleKeyDown);
+  };
+}, [animate, isTyping, skip]);
+  if (!animate) {
+    return <span>{text}</span>;
   }
 
   return (
-    <p
+    <span
       tabIndex={0}
       onClick={skip}
-      onKeyDown={handleKeyDown}
       title="Click or press Space / Enter to skip"
     >
       {displayedText}
       {(pending || isTyping) && (
         <span className="caret" aria-hidden="true" />
       )}
-    </p>
+    </span>
   );
 }
