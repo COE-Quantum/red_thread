@@ -1,0 +1,38 @@
+{
+  "suspect_001": {
+    "deflect": [
+      "Some things I keep to myself, detective. That is one of them.",
+      "I hear the question. I just don't have an answer I'm willing to give you.",
+      "Let me sit with that a moment... no. Ask me something else."
+    ],
+    "hostile_input": [
+      "Your voice changed just then, detective. Whatever game that is, I won't play it.",
+      "That doesn't sound like a question meant for me. I'll stay quiet.",
+      "I know when someone is trying to steer me. Ask plainly, or not at all."
+    ]
+  },
+  "suspect_002": {
+    "deflect": [
+      "Not going there. Next question.",
+      "I've said what I'm going to say on that. Move on, detective.",
+      "You want answers, bring me something concrete. Until then, no comment."
+    ],
+    "hostile_input": [
+      "Nice try. I don't do mind games, detective.",
+      "Whatever you're angling for, it isn't happening. Ask a real question.",
+      "I've sat across from sharper negotiators than you. Try again."
+    ]
+  },
+  "suspect_003": {
+    "deflect": [
+      "I'd prefer not to speculate, detective. Precision matters to me.",
+      "That's outside what I can speak to with any certainty.",
+      "Let's reframe that, detective. What is it you actually need to know?"
+    ],
+    "hostile_input": [
+      "That's a rather transparent attempt at manipulation, detective. I'll decline.",
+      "I recognise that technique. It won't work on me.",
+      "You're testing boundaries. Mine are quite firm."
+    ]
+  }
+}

@@ -7,13 +7,15 @@ InterrogationService, prompt synthesis, extraction and reply checks all run.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
+from typing import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
 
 from api.app import create_app
-from api.config import Settings
+from api.config import API_PREFIX, Settings
 
 API = "/api/v1"
 SAFE_REPLY = "I have nothing to hide, detective. Ask what you like."
@@ -131,3 +133,70 @@ def talk(client, sid: str, npc: str = "suspect_001", message: str = "Where were 
 
 def complete_interview(client, sid: str, suspect_id: str):
     return client.post(f"{API}/sessions/{sid}/interviews/{suspect_id}/complete")
+
+
+CASE_ID = "case_001"
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+CASE_DATA_ROOT = BACKEND_ROOT / "case_data"
+
+
+class CompromisedLLMEngine:
+    """Deterministic stand-in that emits attack responses through the real API path."""
+
+    def __init__(self) -> None:
+        self.config = SimpleNamespace(model_name="compromised-ci-model")
+        self.response_text = json_reply()
+        self.prompts: list[str] = []
+        self.calls = 0
+
+    def check_health(self) -> bool:
+        return True
+
+    def stream_generate(
+        self,
+        prompt: str,
+        cache_prompt=None,
+        response_format=None,
+    ) -> Iterator[dict]:
+        self.calls += 1
+        self.prompts.append(prompt)
+        yield {"type": "token", "token": self.response_text, "ttft_ms": 5.0}
+        yield {
+            "type": "complete",
+            "text": self.response_text,
+            "truncated": False,
+            "metrics": {"prompt_eval_count": 40, "eval_count": 18},
+        }
+
+
+@pytest.fixture
+def compromised_api():
+    engine = CompromisedLLMEngine()
+    settings = Settings(
+        case_ids=(CASE_ID,),
+        case_data_root=CASE_DATA_ROOT,
+        dialogue_timeout_s=15.0,
+        log_level="WARNING",
+        enable_docs=False,
+    )
+    app = create_app(settings, llm_engine=engine)
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        yield app, client, engine
+
+
+def success_data(response, expected_status: int) -> dict:
+    assert response.status_code == expected_status, response.text
+    body = response.json()
+    assert set(body) == {"request_id", "success", "data", "error", "schema_version"}
+    assert body["success"] is True
+    assert body["error"] is None
+    assert body["schema_version"] == "1.0"
+    assert body["request_id"] == response.headers["x-request-id"]
+    assert body["data"] is not None
+    return body["data"]
+
+
+def create_session(client: TestClient) -> str:
+    response = client.post(f"{API_PREFIX}/sessions", json={"case_id": CASE_ID})
+    return success_data(response, expected_status=201)["session_id"]
