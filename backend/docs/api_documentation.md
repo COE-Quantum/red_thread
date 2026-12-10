@@ -34,6 +34,7 @@ Everything except dialogue works without it. `GET /health/ready` reports the LLM
 | `API_LLM_CONCURRENCY` | `2` | Simultaneous LLM generations across all players (JSON and streamed turns together) |
 | `API_LLM_WARMUP` | `true` | Load the model in the background at startup and when a session is created, so the first question is not a cold start |
 | `API_DIALOGUE_STREAMING` | `true` | Serve `POST /sessions/{id}/dialogue/stream` (SSE) |
+| `API_REPLY_VALIDATION` | `false` | Sprint 3 reply checks (grounding, hidden knowledge by stage, confessions, prompt leaks; unauthorized citations reject the reply) on both dialogue endpoints, and per-character fallback lines from `case_data/<case>/fallback_lines.json`. Off: replies and prompts are exactly as before. See `docs/llm_pipeline.md` §3.2 |
 | `API_INTERVIEW_MIN_TURNS` | `1` | NPC replies required before an interview can be completed |
 | `API_MAX_BODY_BYTES` | `16384` | Larger request bodies get `413` |
 | `API_CASE_IDS` | all cases in `case_data/` | Restrict which cases load |

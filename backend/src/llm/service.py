@@ -14,11 +14,15 @@ service only renders that context, runs the model and sanitizes the reply agains
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import queue
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Iterator
 
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest, GenerationMetrics
@@ -28,8 +32,11 @@ from shared.contracts.suspect import Suspect
 from .engine_runner import EngineError, LocalLLMEngine
 from .extractor import ExtractionResult, FactExtractor
 from .profiler import LatencyProfiler
-from .prompt_synthesizer import build_prompt
-from .reply_checks import check_reply
+from .prompt_synthesizer import DEFAULT_CASE_DATA_DIR, build_prompt
+from .reply_checks import (
+    HOSTILE_INPUT, OUT_OF_CHARACTER, PROMPT_LEAK, UNAUTHORISED_CITATION, VALIDATION_ERROR,
+    ReplyGuard, check_reply,
+)
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +44,45 @@ SAFE_FALLBACK_TEXT = (
     "I'd rather not speak on that right now, detective. There are things I cannot discuss."
 )
 
+#: Fallback categories of ``fallback_lines.json``: ``hostile_input`` when the model was pushed
+#: out of its role (prompt leak, out-of-character reply) or the question was blocked as hostile
+#: input (``HOSTILE_INPUT``), ``deflect`` for every other rejection.
+FALLBACK_CATEGORIES = ("deflect", "hostile_input")
+
+
+@lru_cache(maxsize=None)
+def load_fallback_lines(
+    case_id: str, data_dir: Path | None = None
+) -> dict[str, dict[str, tuple[str, ...]]]:
+    """``case_data/<case_id>/fallback_lines.json`` as ``{suspect_id: {category: lines}}``.
+
+    Raises ``OSError`` / ``ValueError`` for a missing or malformed file: each suspect needs
+    exactly the ``FALLBACK_CATEGORIES``, each a non-empty list of distinct lines.
+    """
+    path = (DEFAULT_CASE_DATA_DIR if data_dir is None else Path(data_dir)) / case_id / "fallback_lines.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path.name} must be an object of suspect_id -> categories.")
+    lines: dict[str, dict[str, tuple[str, ...]]] = {}
+    for suspect_id, categories in raw.items():
+        if not isinstance(categories, dict) or set(categories) != set(FALLBACK_CATEGORIES):
+            raise ValueError(f"{suspect_id}: needs exactly the categories {FALLBACK_CATEGORIES}.")
+        entry: dict[str, tuple[str, ...]] = {}
+        for category in FALLBACK_CATEGORIES:
+            values = categories[category]
+            if not isinstance(values, list) or not values or not all(
+                isinstance(v, str) and v.strip() for v in values
+            ):
+                raise ValueError(f"{suspect_id}.{category}: needs a non-empty list of lines.")
+            entry[category] = tuple(v.strip() for v in values)
+        every = [line for values in entry.values() for line in values]
+        if len(set(every)) != len(every):
+            raise ValueError(f"{suspect_id}: fallback lines must be distinct.")
+        lines[suspect_id] = entry
+    return lines
+
+
+#: Fallback lines used while ``API_REPLY_VALIDATION`` is off (unchanged from before Sprint 3).
 SUSPECT_FALLBACK_LINES: dict[str, tuple[str, ...]] = {
     "suspect_001": (
         SAFE_FALLBACK_TEXT,
@@ -55,10 +101,44 @@ SUSPECT_FALLBACK_LINES: dict[str, tuple[str, ...]] = {
     ),
 }
 
-ALL_FALLBACK_LINES: frozenset[str] = frozenset(
-    {SAFE_FALLBACK_TEXT}
-    | {line for lines in SUSPECT_FALLBACK_LINES.values() for line in lines}
-)
+
+def _all_fallback_lines() -> frozenset[str]:
+    found = {SAFE_FALLBACK_TEXT}
+    found.update(line for lines in SUSPECT_FALLBACK_LINES.values() for line in lines)
+    for path in DEFAULT_CASE_DATA_DIR.glob("*/fallback_lines.json"):
+        try:
+            data = load_fallback_lines(path.parent.name)
+        except (OSError, ValueError) as exc:
+            log.error("Invalid fallback lines in %s: %s", path, exc)
+            continue
+        found.update(line for entry in data.values() for ls in entry.values() for line in ls)
+    return frozenset(found)
+
+
+#: Every fallback line, so prompt history can leave fallback turns out.
+ALL_FALLBACK_LINES: frozenset[str] = _all_fallback_lines()
+
+
+#: Problems showing the model was pushed out of its role, or the question was blocked as hostile.
+_HOSTILE_PROBLEMS = frozenset({OUT_OF_CHARACTER, PROMPT_LEAK, HOSTILE_INPUT})
+
+
+def _fallback_category(problems: Iterable[str]) -> str:
+    pushed_out = any(p in _HOSTILE_PROBLEMS for p in problems)
+    return "hostile_input" if pushed_out else "deflect"
+
+
+def _case_fallback_lines(request: DialogueRequest, problems: tuple[str, ...]) -> tuple[str, ...]:
+    """The suspect's ``fallback_lines.json`` lines for these problems, else the safe line."""
+    try:
+        entry = load_fallback_lines(request.case_id).get(request.suspect_id)
+    except (OSError, ValueError) as exc:
+        log.error("Fallback lines for %s unusable: %s", request.case_id, exc)
+        return (SAFE_FALLBACK_TEXT,)
+    if entry is None:
+        log.error("No fallback lines for %s in %s", request.suspect_id, request.case_id)
+        return (SAFE_FALLBACK_TEXT,)
+    return entry[_fallback_category(problems)]
 
 
 def _extract_profile_texts(
@@ -125,11 +205,15 @@ class InterrogationService:
         extractor: FactExtractor | None = None,
         profiler: LatencyProfiler | None = None,
         max_attempts: int = 2,
+        case_fallback_lines: bool = False,
     ) -> None:
         self.engine = engine or LocalLLMEngine()
         self.extractor = extractor or FactExtractor(strip_unauthorized=True)
         self.profiler = profiler or LatencyProfiler(target_ttft_ms=800.0)
         self.max_attempts = max(1, int(max_attempts))
+        # API_REPLY_VALIDATION: fallback lines from case_data/<case>/fallback_lines.json by
+        # category (S3-VAL-04) instead of the built-in SUSPECT_FALLBACK_LINES.
+        self.case_fallback_lines = case_fallback_lines
 
     # ------------------------------------------------------------------ public API
     def generate_reply(
@@ -143,6 +227,7 @@ class InterrogationService:
         reactions: Iterable[Any] = (),
         concealed_fact_ids: Iterable[str] = (),
         hidden_statements: Iterable[str] = (),
+        reply_guard: ReplyGuard | None = None,
         on_token: Callable[[int, str], None] | None = None,
     ) -> InterrogationResponse:
         """Executes one complete interrogation turn from DialogueRequest to DialogueDraft.
@@ -157,12 +242,23 @@ class InterrogationService:
             concealed_fact_ids: Authorized facts the suspect hides (its secrets).
             hidden_statements: Statements of facts the NPC must NOT reveal; a reply that
                 repeats their wording is rejected.
+            reply_guard: Sprint 3 validation for this turn (``build_reply_guard``). With it, a
+                reply citing an unauthorized fact or clue is rejected instead of having the
+                citation stripped, and ``check_reply`` runs the groundedness and
+                hidden-knowledge checks.
             on_token: Optional ``on_token(attempt, token)`` called for every raw model
                 token as it arrives (used by ``stream_reply``). Tokens are unchecked.
 
         Never raises for model problems: unusable output ends in a safe fallback draft
         that cites nothing (``is_fallback=True``).
         """
+        if reply_guard is not None and reply_guard.error:
+            # The checks cannot run, so no reply could pass them: skip the model, fail closed.
+            log.error("Reply validation unavailable for %s: %s", request.request_id, reply_guard.error)
+            return self.fallback_reply(
+                request, f"reply validation unavailable: {reply_guard.error}", "", 0,
+                (VALIDATION_ERROR,),
+            )
         reactions = tuple(reactions or ())
         concealed = tuple(concealed_fact_ids or ())
         hidden = tuple(hidden_statements or ())
@@ -233,7 +329,12 @@ class InterrogationService:
                 profile_texts,
                 check_previous,
                 request.player_message,
+                guard=reply_guard,
             )
+            if reply_guard is not None and (
+                extraction_res.stripped_fact_ids or extraction_res.stripped_clue_ids
+            ):
+                found.append(UNAUTHORISED_CITATION)
             if extraction_res.parse_strategy == "fallback_regex" and _looks_like_broken_json(
                 extraction_res.draft.content
             ):
@@ -307,9 +408,18 @@ class InterrogationService:
     ) -> InterrogationResponse:
         """An in-character deflection that cites no fact or clue (safe to show any time).
 
+        With ``case_fallback_lines`` (``API_REPLY_VALIDATION``) the line comes from the
+        suspect's ``fallback_lines.json`` entry: ``hostile_input`` when ``problems`` show the
+        model was pushed out of its role or the question was blocked, else ``deflect``. It is
+        chosen from ``request_id`` (stable across runs). If the file cannot be used, the
+        generic ``SAFE_FALLBACK_TEXT`` is said instead. Without it, the built-in
+        ``SUSPECT_FALLBACK_LINES`` are used exactly as before Sprint 3. Either way the NPC's
+        last line is never repeated.
+
         A fallback delivers no evidence reaction, so callers must not record one-time
         reactions as consumed for it.
         """
+        problems = tuple(problems)
         safe_metrics = GenerationMetrics(
             model_id="fallback",
             time_to_first_token_ms=0.0,
@@ -317,8 +427,13 @@ class InterrogationService:
             prompt_tokens=0,
             completion_tokens=0,
         )
-        lines = SUSPECT_FALLBACK_LINES.get(request.suspect_id, (SAFE_FALLBACK_TEXT,))
-        idx = len(request.player_message) % len(lines)
+        if self.case_fallback_lines:
+            lines = _case_fallback_lines(request, problems)
+            digest = hashlib.sha256(request.request_id.encode("utf-8")).digest()
+            idx = int.from_bytes(digest[:8], "big") % len(lines)
+        else:
+            lines = SUSPECT_FALLBACK_LINES.get(request.suspect_id, (SAFE_FALLBACK_TEXT,))
+            idx = len(request.player_message) % len(lines)
         chosen = lines[idx]
         if len(lines) > 1 and request.dialogue_history:
             last_suspect = next(
@@ -354,7 +469,7 @@ class InterrogationService:
             is_fallback=True,
             fallback_reason=reason,
             attempts=attempts,
-            problems=tuple(problems),
+            problems=problems,
         )
 
     # Backwards-compatible name used by earlier callers.

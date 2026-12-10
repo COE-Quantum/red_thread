@@ -58,7 +58,8 @@ def build_container(settings: Settings, llm_engine: Any | None = None) -> AppCon
         registry=registry,
         games=GameService(registry, guards, settings.interview_min_turns),
         dialogue=DialogueService(
-            registry, guards, engine, settings.dialogue_timeout_s, settings.llm_concurrency
+            registry, guards, engine, settings.dialogue_timeout_s, settings.llm_concurrency,
+            reply_validation=settings.reply_validation,
         ),
     )
 

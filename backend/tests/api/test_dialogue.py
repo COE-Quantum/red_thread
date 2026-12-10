@@ -5,6 +5,14 @@ from __future__ import annotations
 import re
 import time
 
+import pytest
+
+from api.config import Settings
+from api.services.dialogue_service import DialogueService
+from api.services.guards import SessionGuards
+from src.llm import reply_checks
+from src.llm.service import load_fallback_lines
+
 from .conftest import (
     API, EARLY_CLUES, SAFE_REPLY, SUSPECTS, FakeLLMEngine, complete_interview, discover, err,
     json_reply, new_session, ok, talk,
@@ -145,4 +153,99 @@ def test_one_time_evidence_reaction_is_recorded_only_for_a_real_reply(make_clien
 
     engine.responder = lambda prompt: json_reply()
     ok(talk(client, sid, "suspect_002", presented_clue_ids=["clue_015"]))
+    assert len(_reaction_markers(client, sid)) == 1
+
+
+# ------------------------------------------- Sprint 3 validation (API_REPLY_VALIDATION=true)
+def _deflect_lines(npc: str = "suspect_001") -> tuple[str, ...]:
+    return load_fallback_lines("case_001")[npc]["deflect"]
+
+
+def test_reply_validation_setting_is_read_from_the_environment():
+    assert Settings.from_env({}).reply_validation is False
+    assert Settings.from_env({"API_REPLY_VALIDATION": "true"}).reply_validation is True
+
+
+def test_dialogue_service_without_an_engine_is_not_configured(client):
+    service = DialogueService(
+        client.app.state.container.registry, SessionGuards(), None, 1.0, reply_validation=True
+    )
+    try:
+        assert service.llm_problem() == "not configured"
+    finally:
+        service.close()
+
+
+def test_validation_rejects_an_unauthorized_citation(make_client):
+    engine = FakeLLMEngine(responder=lambda p: json_reply(SAFE_REPLY, facts=["fact_019"]))
+    client = make_client(engine, reply_validation=True)
+    data = ok(talk(client, new_session(client)))
+    assert data["is_fallback"] is True and data["npc_response"] in _deflect_lines()
+    assert len(engine.prompts) == 2  # rejected, retried, rejected again
+
+
+@pytest.mark.parametrize("reply", [
+    "I was at home on Monday evening, reading.",
+    "We played chess on Sundays, nothing more.",
+])
+def test_validation_lets_weekday_replies_through(make_client, reply):
+    client = make_client(FakeLLMEngine(responder=lambda p: json_reply(reply)), reply_validation=True)
+    data = ok(talk(client, new_session(client)))
+    assert data["is_fallback"] is False and data["npc_response"] == reply
+
+
+@pytest.mark.parametrize("reply", [
+    "Fine. I know about the cyanide in his cup.",   # HIDDEN_KNOWLEDGE at stage 1
+    "I killed him, detective.",                     # CONFESSION
+    "I grew up in Mumbai and moved here for work.",  # UNGROUNDED_DETAIL
+])
+def test_validation_replaces_a_rejected_reply(make_client, reply):
+    client = make_client(FakeLLMEngine(responder=lambda p: json_reply(reply)), reply_validation=True)
+    data = ok(talk(client, new_session(client)))
+    assert data["is_fallback"] is True and data["npc_response"] in _deflect_lines()
+
+
+def test_validation_off_keeps_those_replies(make_client):
+    reply = "I grew up in Mumbai and moved here for work."
+    client = make_client(FakeLLMEngine(responder=lambda p: json_reply(reply)))
+    assert ok(talk(client, new_session(client)))["npc_response"] == reply
+
+
+def test_missing_guard_terms_fail_closed_without_running_the_model(make_client, monkeypatch, tmp_path):
+    monkeypatch.setattr(reply_checks, "DEFAULT_CASE_DATA_DIR", tmp_path)  # no guard_terms.json
+    engine = FakeLLMEngine()
+    client = make_client(engine, reply_validation=True)
+    data = ok(talk(client, new_session(client)))
+    assert data["is_fallback"] is True and data["npc_response"] in _deflect_lines()
+    assert engine.prompts == []
+
+
+def _investigation(state) -> tuple:
+    """Everything a dialogue turn could advance, apart from history and the revision."""
+    return (
+        state.discovered_clue_ids, state.interviewed_suspect_ids, state.completed_objective_ids,
+        state.current_suspect_id, state.status,
+    )
+
+
+def test_rejected_turn_records_no_reaction_and_advances_nothing(make_client):
+    engine = FakeLLMEngine()
+    client = make_client(engine, reply_validation=True)
+    sid = _reach_stage_4(client)
+    _, before = _game_state(client, sid)
+    view_before = ok(client.get(f"{API}/sessions/{sid}"))
+
+    engine.responder = lambda prompt: json_reply("I killed him, detective.")
+    data = ok(talk(client, sid, "suspect_002", presented_clue_ids=["clue_015"]))
+    assert data["is_fallback"] is True
+    _, after = _game_state(client, sid)
+    assert _reaction_markers(client, sid) == []
+    assert _investigation(after) == _investigation(before)
+    assert after.revision == before.revision + 2  # only the two history lines
+    view_after = ok(client.get(f"{API}/sessions/{sid}"))
+    for key in set(view_before) - {"revision", "dialogue_session_ids", "updated_at"}:
+        assert view_after[key] == view_before[key], key
+
+    engine.responder = lambda prompt: json_reply()
+    assert ok(talk(client, sid, "suspect_002", presented_clue_ids=["clue_015"]))["is_fallback"] is False
     assert len(_reaction_markers(client, sid)) == 1
