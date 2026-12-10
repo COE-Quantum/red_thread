@@ -3,14 +3,21 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
+from ._validation import require_id_tuple, require_string
+
 __all__ = [
     "AccusationVerdict",
-    "Accusation",
+    "MAX_SCORE",
+    "MotiveOption",
     "CanonicalResolution",
-    "ResolutionFact",
+    "Accusation",
     "ResolutionTimelineEntry",
+    "ResolutionFact",
     "ResolutionDebrief",
 ]
+
+#: Highest score a debrief can carry.
+MAX_SCORE = 100
 
 
 class AccusationVerdict(str, Enum):
@@ -19,72 +26,101 @@ class AccusationVerdict(str, Enum):
     WRONGFUL_ACCUSATION = "wrongful_accusation"
 
 
-def _require_string(field_name: str, value: object) -> None:
-    """Ensure ``value`` is a non-empty, non-whitespace string."""
-    if not isinstance(value, str):
-        raise TypeError(f"'{field_name}' must be a str, got {type(value).__name__}.")
-    if not value.strip():
-        raise ValueError(f"'{field_name}' must not be empty or whitespace.")
-
-
-def _require_string_tuple(field_name: str, value: object, *, allow_empty: bool) -> None:
-    """Ensure ``value`` is a tuple of non-blank strings (duplicates are checked by callers)."""
-    if not isinstance(value, tuple):
-        raise TypeError(f"'{field_name}' must be a tuple, got {type(value).__name__}.")
-    if not value and not allow_empty:
-        raise ValueError(f"'{field_name}' must not be empty.")
-    for index, item in enumerate(value):
-        _require_string(f"{field_name}[{index}]", item)
-
-
 @dataclass(frozen=True, slots=True)
-class Accusation:
-    """The player's final accusation.
+class MotiveOption:
+    """One motive the player can pick. ``text`` is the label shown in the accusation form."""
 
-    Duplicate or unknown clue IDs are not rejected here because that needs the
-    case; ``AccusationEvaluator.evaluate`` checks them. ``motive`` may be blank:
-    a blank motive is simply an incorrect motive, not a malformed request.
-    """
-
-    suspect_id: str
-    motive: str
-    supporting_clue_ids: tuple[str, ...] = ()
+    motive_id: str
+    text: str
 
     def __post_init__(self) -> None:
-        _require_string("suspect_id", self.suspect_id)
-        if not isinstance(self.motive, str):
-            raise TypeError(f"'motive' must be a str, got {type(self.motive).__name__}.")
-        _require_string_tuple("supporting_clue_ids", self.supporting_clue_ids, allow_empty=True)
+        for name in ("motive_id", "text"):
+            require_string(name, getattr(self, name))
 
 
 @dataclass(frozen=True, slots=True)
 class CanonicalResolution:
-    """Authoritative answer key for one case, supplied by the case author.
+    """The authored answer to one case, read from ``resolution.json``.
 
-    ``accepted_motives`` lists every wording that counts as the correct motive;
-    the evaluator accepts a motive only if it equals one of them after
-    normalisation. ``revealed_fact_ids`` are the facts shown in the debrief.
+    ``motive_options`` is everything the player may choose from; only the
+    ``accepted_motive_ids`` among them count as correct. Whether these IDs exist
+    in the case is checked against the Case Engine by the evaluator.
     """
 
     case_id: str
     culprit_suspect_id: str
-    accepted_motives: tuple[str, ...]
+    motive_options: tuple[MotiveOption, ...]
+    accepted_motive_ids: tuple[str, ...]
     essential_clue_ids: tuple[str, ...]
     revealed_fact_ids: tuple[str, ...] = ()
     schema_version: str = "1.0"
 
     def __post_init__(self) -> None:
         for name in ("case_id", "culprit_suspect_id", "schema_version"):
-            _require_string(name, getattr(self, name))
+            require_string(name, getattr(self, name))
+        if not isinstance(self.motive_options, tuple) or not self.motive_options:
+            raise ValueError("'motive_options' must be a non-empty tuple.")
+        option_ids: list[str] = []
+        for index, option in enumerate(self.motive_options):
+            if not isinstance(option, MotiveOption):
+                raise TypeError(
+                    f"'motive_options[{index}]' must be a MotiveOption, "
+                    f"got {type(option).__name__}."
+                )
+            option_ids.append(option.motive_id)
+        require_id_tuple("motive_options", tuple(option_ids))
 
-        _require_string_tuple("accepted_motives", self.accepted_motives, allow_empty=False)
-        _require_string_tuple("essential_clue_ids", self.essential_clue_ids, allow_empty=False)
-        _require_string_tuple("revealed_fact_ids", self.revealed_fact_ids, allow_empty=True)
+        require_id_tuple("accepted_motive_ids", self.accepted_motive_ids, non_empty=True)
+        for motive_id in self.accepted_motive_ids:
+            if motive_id not in option_ids:
+                raise ValueError(
+                    f"'accepted_motive_ids' contains {motive_id!r}, "
+                    "which is not one of the 'motive_options'."
+                )
+        require_id_tuple("essential_clue_ids", self.essential_clue_ids, non_empty=True)
+        require_id_tuple("revealed_fact_ids", self.revealed_fact_ids)
 
-        for name in ("essential_clue_ids", "revealed_fact_ids"):
-            ids = getattr(self, name)
-            if len(set(ids)) != len(ids):
-                raise ValueError(f"'{name}' contains a duplicate ID.")
+
+@dataclass(frozen=True, slots=True)
+class Accusation:
+    """The player's final accusation.
+
+    Repeated clue IDs are not rejected here: the evaluator reports them with
+    the error code ``DUPLICATE_ACCUSATION_CLUE``.
+    """
+
+    suspect_id: str
+    motive_id: str
+    supporting_clue_ids: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        require_string("suspect_id", self.suspect_id)
+        require_string("motive_id", self.motive_id)
+        if not isinstance(self.supporting_clue_ids, tuple):
+            raise TypeError(
+                "'supporting_clue_ids' must be a tuple, "
+                f"got {type(self.supporting_clue_ids).__name__}."
+            )
+        for index, clue_id in enumerate(self.supporting_clue_ids):
+            require_string(f"supporting_clue_ids[{index}]", clue_id)
+
+
+@dataclass(frozen=True, slots=True)
+class ResolutionTimelineEntry:
+    """One timeline event, in declared order. ``certainty`` is the tag of its timestamp."""
+
+    timeline_event_id: str
+    timestamp: str
+    certainty: str
+    event_description: str
+    involved_entity_ids: tuple[str, ...] = ()
+    related_fact_ids: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        for name in ("timeline_event_id", "timestamp", "certainty", "event_description"):
+            require_string(name, getattr(self, name))
+        require_id_tuple("involved_entity_ids", self.involved_entity_ids)
+        require_id_tuple("related_fact_ids", self.related_fact_ids)
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,27 +128,15 @@ class ResolutionFact:
     fact_id: str
     statement: str
 
-
-@dataclass(frozen=True, slots=True)
-class ResolutionTimelineEntry:
-    """One case timeline event as shown in the debrief.
-
-    ``position`` is a display position (1 = first shown). Two events are in a
-    *confirmed* order only if neither lists the other in
-    ``unordered_with_event_ids``; otherwise their relative order is not
-    established by the case data and ``position`` must not be read as chronology.
-    """
-
-    position: int
-    timeline_event_id: str
-    timestamp: str  # exactly as in timeline.json, certainty tag included
-    certainty: str  # approximate / estimated / unverified / undetermined
-    event_description: str
-    unordered_with_event_ids: tuple[str, ...] = ()
+    def __post_init__(self) -> None:
+        for name in ("fact_id", "statement"):
+            require_string(name, getattr(self, name))
 
 
 @dataclass(frozen=True, slots=True)
 class ResolutionDebrief:
+    """Everything the endgame screen needs. ``timeline`` is NOT in chronological order."""
+
     case_id: str
     verdict: AccusationVerdict
     score: int
@@ -123,6 +147,23 @@ class ResolutionDebrief:
     missing_essential_clue_ids: tuple[str, ...]
     explanation: str
     timeline: tuple[ResolutionTimelineEntry, ...]
-    timeline_fully_ordered: bool
     revealed_facts: tuple[ResolutionFact, ...]
     schema_version: str = "1.0"
+
+    def __post_init__(self) -> None:
+        require_string("case_id", self.case_id)
+        require_string("explanation", self.explanation)
+        require_string("schema_version", self.schema_version)
+        if not isinstance(self.verdict, AccusationVerdict):
+            raise TypeError(
+                f"'verdict' must be an AccusationVerdict, got {type(self.verdict).__name__}."
+            )
+        if isinstance(self.score, bool) or not isinstance(self.score, int):
+            raise TypeError(f"'score' must be an int, got {type(self.score).__name__}.")
+        if self.max_score != MAX_SCORE or not 0 <= self.score <= self.max_score:
+            raise ValueError(f"'score' must be between 0 and {MAX_SCORE}, got {self.score}.")
+        for name in ("culprit_correct", "motive_correct"):
+            if not isinstance(getattr(self, name), bool):
+                raise TypeError(f"'{name}' must be a bool.")
+        require_id_tuple("submitted_essential_clue_ids", self.submitted_essential_clue_ids)
+        require_id_tuple("missing_essential_clue_ids", self.missing_essential_clue_ids)
