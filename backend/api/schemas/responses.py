@@ -19,7 +19,7 @@ __all__ = [
     "TimelineEventPublic", "StageInfo", "SessionState", "SessionCreated", "SessionDeleted",
     "HistoryMessage", "ConversationSummary", "HistoryData", "ClueList", "EvidenceData",
     "ClueDiscoveryData", "InterviewData", "NextStageHint", "ProgressionData", "UnlocksData",
-    "ProgressData", "DialogueTurnInfo", "DialogueData", "ClueCounts", "ListData",
+    "ProgressData", "DialogueTurnInfo", "DialogueData", "ClueCounts", "ListData","ResolutionData",
 ]
 
 
@@ -269,3 +269,37 @@ class DialogueData(BaseModel):
     newly_collectable_clues: list[ClueSummary]
     revision: int
     state: SessionState
+#----- Added resolution classes----
+class ResolutionTimelineItem(BaseModel):
+    timeline_event_id: str
+    timestamp: str
+    certainty: str
+    event_description: str
+    involved_entity_ids: list[str]
+    related_fact_ids: list[str]
+
+
+class ResolutionFactItem(BaseModel):
+    fact_id: str
+    statement: str
+
+
+class ResolutionData(BaseModel):
+    session_id: str
+    case_id: str
+    verdict: Literal[
+        "perfect_conviction",
+        "incomplete_case",
+        "wrongful_accusation",
+    ]
+    score: int
+    max_score: int
+    culprit_correct: bool
+    motive_correct: bool
+    submitted_essential_clue_ids: list[str]
+    missing_essential_clue_ids: list[str]
+    explanation: str
+    timeline: list[ResolutionTimelineItem]
+    revealed_facts: list[ResolutionFactItem]
+    status: Literal["active", "completed", "failed"]
+    revision: int

@@ -30,10 +30,18 @@ from ..schemas.responses import (
     SessionCreated,
     SessionDeleted,
     UnlocksData,
+    ResolutionData,
+    ResolutionFactItem,
+    ResolutionTimelineItem,
 )
 from src.progression.progression_rules import unlocked_stage_ids
 from .guards import SessionGuards
 from .runtime import CaseRuntime, RuntimeRegistry
+from shared.contracts.accusation import (
+    Accusation,
+    AccusationVerdict,
+)
+from src.case_engine.accusation_evaluator import AccusationEvaluator
 
 __all__ = ["GameService"]
 
@@ -245,3 +253,99 @@ class GameService:
             interviews_total=len(engine.case.suspect_ids),
             conversations=present_conversations(history),
         )
+#---- Accusation & resolution module added functions ----
+    def accuse(
+        self,
+        session_id: str,
+        suspect_id: str,
+        motive_id: str,
+        supporting_clue_ids: list[str],
+        expected_revision: int | None,
+        ) -> ResolutionData:
+
+         runtime, state = self._session(session_id)
+
+         with self._guards.commit():
+            state = runtime.manager.get_game_state(session_id)
+
+            if expected_revision is not None and expected_revision != state.revision:
+                raise ApiError(
+                    409, "REVISION_CONFLICT",
+                    "Reload the session and try again",
+                )
+
+            undiscovered = set(supporting_clue_ids) - set(state.discovered_clue_ids)
+            if undiscovered:
+                raise ApiError(
+                    403, "CLUE_NOT_DISCOVERED",
+                    "Only discovered clues can support an accusation",
+                )
+
+            evaluator = AccusationEvaluator.from_engine(runtime.engine)
+
+            debrief = evaluator.evaluate(
+                Accusation(
+                    suspect_id,
+                    motive_id,
+                    tuple(supporting_clue_ids),
+                )
+            )
+
+            if debrief.verdict == AccusationVerdict.PERFECT_CONVICTION:
+                status = "completed"
+            elif debrief.verdict == AccusationVerdict.WRONGFUL_ACCUSATION:
+                status = "failed"
+            else:
+                status = "active"
+
+            change = runtime.manager.resolve_game_session(
+                session_id, debrief, status, expected_revision
+            )
+
+         return self._resolution_data(session_id, debrief, change.state)
+
+    def get_resolution(self, session_id: str) -> ResolutionData:
+        runtime, state = self._session(session_id)
+        debrief = runtime.manager.get_resolution(session_id)
+        return self._resolution_data(session_id, debrief, state)
+
+    @staticmethod
+    def _resolution_data(session_id, debrief, state):
+        terminal = state.status != "active"
+
+        return ResolutionData(
+            session_id=session_id,
+            case_id=debrief.case_id,
+            verdict=debrief.verdict.value,
+            score=debrief.score,
+            max_score=debrief.max_score,
+            culprit_correct=debrief.culprit_correct,
+            motive_correct=debrief.motive_correct,
+            submitted_essential_clue_ids=list(
+                debrief.submitted_essential_clue_ids
+            ),
+            missing_essential_clue_ids=list(
+                debrief.missing_essential_clue_ids
+            ),
+            explanation=debrief.explanation,
+            timeline=[
+                ResolutionTimelineItem(
+                    timeline_event_id=item.timeline_event_id,
+                    timestamp=item.timestamp,
+                    certainty=item.certainty,
+                    event_description=item.event_description,
+                    involved_entity_ids=list(item.involved_entity_ids),
+                    related_fact_ids=list(item.related_fact_ids),
+                )
+                for item in debrief.timeline
+            ] if terminal else [],
+            revealed_facts=[
+                ResolutionFactItem(
+                    fact_id=item.fact_id,
+                    statement=item.statement,
+                )
+                for item in debrief.revealed_facts
+            ] if terminal else [],
+            status=state.status,
+            revision=state.revision,
+)
