@@ -1,107 +1,68 @@
 
 from __future__ import annotations
 
-import threading
-import uuid
 from datetime import datetime, timezone
 
 from ..errors import ApiError
+from .guards import SessionGuards
 from .runtime import RuntimeRegistry
-
-MAX_NOTES_PER_SESSION = 100
 
 
 class NoteService:
-    def __init__(self, registry: RuntimeRegistry) -> None:
-        self._registry = registry  # used to check that a game session exists
-        self._lock = threading.Lock()  # so two requests cannot change a notebook at the same time
-        self._notebooks: dict[str, dict[str, dict]] = {}  # session_id -> {note_id -> note}
-
-    # ------------------------------------------------------------------ small helpers
-    def _check_session(self, session_id: str):
-        """Return (runtime, state). Raises 404 SESSION_NOT_FOUND if the session does not exist."""
-        return self._registry.find_session(session_id)
-
-    def _find_note(self, session_id: str, note_id: str) -> dict:
-        note = self._notebooks.get(session_id, {}).get(note_id)
-        if note is None:
-            raise ApiError(404, "NOTE_NOT_FOUND", "The requested note does not exist")
-        return note
+    def __init__(self, registry: RuntimeRegistry, guards: SessionGuards) -> None:
+        self._registry = registry  # used to look up game sessions
+        self._guards = guards  # the same lock the game uses, so the revision cannot change mid-save
+        self._notebooks: dict[str, dict] = {}  # session_id -> saved notes document
 
     @staticmethod
-    def _check_links(runtime, state, clue_ids: list[str], suspect_ids: list[str]) -> None:
-        """A note may only mention real suspects and clues the player has ALREADY discovered.
+    def _present(session_id: str, revision: int, saved: dict | None) -> dict:
+        """Build the response. A session with no saved notes gets an empty notebook."""
+        saved = saved or {"updated_at": None, "suspect_hypotheses": [], "motive_draft": "", "annotations": []}
+        return {"session_id": session_id, "revision": revision, **saved}
 
-        This stops players from using notes to find out hidden clue IDs.
-        """
-        for suspect_id in suspect_ids:
-            if not runtime.engine.case.has_suspect(suspect_id):
-                raise ApiError(404, "NPC_NOT_FOUND", "The requested NPC does not exist")
-        for clue_id in clue_ids:
-            if not runtime.engine.case.has_clue(clue_id):
-                raise ApiError(404, "CLUE_NOT_FOUND", "The requested clue does not exist")
-            if clue_id not in state.discovered_clue_ids:
-                raise ApiError(403, "CLUE_NOT_DISCOVERED", "Only clues you have discovered can be linked")
+    def get_notes(self, session_id: str) -> dict:
+        with self._guards.commit():
+            _, state = self._registry.find_session(session_id)  # 404 SESSION_NOT_FOUND
+            return self._present(session_id, state.revision, self._notebooks.get(session_id))
 
-    # ------------------------------------------------------------------ the 5 actions
-    def list_notes(self, session_id: str) -> dict:
-        self._check_session(session_id)
-        with self._lock:
-            notes = list(self._notebooks.get(session_id, {}).values())  # oldest first
-        return {"session_id": session_id, "count": len(notes), "notes": notes}
+    def save_notes(self, session_id, expected_revision, suspect_hypotheses, motive_draft, annotations) -> dict:
+        """Replace the whole notes document of the session."""
+        with self._guards.commit():
+            runtime, state = self._registry.find_session(session_id)
 
-    def create_note(self, session_id, title, content, clue_ids, suspect_ids) -> dict:
-        runtime, state = self._check_session(session_id)
-        self._check_links(runtime, state, clue_ids, suspect_ids)
+            # 1. Is the client looking at an old version of the game?
+            if expected_revision is not None and expected_revision != state.revision:
+                raise ApiError(
+                    409,
+                    "REVISION_CONFLICT",
+                    "The game state was changed by another request. Reload the session and try again",
+                    (f"expected_revision={expected_revision}", f"current_revision={state.revision}"),
+                )
 
-        with self._lock:
-            notebook = self._notebooks.setdefault(session_id, {})
-            if len(notebook) >= MAX_NOTES_PER_SESSION:
-                raise ApiError(409, "NOTE_LIMIT_REACHED", "Too many notes. Delete one first")
-            now = datetime.now(timezone.utc).isoformat()
-            note = {
-                "note_id": "note_" + uuid.uuid4().hex[:12],
-                "title": title,
-                "content": content,
-                "linked_clue_ids": clue_ids,
-                "linked_suspect_ids": suspect_ids,
-                "created_at": now,
-                "updated_at": now,
-            }
-            notebook[note["note_id"]] = note
-        return note
+            # 2. Do the suspects and clues in the notes really exist?
+            for hypothesis in suspect_hypotheses:
+                if not runtime.engine.case.has_suspect(hypothesis["suspect_id"]):
+                    raise ApiError(404, "NPC_NOT_FOUND", "The requested NPC does not exist")
+            for annotation in annotations:
+                clue_id = annotation["clue_id"]
+                if clue_id is None:
+                    continue  # a general comment, not attached to a clue
+                if not runtime.engine.case.has_clue(clue_id):
+                    raise ApiError(404, "CLUE_NOT_FOUND", "The requested clue does not exist")
+                # Only discovered clues, so notes cannot be used to find out hidden clue IDs.
+                if clue_id not in state.discovered_clue_ids:
+                    raise ApiError(403, "CLUE_NOT_DISCOVERED", "Only clues you have discovered can be annotated")
 
-    def get_note(self, session_id: str, note_id: str) -> dict:
-        self._check_session(session_id)
-        with self._lock:
-            return self._find_note(session_id, note_id)
-
-    def update_note(self, session_id, note_id, title, content, clue_ids, suspect_ids) -> dict:
-        """Replace the note's text and links. The note keeps its ID and creation time."""
-        runtime, state = self._check_session(session_id)
-        self._check_links(runtime, state, clue_ids, suspect_ids)
-
-        with self._lock:
-            old = self._find_note(session_id, note_id)
-            new = {
-                **old,
-                "title": title,
-                "content": content,
-                "linked_clue_ids": clue_ids,
-                "linked_suspect_ids": suspect_ids,
+            # 3. Save.
+            saved = {
                 "updated_at": datetime.now(timezone.utc).isoformat(),
+                "suspect_hypotheses": suspect_hypotheses,
+                "motive_draft": motive_draft,
+                "annotations": annotations,
             }
-            self._notebooks[session_id][note_id] = new
-        return new
-
-    def delete_note(self, session_id: str, note_id: str) -> dict:
-        self._check_session(session_id)
-        with self._lock:
-            self._find_note(session_id, note_id)  # raises 404 if missing
-            del self._notebooks[session_id][note_id]
-        return {"session_id": session_id, "note_id": note_id, "deleted": True}
+            self._notebooks[session_id] = saved
+            return self._present(session_id, state.revision, saved)
 
     def forget(self, session_id: str) -> None:
-        """Throw away a whole notebook. Called when the game session itself is deleted."""
-        with self._lock:
-            self._notebooks.pop(session_id, None)
+        """Throw away a session's notes. Called when the game session itself is deleted."""
+        self._notebooks.pop(session_id, None)
