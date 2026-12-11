@@ -2,16 +2,25 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api";
 import InvestigationDialog from "./InvestigationDialog";
 
+export function isResolution(data) {
+  if (!data || typeof data.explanation !== "string") return false;
+  if (data.status === "active" && data.verdict == null) return true;
+  return typeof data.verdict === "string" && typeof data.score === "number";
+}
+
 export function CaseResolution({ sessionId, initialReport }) {
-  const [report, setReport] = useState(initialReport || null);
+  const [report, setReport] = useState(() => isResolution(initialReport) ? initialReport : null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (initialReport) return;
+    if (isResolution(initialReport)) {
+      setReport(initialReport);
+      return;
+    }
     let active = true;
     setError("");
     api(`/sessions/${sessionId}/resolution`).then((data) => {
-      if (typeof data?.verdict !== "string" || typeof data.explanation !== "string" || typeof data.score !== "number") {
+      if (!isResolution(data)) {
         throw new Error("The server returned an incomplete case report.");
       }
       if (active) setReport(data);
@@ -21,18 +30,18 @@ export function CaseResolution({ sessionId, initialReport }) {
   return <section className="detail-card">
     <p className="eyebrow">CASE RESOLUTION</p>
     {report ? <>
-      <h2>{report.verdict.replaceAll("_", " ")}</h2>
-      <p>Score <strong>{report.score} / {report.max_score}</strong></p>
+      <h2>{report.verdict ? report.verdict.replaceAll("_", " ") : "Investigation continues"}</h2>
+      {report.score != null && <p>Score <strong>{report.score} / {report.max_score}</strong></p>}
       <h3>Mystery debrief</h3><p>{report.explanation}</p>
-      <p>Suspect: {report.culprit_correct ? "Correct" : "Incorrect"} · Motive: {report.motive_correct ? "Correct" : "Incorrect"}</p>
+      {typeof report.culprit_correct === "boolean" && <p>Suspect: {report.culprit_correct ? "Correct" : "Incorrect"} · Motive: {report.motive_correct ? "Correct" : "Incorrect"}</p>}
       {report.timeline?.length > 0 && <><h3>Case events</h3><ul>{report.timeline.map((event) =>
         <li key={event.timeline_event_id}>{event.timestamp} ({event.certainty}) — {event.event_description}</li>
       )}</ul></>}
       {report.revealed_facts?.length > 0 && <><h3>Revealed facts</h3><ul>{report.revealed_facts.map((fact) =>
         <li key={fact.fact_id}>{fact.statement}</li>
       )}</ul></>}
-      <p>Essential clues submitted: {report.submitted_essential_clue_ids?.join(", ") || "None"}</p>
-      <p>Essential clues missing: {report.missing_essential_clue_ids?.join(", ") || "None"}</p>
+      {report.submitted_essential_clue_ids && <p>Essential clues submitted: {report.submitted_essential_clue_ids.join(", ") || "None"}</p>}
+      {report.missing_essential_clue_ids && <p>Essential clues missing: {report.missing_essential_clue_ids.join(", ") || "None"}</p>}
     </> : <p role="status">{error || "Retrieving the verdict…"}</p>}
     {error && <button className="btn secondary" onClick={() => setAttempt(attempt + 1)}>Retry report</button>}
   </section>;
@@ -56,6 +65,7 @@ export default function AccusationModal({ session, suspects, clues, onComplete, 
     event.preventDefault();
     if (busy || !suspect || !motive.trim() || !support.length) return;
     setBusy(true);
+    setError("");
     try {
       const report = await api(`/sessions/${session.session_id}/accuse`, {
         method: "POST",

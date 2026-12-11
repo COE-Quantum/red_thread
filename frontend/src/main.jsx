@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { initialProgress } from "./story";
 import { api } from "./api";
 import Game from "./Game";
+import { cleanDossierPins } from "./pins";
 import "./styles.css";
 
 const KEY = "red-thread-local-v3";
@@ -13,7 +14,7 @@ function loadProgress() {
     const p = JSON.parse(localStorage.getItem(KEY));
     if (p && typeof p === "object") return {
       notes: typeof p.notes === "string" ? p.notes.slice(0, 20000) : "",
-      dossierPins: p.dossierPins ?? {},
+      dossierPins: cleanDossierPins(p.dossierPins),
       links: Array.isArray(p.links) ? p.links.filter(l => l && typeof l.a === "string" && typeof l.b === "string" && typeof l.reason === "string").slice(-100) : [],
       theory: p.theory && typeof p.theory.reason === "string" && Array.isArray(p.theory.evidence) ? p.theory : null,
     };

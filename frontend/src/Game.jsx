@@ -4,7 +4,8 @@ import { presentClue, presentSuspect } from "./story";
 import EvidenceBoard from "./components/EvidenceBoard";
 import NotesDrawer from "./components/NotesDrawer";
 import AccusationModal, { CaseResolution } from "./components/AccusationModal";
-
+import useTypewriter from "./hooks/useTypewriter";
+import { cleanDossierPins } from "./pins";
 const menu = [
   ["overview", "Dashboard", "⌂"],
   ["suspects", "NPCs", "♙"],
@@ -20,6 +21,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   const [section, setSection] = useState(initialSection);
   const [dialog, setDialog] = useState("");
   const [resolution, setResolution] = useState(null);
+  const [sessionNeedsRefresh, setSessionNeedsRefresh] = useState(false);
   const [npcId, setNpcId] = useState("");
   const [selectedClue, setSelectedClue] = useState("");
   const [question, setQuestion] = useState("");
@@ -40,7 +42,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const completed = session?.status === "completed" || session?.status === "failed";
-  const investigationLocked = busy || completed;
+  const investigationLocked = busy || completed || sessionNeedsRefresh;
   const chatLogRef = useRef(null);
   // True while the player follows the conversation, false once they scroll up to reread it.
   const followChat = useRef(true);
@@ -116,9 +118,15 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
 
   // Keep the newest message in view as questions are added and replies stream in.
   useLayoutEffect(() => {
-    const log = chatLogRef.current;
-    if (log && followChat.current) log.scrollTop = log.scrollHeight;
-  }, [messages, npc?.id, section]);
+  const log = chatLogRef.current;
+
+  if (!log || !followChat.current) return;
+
+  log.scrollTo({
+    top: log.scrollHeight,
+    behavior: "instant",
+  });
+}, [messages, npc?.id, section]);
 
   function go(s) {
     setSection(s);
@@ -194,7 +202,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
       ...p,
       [npcId]: [
         ...(p[npcId] || []),
-        { question: clean, answer: "", presented: presentedNames, presentedIds: cluesToSend, pending: true },
+        { question: clean, answer: "", presented: presentedNames, presentedIds: cluesToSend, pending: true, animate: true },
       ],
     }));
     const body = {
@@ -320,7 +328,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
       const pins = previous.dossierPins?.[sid] || {};
       const linked = pins[suspect] || [];
       const next = linked.includes(clue) ? linked.filter((id) => id !== clue) : [...linked, clue];
-      return { ...previous, dossierPins: { ...previous.dossierPins, [sid]: { ...pins, [suspect]: next } } };
+      const updated = { ...previous.dossierPins, [sid]: { ...pins, [suspect]: next } };
+      return { ...previous, dossierPins: cleanDossierPins(updated) };
     });
   }
   const answeredCount = chat.filter(isAnswered).length;
@@ -542,19 +551,38 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                                 Ask again
                               </button>
                             </>
-                          ) : m.pending && !m.answer ? (
-                            <Thinking
-                              moods={
-                                m.presented?.length
-                                  ? ["examining the evidence", ...npc.thinking]
-                                  : npc.thinking
-                              }
-                            />
                           ) : (
-                            <p>
-                              {m.answer}
-                              {m.pending && <span className="caret" aria-hidden="true" />}
-                            </p>
+                            <div>
+                              {m.pending && !m.answer&& (
+                                <Thinking
+                                moods={
+                                  m.presented?.length
+                                  ?["examining the evidence", ...npc.thinking]
+                                  : npc.thinking
+                                }
+                                />
+                              )}
+                              <TypewriterReply
+                              text={m.answer}
+                              pending={m.pending}
+                              animate={m.animate}
+                              onTypingUpdate={() => {
+                                const log = chatLogRef.current;
+                                if(log && followChat.current) {
+                                  log.scrollTop = log.scrollHeight;
+                                }
+                              }}
+                              onAnimationComplete={() => {
+                                setMessages((p) => {
+                                  const list = [...(p[npc.id] || [])];
+                                  if(list[i]) {
+                                    list[i] = { ...list[i], animate: false };
+                                  }
+                                  return { ...p, [npc.id]: list };
+                                });
+                              }}
+                              />
+                            </div>
                           )}
                         </div>
                       </React.Fragment>
@@ -845,7 +873,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
               <aside className="detail-card">
                 <div className="theory-symbol">?</div>
                 <h2>Working theory</h2>
-                <button className="btn secondary" disabled={busy || !found.length} onClick={() => setDialog("accuse")}>Make final accusation</button>
+                <button className="btn secondary" disabled={investigationLocked || !found.length} onClick={() => setDialog("accuse")}>Make final accusation</button>
                 {!found.length && <p>Collect supporting evidence to make an accusation.</p>}
                 {progress.theory && (
                   <div className="recorded">
@@ -861,8 +889,19 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
             onRevision={(revision) => setSession((current) => ({ ...current, revision }))}
             onClose={() => setDialog("")}/>}
           {dialog === "accuse" && <AccusationModal session={session} suspects={suspects} clues={found}
-            onComplete={(report) => {
-              setSession((current) => ({ ...current, status: report.status, revision: report.revision }));
+            onComplete={async (report) => {
+              if (["active", "completed", "failed"].includes(report?.status) && Number.isInteger(report?.revision)) {
+                setSession((current) => ({ ...current, status: report.status, revision: report.revision }));
+              } else {
+                try {
+                  const state = await api(`/sessions/${session.session_id}`);
+                  if (!["active", "completed", "failed"].includes(state.status) || !Number.isInteger(state.revision)) throw new Error("Invalid session state");
+                  setSession(state);
+                } catch {
+                  setSessionNeedsRefresh(true);
+                  setNotice("Your accusation was submitted, but the session could not be refreshed. Reload the page before continuing.");
+                }
+              }
               setResolution(report);
               setDialog("");
             }} onClose={() => setDialog("")}/>}
@@ -889,5 +928,82 @@ function Thinking({ moods }) {
         <i />
       </span>
     </p>
+  );
+}
+
+
+function TypewriterReply({
+  text,
+  pending,
+  animate = false,
+  onTypingUpdate,
+  onAnimationComplete,
+}) {
+  const { displayedText, isTyping, skip } = useTypewriter(
+    text,
+    30,
+    pending
+  );
+
+  const onTypingUpdateRef = useRef(onTypingUpdate);
+  const onAnimationCompleteRef = useRef(onAnimationComplete);
+
+  onTypingUpdateRef.current = onTypingUpdate;
+  onAnimationCompleteRef.current = onAnimationComplete;
+
+  useEffect(() => {
+    onTypingUpdateRef.current?.();
+  }, [displayedText]);
+
+  useEffect(() => {
+    if (!pending && animate && !isTyping) {
+      onAnimationCompleteRef.current?.();
+    }
+  }, [pending, animate, isTyping]);
+
+  useEffect(() => {
+    if (!animate || (!pending && !isTyping)) return;
+
+    function handleKeyDown(e) {
+      if (e.code !== "Space" && e.key !== "Enter") return;
+
+      const target = e.target;
+
+      if (
+        target.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        target.closest?.("button, a, [role='button']")
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+      skip();
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [animate, pending, isTyping, skip]);
+
+  if (!animate) {
+    return <span>{text}</span>;
+  }
+
+  return (
+    <span
+      className="typewriter-reply"
+      tabIndex={0}
+      onClick={skip}
+      title="Click or press Space / Enter to skip"
+    >
+      {displayedText}
+      {text && (pending || isTyping) && (
+        <span className="caret" aria-hidden="true" />
+      )}
+    </span>
   );
 }

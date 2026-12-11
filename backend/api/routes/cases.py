@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from ..dependencies import Container, Registry, RequestId
-from src.case_engine.accusation_evaluator import load_canonical_resolution
-from pydantic import BaseModel
+from ..dependencies import Registry, RequestId
 from ..envelope import success
+from ..errors import ApiError
 from ..presenters import present_event, present_fact, present_suspect
 from ..schemas.responses import (
     ApiEnvelope,
@@ -15,6 +14,7 @@ from ..schemas.responses import (
     CaseSummary,
     FactPublic,
     ListData,
+    MotiveOptionPublic,
     SuspectPublic,
     TimelineEventPublic,
 )
@@ -22,15 +22,12 @@ from ._common import ERROR_RESPONSES, CaseIdPath
 
 router = APIRouter(prefix="/cases", tags=["Cases"], responses=ERROR_RESPONSES)
 
-class MotiveOptionPublic(BaseModel):
-    motive_id: str
-    text: str
-
 @router.get("/{case_id}/motive-options", response_model=ApiEnvelope[ListData[MotiveOptionPublic]])
-def list_motive_options(case_id: CaseIdPath, request_id: RequestId, registry: Registry, container: Container):
-    engine = registry.get(case_id).engine
-    resolution = load_canonical_resolution(engine, container.settings.case_data_root)
-    items = [MotiveOptionPublic(motive_id=option.motive_id, text=option.text) for option in resolution.motive_options]
+def list_motive_options(case_id: CaseIdPath, request_id: RequestId, registry: Registry):
+    options = registry.get(case_id).motive_options
+    if options is None:
+        raise ApiError(500, "RESOLUTION_UNAVAILABLE", "Motive options are unavailable for this case")
+    items = [MotiveOptionPublic(motive_id=option.motive_id, text=option.text) for option in options]
     return _list(request_id, MotiveOptionPublic, items)
 
 
