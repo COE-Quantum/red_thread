@@ -5,7 +5,6 @@ import InvestigationDialog from "./InvestigationDialog";
 export default function NotesDrawer({ session, suspects, onRevision, onClose }) {
   const path = `/sessions/${session.session_id}/notes`;
   const [draft, setDraft] = useState(null);
-  const [revision, setRevision] = useState(session.revision);
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -22,11 +21,13 @@ export default function NotesDrawer({ session, suspects, onRevision, onClose }) 
       const data = await api(path);
       if (!active) return;
       setDraft({ annotations: data.annotations ?? "", motive: data.motive ?? "", suspect_ids: data.suspect_ids ?? [] });
-      setRevision(data.revision ?? state?.revision ?? session.revision);
+      if (state) onRevision(state.revision);
       setReady(true);
       setMessage("");
     }
-    load().catch((error) => { if (active) setMessage(error.message); })
+    load().catch((error) => {
+      if (active) setMessage(error.status === 404 ? "Session notes are not available on this server yet." : error.message);
+    })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [path, attempt, session.session_id]);
@@ -35,14 +36,13 @@ export default function NotesDrawer({ session, suspects, onRevision, onClose }) 
     event.preventDefault();
     setSaving(true);
     try {
-      const data = await api(path, { method: "PUT", body: { ...draft, expected_revision: revision } });
+      const state = await api(`/sessions/${session.session_id}`);
+      const data = await api(path, { method: "PUT", body: { ...draft, expected_revision: state.revision } });
       const nextRevision = data.state?.revision ?? data.revision;
       if (nextRevision == null) {
         const state = await api(`/sessions/${session.session_id}`);
-        setRevision(state.revision);
         onRevision(state.revision);
       } else {
-        setRevision(nextRevision);
         onRevision(nextRevision);
       }
       setMessage("Session notes saved.");

@@ -19,6 +19,7 @@ const isAnswered = (m) => !m.pending && !m.failed;
 export default function Game({ caseInfo, goHome, progress, setProgress, initialSection = "overview" }) {
   const [section, setSection] = useState(initialSection);
   const [dialog, setDialog] = useState("");
+  const [resolution, setResolution] = useState(null);
   const [npcId, setNpcId] = useState("");
   const [selectedClue, setSelectedClue] = useState("");
   const [question, setQuestion] = useState("");
@@ -38,7 +39,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   const [messages, setMessages] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const completed = session?.status === "completed";
+  const completed = session?.status === "completed" || session?.status === "failed";
   const investigationLocked = busy || completed;
   const chatLogRef = useRef(null);
   // True while the player follows the conversation, false once they scroll up to reread it.
@@ -805,7 +806,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
             </div>
           )}
 
-          {section === "theory" && completed && <CaseResolution sessionId={session.session_id}/>}
+          {section === "theory" && (completed || resolution) && <CaseResolution sessionId={session.session_id} initialReport={resolution}/>}
           {section === "theory" && !completed && (
             <div className="theory-layout">
               <form className="theory-form" onSubmit={saveTheory}>
@@ -860,8 +861,9 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
             onRevision={(revision) => setSession((current) => ({ ...current, revision }))}
             onClose={() => setDialog("")}/>}
           {dialog === "accuse" && <AccusationModal session={session} suspects={suspects} clues={found}
-            onComplete={() => {
-              setSession((current) => ({ ...current, status: "completed" }));
+            onComplete={(report) => {
+              setSession((current) => ({ ...current, status: report.status, revision: report.revision }));
+              setResolution(report);
               setDialog("");
             }} onClose={() => setDialog("")}/>}
           <footer className="game-footer">Red Thread · Live backend session</footer>

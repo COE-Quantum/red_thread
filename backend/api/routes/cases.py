@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from ..dependencies import Registry, RequestId
+from ..dependencies import Container, Registry, RequestId
+from src.case_engine.accusation_evaluator import load_canonical_resolution
+from pydantic import BaseModel
 from ..envelope import success
 from ..presenters import present_event, present_fact, present_suspect
 from ..schemas.responses import (
@@ -19,6 +21,17 @@ from ..schemas.responses import (
 from ._common import ERROR_RESPONSES, CaseIdPath
 
 router = APIRouter(prefix="/cases", tags=["Cases"], responses=ERROR_RESPONSES)
+
+class MotiveOptionPublic(BaseModel):
+    motive_id: str
+    text: str
+
+@router.get("/{case_id}/motive-options", response_model=ApiEnvelope[ListData[MotiveOptionPublic]])
+def list_motive_options(case_id: CaseIdPath, request_id: RequestId, registry: Registry, container: Container):
+    engine = registry.get(case_id).engine
+    resolution = load_canonical_resolution(engine, container.settings.case_data_root)
+    items = [MotiveOptionPublic(motive_id=option.motive_id, text=option.text) for option in resolution.motive_options]
+    return _list(request_id, MotiveOptionPublic, items)
 
 
 def _list(request_id: str, model, items: list):
