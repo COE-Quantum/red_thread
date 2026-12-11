@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import re
 
+import pytest
+
 from api.services.dialogue_service import llm_inputs
 from api.services.reply_stream import SafeReplyStream, partial_content
 from src.llm.reply_checks import LEAK_WINDOW
@@ -63,6 +65,15 @@ def test_safe_stream_holds_back_words_and_stops_at_a_leak():
     assert stream.blocked
     assert not _shares_window(released, hidden)
     assert released.startswith("Well detective")
+
+
+@pytest.mark.parametrize("size", [1, 2, 3, 7, 1000])
+def test_safe_stream_releases_the_same_text_whatever_the_token_size(size):
+    # Tokens that complete no word are not re-checked; the released text must not change.
+    reply = '{"content": "I was at home on Monday evening, reading by the fire until late."}'
+    stream = SafeReplyStream(["something unrelated entirely to this reply here"])
+    released = "".join(stream.feed(reply[i : i + size]) for i in range(0, len(reply), size))
+    assert released == "I was at home on Monday evening, reading by "
 
 
 def test_safe_stream_releases_all_but_the_last_words_of_a_clean_reply():
@@ -194,3 +205,32 @@ def test_stream_retries_a_rejected_attempt_and_tells_the_client_to_reset(make_cl
     assert done["npc_response"] == "I was in the garden, detective."
     assert done["npc_response"].startswith(streamed)
     assert len(engine.prompts) == 2
+
+
+# ------------------------------------------- Sprint 3 validation (API_REPLY_VALIDATION=true)
+@pytest.mark.parametrize("term, reply", [
+    ("cyanide", "Well, detective, I know about the cyanide in his cup and nothing else."),
+    ("spare key", "Honestly, detective, I never had the spare key to his flat at all."),
+    ("white chess piece", "Look, I never saw the white chess piece on the board, detective."),
+    ("killed him", "Fine, detective, you win: I killed him and I would do it again."),
+])
+def test_stream_never_shows_a_guarded_term(make_client, term, reply):
+    engine = FakeLLMEngine(lambda p: json_reply(reply), chunk_size=3)
+    client = make_client(engine, reply_validation=True)
+    events = _events(_stream(client, new_session(client)))
+    deltas = [data["text"].lower() for name, data in events if name == "delta"]
+    assert deltas, "the clean opening words are still streamed"
+    assert not any(term in text for text in deltas)
+    assert term not in "".join(deltas)
+    done = events[-1][1]["data"]
+    assert done["is_fallback"] is True and term not in done["npc_response"].lower()
+
+
+def test_stream_with_validation_passes_a_clean_reply(make_client):
+    reply = "I was at home on Monday evening, reading by the fire until late."
+    client = make_client(FakeLLMEngine(lambda p: json_reply(reply), chunk_size=3), reply_validation=True)
+    events = _events(_stream(client, new_session(client)))
+    streamed = "".join(data["text"] for name, data in events if name == "delta")
+    done = events[-1][1]["data"]
+    assert done["is_fallback"] is False and done["npc_response"] == reply
+    assert streamed and reply.startswith(streamed)
