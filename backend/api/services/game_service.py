@@ -348,7 +348,6 @@ class GameService:
         result = {
             "session_id": session_id,
             "case_id": debrief.case_id,
-            "verdict": debrief.verdict.value,
             "explanation": (
                 debrief.explanation
                 if terminal
@@ -362,6 +361,7 @@ class GameService:
 
         if terminal:
             result.update({
+                "verdict": debrief.verdict.value,
                 "score": debrief.score,
                 "max_score": debrief.max_score,
                 "culprit_correct": debrief.culprit_correct,

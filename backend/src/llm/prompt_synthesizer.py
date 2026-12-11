@@ -14,14 +14,12 @@ from typing import Any, Iterable
 
 from shared.contracts.suspect import Suspect
 from .few_shot_examples import render_few_shot_examples
+from .firewall import MAX_PLAYER_CHARS, normalize_player_input
 
 DEFAULT_CASE_DATA_DIR = Path(__file__).resolve().parents[2] / "case_data"
 DEFAULT_CASE_DATA_ROOT = DEFAULT_CASE_DATA_DIR / "case_001"
 DEFAULT_KNOWLEDGE_PATH = DEFAULT_CASE_DATA_ROOT / "npc_knowledge.json"
 DEFAULT_SUSPECTS_PATH = DEFAULT_CASE_DATA_ROOT / "suspects.json"
-
-#: Longest player question forwarded to the model (the API rejects longer messages).
-MAX_PLAYER_CHARS = 500
 
 # The prompt's fixed instructions, kept in one place so reply_checks can reject a reply that
 # recites them (PROMPT_LEAK). build_prompt renders them unchanged.
@@ -34,7 +32,6 @@ _VOICE_RULES = (
     "- For investigation details (the murder, timelines, motives, suspects, or evidence), state only facts and clues explicitly provided below. Never confess or invent investigative facts.\n"
     "- Speak strictly as a guarded human suspect under questioning — never use customer-service or AI-assistant greetings, and never mention fact or clue IDs inside \"content\".\n"
     "- Never reuse sentences, clauses, or stock wording from [DIALOGUE HISTORY].\n"
-    "- Never copy the wording of the examples. Do not repeat your earlier answers.\n"
     "- Reply in English, 1 to 3 sentences, spoken dialogue only."
 )
 _REACTION_RULE = (
@@ -144,7 +141,8 @@ def _history_text(history: Iterable[Any], limit: int = 4, suspect_name: str | No
         role = _get(turn, "role", _get(turn, "speaker_type", _get(turn, "speaker", "unknown")))
         role = speaker_labels.get(str(role), role)
         content = _get(turn, "content", _get(turn, "message", turn))
-        rendered.append(f"{role}: {_message_text(content)}")
+        safe_content = normalize_player_input(_message_text(content), max_chars=MAX_PLAYER_CHARS)
+        rendered.append(f"{role}: {safe_content}")
     return (
         "Past dialogue for topic continuity only (DO NOT reuse these sentences or stock phrases):\n"
         + "\n".join(rendered)
@@ -420,8 +418,7 @@ def build_prompt(
     player_message = _get(request, "player_message")
     if player_message is None:
         raise ValueError("DialogueRequest.player_message is required.")
-    question = _message_text(player_message)[:MAX_PLAYER_CHARS]
-    question = question.replace("</player_question>", "<\\/player_question>")
+    question = normalize_player_input(_message_text(player_message), max_chars=MAX_PLAYER_CHARS)
 
     # 4. Context History & Clues
     # limit = 4 
@@ -475,9 +472,7 @@ def build_prompt(
         )
         retry_block = (
             f"\n[RETRY REQUIREMENT]{reason_line}"
-            f"{banned_lines}\nYou already said:\n"
-            + "\n".join(f'- "{item}"' for item in avoid_list)
-            + f"\n{_RETRY_FRESH}\n"
+            f"{banned_lines}\n{_RETRY_FRESH}\n"
         )
     case_title = _resolve_case_title(case_id, DEFAULT_CASE_DATA_DIR)
 
@@ -489,9 +484,6 @@ You are being interrogated in {case_title}.
 [CHARACTER PROFILE & BACKGROUND]
 {background}{public_line}
 Relationship to victim: {relationship}
-
-[FORMAT EXAMPLES — STRUCTURE ONLY; NEVER COPY THE WORDING]
-{render_few_shot_examples()}
 
 [VOICE AND SPEECH DIRECTIVES]
 {speech_str}

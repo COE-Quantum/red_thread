@@ -291,7 +291,7 @@ class ResolutionData(BaseModel):
         "perfect_conviction",
         "incomplete_case",
         "wrongful_accusation",
-    ]
+    ] | None = None
     score: int | None = None
     max_score: int | None = None
     culprit_correct: bool | None = None

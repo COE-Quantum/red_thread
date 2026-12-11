@@ -43,12 +43,3 @@ def render_few_shot_examples() -> str:
             + json.dumps(example["assistant_output"], ensure_ascii=False)
         )
     return "\n\n".join(blocks)
-
-
-def example_replies() -> tuple[str, ...]:
-    """Return example dialogue strings so validators can reject copied examples."""
-    return tuple(
-        str(example.get("assistant_output", {}).get("content", "")).strip()
-        for example in FEW_SHOT_EXAMPLES
-        if str(example.get("assistant_output", {}).get("content", "")).strip()
-    )

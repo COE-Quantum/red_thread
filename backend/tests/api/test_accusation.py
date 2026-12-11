@@ -18,7 +18,12 @@ def seed_discovered_clues(client, session_id):
     )
 
     runtime.repository.save(
-        GameSession(state, stored.dialogue_history, stored.resolution),
+        GameSession(
+    state,
+    stored.dialogue_history,
+    stored.resolution,
+    stored.accusation_attempts,
+    ),
         stored.revision,
     )
 
@@ -76,11 +81,16 @@ def test_accusation_verdicts(client, suspect, motive, verdict, status):
 
     result = ok(response)
 
-    assert result["verdict"] == verdict
     assert result["status"] == status
 
     saved = ok(client.get(f"{API}/sessions/{session_id}/resolution"))
-    assert saved["verdict"] == verdict
+
+    if status == "active":
+      assert "verdict" not in result
+      assert "verdict" not in saved
+    else:
+     assert result["verdict"] == verdict
+     assert saved["verdict"] == verdict
 
 
 def test_incomplete_accusation_does_not_leak_solution(client):
@@ -90,6 +100,7 @@ def test_incomplete_accusation_does_not_leak_solution(client):
 
     assert result["status"] == "active"
     assert result["explanation"] == "Your case isn't strong enough yet."
+    assert "verdict" not in result
 
     for field in (
         "culprit_correct",
@@ -188,7 +199,6 @@ def test_unknown_motive_is_404(client):
 
 def test_resolution_before_accusation_is_404(client):
     session_id = new_session(client)
-
 
     err(
         client.get(f"{API}/sessions/{session_id}/resolution"),

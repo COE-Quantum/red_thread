@@ -31,6 +31,7 @@ from shared.contracts.suspect import Suspect
 
 from .engine_runner import EngineError, LocalLLMEngine
 from .extractor import ExtractionResult, FactExtractor
+from .firewall import inspect_player_input
 from .profiler import LatencyProfiler
 from .prompt_synthesizer import DEFAULT_CASE_DATA_DIR, build_prompt
 from .reply_checks import (
@@ -259,6 +260,22 @@ class InterrogationService:
                 request, f"reply validation unavailable: {reply_guard.error}", "", 0,
                 (VALIDATION_ERROR,),
             )
+
+        fw = inspect_player_input(request.player_message)
+        if fw.blocked:
+            log.warning(
+                "Prompt injection blocked (%s) for %s: %s",
+                fw.category,
+                request.request_id,
+                fw.reasons,
+            )
+            return self.fallback_reply(
+                request,
+                f"prompt injection blocked ({fw.category}): {'; '.join(fw.reasons)}",
+                "",
+                0,
+                (HOSTILE_INPUT,),
+            )
         reactions = tuple(reactions or ())
         concealed = tuple(concealed_fact_ids or ())
         hidden = tuple(hidden_statements or ())
@@ -341,18 +358,6 @@ class InterrogationService:
                 # Unparseable JSON fragments must never be shown to the player as speech.
                 found.append("malformed JSON output")
             if found:
-                # A repeated answer is undesirable, but on the final attempt it is preferable
-                # to a canned fallback. Other validation failures still fail closed.
-                if attempt == self.max_attempts and set(found) == {"repeats an earlier answer"}:
-                    return InterrogationResponse(
-                        draft=extraction_res.draft,
-                        extraction_result=extraction_res,
-                        prompt_used=prompt,
-                        is_fallback=False,
-                        fallback_reason=None,
-                        attempts=attempt,
-                        problems=tuple(problems + found),
-                    )
                 problems.extend(found)
                 rejected_replies.append(extraction_res.draft.content)
                 last_problems = tuple(found)
