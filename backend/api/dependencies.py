@@ -1,7 +1,3 @@
-"""The app's services, built once per app, stored on ``app.state`` and injected into routes.
-
-Nothing is a module-level global, so every test (and every app instance) is isolated.
-"""
 
 from __future__ import annotations
 
@@ -86,6 +82,7 @@ def _games(request: Request) -> GameService:
 
 def _dialogue(request: Request) -> DialogueService:
     return _container(request).dialogue
+
 
 def _notes(request: Request) -> NoteService:
     return _container(request).notes
