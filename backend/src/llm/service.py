@@ -14,6 +14,18 @@ service only renders that context, runs the model and sanitizes the reply agains
 
 from __future__ import annotations
 
+from .validation_pipeline import (
+    StageResult,
+    ValidationContext,
+    ValidationPipeline,
+)
+from .reply_checks import (
+    validate_fact_stage,
+    validate_hidden_knowledge_stage,
+    validate_style_stage,
+)
+
+
 import hashlib
 import json
 import logging
@@ -175,6 +187,7 @@ class InterrogationResponse:
     fallback_reason: str | None = None
     attempts: int = 1
     problems: tuple[str, ...] = ()
+    rejection_reasons: tuple[str, ...] = ()
 
 
 def _looks_like_broken_json(text: str) -> bool:
@@ -256,8 +269,12 @@ class InterrogationService:
             # The checks cannot run, so no reply could pass them: skip the model, fail closed.
             log.error("Reply validation unavailable for %s: %s", request.request_id, reply_guard.error)
             return self.fallback_reply(
-                request, f"reply validation unavailable: {reply_guard.error}", "", 0,
+                request,
+                f"reply validation unavailable: {reply_guard.error}",
+                "",
+                0,
                 (VALIDATION_ERROR,),
+                rejection_reasons=("reply_guard:VALIDATION_ERROR",),
             )
         reactions = tuple(reactions or ())
         concealed = tuple(concealed_fact_ids or ())
@@ -270,6 +287,7 @@ class InterrogationService:
         )
         req_data = self._prepare_request_data(request, revision)
         problems: list[str] = []
+        rejection_reasons: list[str] = []
         rejected_replies: list[str] = []
         last_problems: tuple[str, ...] = ()
         prompt = ""
@@ -314,36 +332,86 @@ class InterrogationService:
                 last_problems = ("model output was cut off",)
                 continue
 
+            extraction_res = None
+            extraction_error = None
+
             try:
                 extraction_res = self.extractor.extract(raw_text, request, metrics)
             except (ContractValidationError, ValueError, TypeError) as exc:
-                msg = f"extraction failed: {exc}"
-                problems.append(msg)
-                last_problems = (msg,)
-                continue
+                extraction_error = exc
 
             check_previous = previous_replies if (attempt == 1 or not fake_engine) else ()
-            found = check_reply(
-                extraction_res.draft.content,
-                hidden,
-                profile_texts,
-                check_previous,
-                request.player_message,
-                guard=reply_guard,
+
+            def schema_validator(ctx):
+                if extraction_error is not None:
+                    code = getattr(extraction_error, "code", None) or "SCHEMA_PARSE_ERROR"
+                    return StageResult(False, code, str(extraction_error))
+                return StageResult(True)
+
+            def fact_validator(ctx):
+                result = validate_fact_stage(
+                    ctx.extraction_result.draft,
+                    ctx.request,
+                    ctx.reply_guard,
+                )
+                return StageResult(True) if result is None else StageResult(
+                    False, result[0], result[1]
+                )
+
+            def hidden_validator(ctx):
+                result = validate_hidden_knowledge_stage(
+                    ctx.extraction_result.draft.content,
+                    ctx.hidden_statements,
+                    ctx.profile_texts,
+                    ctx.reply_guard,
+                )
+                return StageResult(True) if result is None else StageResult(
+                    False, result[0], result[1]
+                )
+
+            def style_validator(ctx):
+                result = validate_style_stage(
+                    ctx.extraction_result.draft.content,
+                    ctx.request.player_message,
+                    ctx.previous_replies,
+                )
+                return StageResult(True) if result is None else StageResult(
+                    False, result[0], result[1]
+                )
+
+            pipeline = ValidationPipeline(
+                schema_validator,
+                fact_validator,
+                hidden_validator,
+                style_validator,
             )
-            if reply_guard is not None and (
-                extraction_res.stripped_fact_ids or extraction_res.stripped_clue_ids
-            ):
-                found.append(UNAUTHORISED_CITATION)
-            if extraction_res.parse_strategy == "fallback_regex" and _looks_like_broken_json(
-                extraction_res.draft.content
-            ):
-                # Unparseable JSON fragments must never be shown to the player as speech.
-                found.append("malformed JSON output")
-            if found:
+
+            context = ValidationContext(
+                raw_text=raw_text,
+                request=request,
+                metrics=metrics,
+                extraction_result=extraction_res,
+                reply_guard=reply_guard,
+                hidden_statements=hidden,
+                profile_texts=tuple(profile_texts),
+                previous_replies=tuple(check_previous),
+            )
+
+            report = pipeline.validate(context)
+
+            if not report.passed:
+                rejection_reasons.extend(report.rejection_reasons)
+                found = [
+                    f"{result.reason_code}: {result.detail}"
+                    for _, result in report.stage_results
+                    if not result.passed
+                ]
                 problems.extend(found)
-                rejected_replies.append(extraction_res.draft.content)
                 last_problems = tuple(found)
+
+                if extraction_res is not None:
+                    rejected_replies.append(extraction_res.draft.content)
+
                 continue
 
             return InterrogationResponse(
@@ -354,11 +422,17 @@ class InterrogationService:
                 fallback_reason=None,
                 attempts=attempt,
                 problems=tuple(problems),
+                rejection_reasons=report.rejection_reasons,
             )
 
         log.warning("Dialogue fallback for %s: %s", request.request_id, problems)
         return self.fallback_reply(
-            request, "; ".join(problems) or "no usable reply", prompt, self.max_attempts, problems
+            request,
+            "; ".join(problems) or "no usable reply",
+            prompt,
+            self.max_attempts,
+            problems,
+            rejection_reasons=rejection_reasons,
         )
 
     def stream_reply(self, request: DialogueRequest, **context: Any) -> Iterator[dict[str, Any]]:
@@ -405,6 +479,7 @@ class InterrogationService:
         prompt: str = "",
         attempts: int = 1,
         problems: Iterable[str] = (),
+        rejection_reasons: Iterable[str] = (),
     ) -> InterrogationResponse:
         """An in-character deflection that cites no fact or clue (safe to show any time).
 
@@ -470,6 +545,7 @@ class InterrogationService:
             fallback_reason=reason,
             attempts=attempts,
             problems=problems,
+            rejection_reasons=tuple(rejection_reasons),
         )
 
     # Backwards-compatible name used by earlier callers.
