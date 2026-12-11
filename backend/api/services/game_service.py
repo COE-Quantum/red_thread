@@ -33,18 +33,24 @@ from ..schemas.responses import (
 )
 from src.progression.progression_rules import unlocked_stage_ids
 from .guards import SessionGuards
+from .notes_service import NoteService
 from .runtime import CaseRuntime, RuntimeRegistry
 
 __all__ = ["GameService"]
 
 
 class GameService:
-    def __init__(
-        self, registry: RuntimeRegistry, guards: SessionGuards, interview_min_turns: int = 1
+       def __init__(
+        self,
+        registry: RuntimeRegistry,
+        guards: SessionGuards,
+        interview_min_turns: int = 1,
+        notes: NoteService | None = None,
     ) -> None:
         self._registry = registry
         self._guards = guards
         self._interview_min_turns = interview_min_turns
+        self._notes = notes
 
     # --------------------------------------------------------------------- helpers
     def _session(self, session_id: str):
@@ -74,6 +80,8 @@ class GameService:
         runtime, _ = self._session(session_id)
         with self._guards.commit():
             runtime.manager.delete_game_session(session_id)
+            if self._notes is not None:
+                self._notes.forget(session_id)
         return SessionDeleted(session_id=session_id)
 
     # --------------------------------------------------------------------- history
