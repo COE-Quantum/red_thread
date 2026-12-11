@@ -122,5 +122,69 @@ class InterrogationServiceTests(unittest.TestCase):
         self.assertEqual(resp.draft.content, "I heard footsteps at 9:40 PM.")
 
 
+    def test_unauthorized_citation_is_rejected_by_pipeline(self) -> None:
+        engine = MockEngine()
+        engine.token_events = [
+    {
+        "type": "token",
+        "token": (
+            '{"content": "I heard footsteps at 9:40 PM.", '
+            '"cited_fact_ids": ["fact_999"], '
+            '"cited_clue_ids": ["clue_006"]}'
+        ),
+    },
+    {
+        "type": "complete",
+        "metrics": {"eval_count": 25, "prompt_eval_count": 50},
+    },
+]
+
+        service = InterrogationService(engine=engine)
+        response = service.generate_reply(
+            self.request,
+            suspect=self.suspect,
+            knowledge=self.knowledge,
+            revision=1,
+        )
+
+        self.assertTrue(response.is_fallback)
+        self.assertTrue(
+            any(
+                reason.startswith("fact_verification:UNAUTHORISED_CITATION")
+                for reason in response.rejection_reasons
+            )
+        )
+
+    def test_invalid_schema_is_recorded_as_structured_rejection(self) -> None:
+        engine = MockEngine()
+        engine.token_events = [
+    {
+        "type": "token",
+        "token": "This is not valid JSON output.",
+    },
+    {
+        "type": "complete",
+        "metrics": {"eval_count": 25, "prompt_eval_count": 50},
+    },
+]
+
+
+        service = InterrogationService(engine=engine)
+        response = service.generate_reply(
+            self.request,
+            suspect=self.suspect,
+            knowledge=self.knowledge,
+            revision=1,
+        )
+
+        self.assertTrue(response.is_fallback)
+        self.assertTrue(
+            any(
+                reason.startswith("schema:SCHEMA_PARSE_ERROR")
+                for reason in response.rejection_reasons
+            )
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

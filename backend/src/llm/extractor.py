@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import json
@@ -5,15 +6,52 @@ import re
 from dataclasses import dataclass
 from typing import Any, Pattern
 
-from shared.contracts.dialogue import DialogueDraft, DialogueRequest, GenerationMetrics
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from shared.contracts.dialogue import (
+    DialogueDraft,
+    DialogueRequest,
+    GenerationMetrics,
+)
 from shared.contracts.errors import ContractValidationError
 
-FACT_ID_PATTERN: Pattern[str] = re.compile(r"\bfact_\d{3}\b", re.IGNORECASE)
-CLUE_ID_PATTERN: Pattern[str] = re.compile(r"\bclue_\d{3}\b", re.IGNORECASE)
-THINK_TAG_PATTERN: Pattern[str] = re.compile(r"<think>[\s\S]*?</think>", re.IGNORECASE)
-MARKDOWN_JSON_PATTERN: Pattern[str] = re.compile(
-    r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", re.IGNORECASE
+
+FACT_ID_PATTERN: Pattern[str] = re.compile(
+    r"\bfact_\d{3}\b", re.IGNORECASE
 )
+CLUE_ID_PATTERN: Pattern[str] = re.compile(
+    r"\bclue_\d{3}\b", re.IGNORECASE
+)
+THINK_TAG_PATTERN: Pattern[str] = re.compile(
+    r"<think>[\s\S]*?</think>", re.IGNORECASE
+)
+MARKDOWN_JSON_PATTERN: Pattern[str] = re.compile(
+    r"```(?:json)?\s*(\{[\s\S]*?\})\s*```",
+    re.IGNORECASE,
+)
+
+
+class DialogueOutputSchema(BaseModel):
+    """Strict schema for raw LLM dialogue output."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True,
+    )
+
+    content: str = Field(min_length=1, max_length=600)
+    cited_fact_ids: list[str]
+    cited_clue_ids: list[str]
+
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, value: str) -> str:
+        value = value.strip()
+
+        if not value:
+            raise ValueError("content must not be empty.")
+
+        return value
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,9 +64,11 @@ class ExtractionResult:
 
 
 class FactExtractor:
-    """Extracts, sanitizes, and packages LLM interrogation output into DialogueDraft."""
+    """Strictly extracts and validates LLM interrogation output."""
 
     def __init__(self, strip_unauthorized: bool = True) -> None:
+        # Kept for backwards compatibility with existing callers.
+        # Unauthorized citations are now always rejected.
         self.strip_unauthorized = strip_unauthorized
 
     def extract(
@@ -37,70 +77,77 @@ class FactExtractor:
         request: DialogueRequest,
         metrics: GenerationMetrics,
     ) -> ExtractionResult:
+
+        if not isinstance(raw_text, str):
+            raise ContractValidationError(
+                "Model output must be a string.",
+                code="SCHEMA_INVALID_TYPE",
+            )
+
         cleaned_text = self._strip_reasoning_tags(raw_text)
+
         parsed, strategy = self._parse_json_payload(cleaned_text)
 
-        if parsed:
-            content = str(parsed.get("content", "")).strip()
-            raw_facts = self._extract_id_sequence(parsed.get("cited_fact_ids", ()))
-            raw_clues = self._extract_id_sequence(parsed.get("cited_clue_ids", ()))
-        else:
-            strategy = "fallback_regex"
-            content = cleaned_text.strip()
-            raw_facts = tuple(sorted(set(FACT_ID_PATTERN.findall(cleaned_text))))
-            raw_clues = tuple(sorted(set(CLUE_ID_PATTERN.findall(cleaned_text))))
+        if parsed is None:
+            raise ContractValidationError(
+                "Model output is not valid supported JSON.",
+                details=(f"Parsing strategy attempted: {strategy}",),
+                code="SCHEMA_PARSE_ERROR",
+            )
 
-        if not content:
-            content = "..."
+        # Validate the complete output before constructing DialogueDraft.
+        try:
+            validated = DialogueOutputSchema.model_validate(parsed)
+        except ValidationError as exc:
+            raise ContractValidationError(
+                "Model output failed strict schema validation.",
+                details=tuple(
+                    str(error["msg"])
+                    for error in exc.errors()
+                ),
+                code="SCHEMA_VALIDATION_ERROR",
+            ) from exc
 
-        valid_facts: list[str] = []
-        stripped_facts: list[str] = []
-        for fact_id in raw_facts:
-            normalized_fact = fact_id.lower()
-            if request.has_authorized_fact(normalized_fact):
-                if normalized_fact not in valid_facts:
-                    valid_facts.append(normalized_fact)
-            else:
-                if self.strip_unauthorized:
-                    stripped_facts.append(normalized_fact)
-                else:
-                    valid_facts.append(normalized_fact)
+        content = validated.content
+        raw_facts = tuple(validated.cited_fact_ids)
+        raw_clues = tuple(validated.cited_clue_ids)
 
-        valid_clues: list[str] = []
-        stripped_clues: list[str] = []
-        for clue_id in raw_clues:
-            normalized_clue = clue_id.lower()
-            if request.has_presented_clue(normalized_clue):
-                if normalized_clue not in valid_clues:
-                    valid_clues.append(normalized_clue)
-            else:
-                if self.strip_unauthorized:
-                    stripped_clues.append(normalized_clue)
-                else:
-                    valid_clues.append(normalized_clue)
+        # Normalize IDs and remove duplicates without removing
+        # unauthorized citations.
+        fact_ids = tuple(dict.fromkeys(
+            fact_id.lower() for fact_id in raw_facts
+        ))
+        clue_ids = tuple(dict.fromkeys(
+            clue_id.lower() for clue_id in raw_clues
+        ))
 
         draft = DialogueDraft(
             request_id=request.request_id,
             suspect_id=request.suspect_id,
             content=content,
-            cited_fact_ids=tuple(valid_facts),
-            cited_clue_ids=tuple(valid_clues),
+            cited_fact_ids=fact_ids,
+            cited_clue_ids=clue_ids,
             metrics=metrics,
         )
-        draft.validate_against_request(request)
 
         return ExtractionResult(
             draft=draft,
             parse_strategy=strategy,
             raw_content=content,
-            stripped_fact_ids=tuple(stripped_facts),
-            stripped_clue_ids=tuple(stripped_clues),
+            stripped_fact_ids=(),
+            stripped_clue_ids=(),
         )
 
-    def _strip_reasoning_tags(self, text: str) -> str:
+    @staticmethod
+    def _strip_reasoning_tags(text: str) -> str:
         return THINK_TAG_PATTERN.sub("", text).strip()
 
-    def _parse_json_payload(self, text: str) -> tuple[dict[str, Any] | None, str]:
+    def _parse_json_payload(
+        self,
+        text: str,
+    ) -> tuple[dict[str, Any] | None, str]:
+
+        # Strategy 1: Exact JSON.
         try:
             parsed = json.loads(text.strip())
             if isinstance(parsed, dict):
@@ -108,7 +155,9 @@ class FactExtractor:
         except (ValueError, TypeError):
             pass
 
+        # Strategy 2: Markdown-fenced JSON.
         match = MARKDOWN_JSON_PATTERN.search(text)
+
         if match:
             try:
                 parsed = json.loads(match.group(1).strip())
@@ -117,27 +166,47 @@ class FactExtractor:
             except (ValueError, TypeError):
                 pass
 
+        # Strategy 3: JSON object enclosed in surrounding text.
         first_brace = text.find("{")
         last_brace = text.rfind("}")
-        if first_brace != -1 and last_brace != -1 and first_brace < last_brace:
-            snippet = text[first_brace : last_brace + 1]
+
+        if (
+            first_brace != -1
+            and last_brace != -1
+            and first_brace < last_brace
+        ):
+            snippet = text[first_brace:last_brace + 1]
+
             try:
                 parsed = json.loads(snippet)
+
                 if isinstance(parsed, dict):
                     return parsed, "enclosed_object"
+
             except (ValueError, TypeError):
                 pass
 
-        return None, "fallback_regex"
+        # No fallback_regex: unformatted prose must be rejected.
+        return None, "unsupported_or_malformed_json"
 
     @staticmethod
     def _extract_id_sequence(value: Any) -> tuple[str, ...]:
+        """Retained for backwards compatibility with older callers."""
+
         if isinstance(value, (list, tuple)):
-            items: list[str] = []
-            for item in value:
-                if isinstance(item, str) and item.strip():
-                    items.append(item.strip())
-            return tuple(items)
+            return tuple(
+                item.strip()
+                for item in value
+                if isinstance(item, str) and item.strip()
+            )
+
         if isinstance(value, str):
-            return tuple(re.findall(r"(?:fact|clue)_\d{3}", value, re.IGNORECASE))
+            return tuple(
+                re.findall(
+                    r"(?:fact|clue)_\d{3}",
+                    value,
+                    re.IGNORECASE,
+                )
+            )
+
         return ()

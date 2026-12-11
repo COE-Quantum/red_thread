@@ -455,3 +455,85 @@ def _term_pattern(term: str) -> str:
 
 def _grams(words: list[str], size: int) -> set[tuple[str, ...]]:
     return {tuple(words[i : i + size]) for i in range(len(words) - size + 1)}
+
+def validate_fact_stage(draft, request, guard=None) -> tuple[str, str] | None:
+    """Validate citation authorization and grounded details."""
+
+    for fact_id in draft.cited_fact_ids:
+        if not request.has_authorized_fact(fact_id):
+            return "UNAUTHORISED_CITATION", f"Unauthorized fact citation: {fact_id}"
+
+    for clue_id in draft.cited_clue_ids:
+        if not request.has_presented_clue(clue_id):
+            return "UNAUTHORISED_CITATION", f"Unauthorized clue citation: {clue_id}"
+
+    if guard is not None:
+        if guard.error:
+            return "VALIDATION_ERROR", guard.error
+        if _ungrounded(_norm(draft.content), guard):
+            return "UNGROUNDED_DETAIL", "Reply contains an ungrounded name, time or number."
+
+    return None
+
+
+def validate_hidden_knowledge_stage(
+    content, hidden_statements=(), profile_texts=(), guard=None
+) -> tuple[str, str] | None:
+    """Reject hidden facts, confessions and prompt leakage."""
+
+    text = _norm(content)
+    lower = text.lower()
+
+    if _leaks_hidden_fact(
+        text, tuple(hidden_statements), _profile_grams(profile_texts)
+    ):
+        return "HIDDEN_KNOWLEDGE", "Reply repeats a hidden fact."
+
+    if guard is not None:
+        if guard.error:
+            return "VALIDATION_ERROR", guard.error
+
+        words = _words(text)
+
+        if (
+            (guard.blocked_terms is not None and guard.blocked_terms.search(lower))
+            or (_grams(words, CRITICAL_LEAK_WINDOW) & guard.critical_grams)
+        ):
+            return "HIDDEN_KNOWLEDGE", "Reply reveals restricted knowledge."
+
+        if _CONFESSION.search(lower):
+            return "CONFESSION", "Reply contains a first-person confession."
+
+        if _PROMPT_MARKERS.search(lower) or (
+            _grams(words, LEAK_WINDOW) & guard.prompt_grams
+        ):
+            return "PROMPT_LEAK", "Reply exposes internal instructions."
+
+    return None
+
+
+def validate_style_stage(
+    content, player_question="", previous_replies=()
+) -> tuple[str, str] | None:
+    """Validate reply length, character and conversational style."""
+
+    text = (content or "").strip()
+
+    if len(text) < 2 or text == "...":
+        return "EMPTY_REPLY", "Reply is empty."
+
+    if len(text) > MAX_REPLY_CHARS:
+        return "REPLY_TOO_LONG", "Reply exceeds the character limit."
+
+    if _AI_SPEAK.search(text):
+        return "OUT_OF_CHARACTER", "Reply breaks character."
+
+    if len(_words(player_question)) >= 3 and (
+        _words(text) == _words(player_question)
+    ):
+        return "QUESTION_ECHO", "Reply echoes the player's question."
+
+    if _repeats_previous_reply(text, previous_replies):
+        return "REPEATED_REPLY", "Reply repeats previous dialogue."
+
+    return None
