@@ -63,8 +63,8 @@ def build_container(settings: Settings, llm_engine: Any | None = None) -> AppCon
         dialogue=DialogueService(
             registry, guards, engine, settings.dialogue_timeout_s, settings.llm_concurrency,
             reply_validation=settings.reply_validation,
-            notes=notes
         ),
+        notes=notes,
     )
 
 
@@ -89,6 +89,8 @@ def _dialogue(request: Request) -> DialogueService:
 
 def _notes(request: Request) -> NoteService:
     return _container(request).notes
+
+
 RequestId = Annotated[str, Depends(_request_id)]
 Container = Annotated[AppContainer, Depends(_container)]
 Registry = Annotated[RuntimeRegistry, Depends(_registry)]
