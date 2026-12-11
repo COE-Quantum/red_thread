@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, getOrCreateSession, streamDialogue } from "./api";
 import { presentClue, presentSuspect } from "./story";
-
+import useTypewriter from "./hooks/useTypewriter";
 const menu = [
   ["overview", "Dashboard", "⌂"],
   ["suspects", "NPCs", "♙"],
@@ -109,9 +109,15 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
 
   // Keep the newest message in view as questions are added and replies stream in.
   useLayoutEffect(() => {
-    const log = chatLogRef.current;
-    if (log && followChat.current) log.scrollTop = log.scrollHeight;
-  }, [messages, npc?.id, section]);
+  const log = chatLogRef.current;
+
+  if (!log || !followChat.current) return;
+
+  log.scrollTo({
+    top: log.scrollHeight,
+    behavior: "instant",
+  });
+}, [messages, npc?.id, section]);
 
   function go(s) {
     setSection(s);
@@ -187,7 +193,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
       ...p,
       [npcId]: [
         ...(p[npcId] || []),
-        { question: clean, answer: "", presented: presentedNames, presentedIds: cluesToSend, pending: true },
+        { question: clean, answer: "", presented: presentedNames, presentedIds: cluesToSend, pending: true, animate: true },
       ],
     }));
     const body = {
@@ -525,19 +531,38 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                                 Ask again
                               </button>
                             </>
-                          ) : m.pending && !m.answer ? (
-                            <Thinking
-                              moods={
-                                m.presented?.length
-                                  ? ["examining the evidence", ...npc.thinking]
-                                  : npc.thinking
-                              }
-                            />
                           ) : (
-                            <p>
-                              {m.answer}
-                              {m.pending && <span className="caret" aria-hidden="true" />}
-                            </p>
+                            <div>
+                              {m.pending && !m.answer&& (
+                                <Thinking
+                                moods={
+                                  m.presented?.length
+                                  ?["examining the evidence", ...npc.thinking]
+                                  : npc.thinking
+                                }
+                                />
+                              )}
+                              <TypewriterReply
+                              text={m.answer}
+                              pending={m.pending}
+                              animate={m.animate}
+                              onTypingUpdate={() => {
+                                const log = chatLogRef.current;
+                                if(log && followChat.current) {
+                                  log.scrollTop = log.scrollHeight;
+                                }
+                              }}
+                              onAnimationComplete={() => {
+                                setMessages((p) => {
+                                  const list = [...(p[npc.id] || [])];
+                                  if(list[i]) {
+                                    list[i] = { ...list[i], animate: false };
+                                  }
+                                  return { ...p, [npc.id]: list };
+                                });
+                              }}
+                              />
+                            </div>
                           )}
                         </div>
                       </React.Fragment>
@@ -858,5 +883,82 @@ function Thinking({ moods }) {
         <i />
       </span>
     </p>
+  );
+}
+
+
+function TypewriterReply({
+  text,
+  pending,
+  animate = false,
+  onTypingUpdate,
+  onAnimationComplete,
+}) {
+  const { displayedText, isTyping, skip } = useTypewriter(
+    text,
+    30,
+    pending
+  );
+
+  const onTypingUpdateRef = useRef(onTypingUpdate);
+  const onAnimationCompleteRef = useRef(onAnimationComplete);
+
+  onTypingUpdateRef.current = onTypingUpdate;
+  onAnimationCompleteRef.current = onAnimationComplete;
+
+  useEffect(() => {
+    onTypingUpdateRef.current?.();
+  }, [displayedText]);
+
+  useEffect(() => {
+    if (!pending && animate && !isTyping) {
+      onAnimationCompleteRef.current?.();
+    }
+  }, [pending, animate, isTyping]);
+
+  useEffect(() => {
+    if (!animate || (!pending && !isTyping)) return;
+
+    function handleKeyDown(e) {
+      if (e.code !== "Space" && e.key !== "Enter") return;
+
+      const target = e.target;
+
+      if (
+        target.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        target.closest?.("button, a, [role='button']")
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+      skip();
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [animate, pending, isTyping, skip]);
+
+  if (!animate) {
+    return <span>{text}</span>;
+  }
+
+  return (
+    <span
+      className="typewriter-reply"
+      tabIndex={0}
+      onClick={skip}
+      title="Click or press Space / Enter to skip"
+    >
+      {displayedText}
+      {text && (pending || isTyping) && (
+        <span className="caret" aria-hidden="true" />
+      )}
+    </span>
   );
 }
