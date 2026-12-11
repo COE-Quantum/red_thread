@@ -6,6 +6,7 @@ from fastapi import APIRouter
 
 from ..dependencies import Registry, RequestId
 from ..envelope import success
+from ..errors import ApiError
 from ..presenters import present_event, present_fact, present_suspect
 from ..schemas.responses import (
     ApiEnvelope,
@@ -13,12 +14,21 @@ from ..schemas.responses import (
     CaseSummary,
     FactPublic,
     ListData,
+    MotiveOptionPublic,
     SuspectPublic,
     TimelineEventPublic,
 )
 from ._common import ERROR_RESPONSES, CaseIdPath
 
 router = APIRouter(prefix="/cases", tags=["Cases"], responses=ERROR_RESPONSES)
+
+@router.get("/{case_id}/motive-options", response_model=ApiEnvelope[ListData[MotiveOptionPublic]])
+def list_motive_options(case_id: CaseIdPath, request_id: RequestId, registry: Registry):
+    options = registry.get(case_id).motive_options
+    if options is None:
+        raise ApiError(500, "RESOLUTION_UNAVAILABLE", "Motive options are unavailable for this case")
+    items = [MotiveOptionPublic(motive_id=option.motive_id, text=option.text) for option in options]
+    return _list(request_id, MotiveOptionPublic, items)
 
 
 def _list(request_id: str, model, items: list):
