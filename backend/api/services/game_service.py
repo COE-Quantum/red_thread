@@ -1,8 +1,3 @@
-"""Session lifecycle, clues, evidence, interviews and progression views.
-
-Every state change goes through ``GameStateManager``, which in turn defers to the
-``ProgressionManager``. This service never edits ``GameState`` itself.
-"""
 
 from __future__ import annotations
 
