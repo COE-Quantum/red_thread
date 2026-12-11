@@ -1,8 +1,11 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 function useTypewriter(text = "", speed = 30, pending = false) {
-  const [displayedText, setDisplayedText] = useState("");
+  const [displayedText, setDisplayedText] = useState(() =>
+    pending ? "" : text
+  );
+
   const [skipped, setSkipped] = useState(false);
   const latestText = useRef(text);
 
@@ -15,13 +18,8 @@ function useTypewriter(text = "", speed = 30, pending = false) {
     }
 
     setDisplayedText((current) => {
-      if (text.startsWith(current)) {
-        return current;
-      }
-
-      if (current.startsWith(text)) {
-        return text;
-      }
+      if (text.startsWith(current)) return current;
+      if (current.startsWith(text)) return text;
 
       let commonLength = 0;
 
@@ -49,9 +47,7 @@ function useTypewriter(text = "", speed = 30, pending = false) {
         let base = current;
 
         if (!target.startsWith(current)) {
-          if (current.startsWith(target)) {
-            return target;
-          }
+          if (current.startsWith(target)) return target;
 
           let commonLength = 0;
 
@@ -65,13 +61,11 @@ function useTypewriter(text = "", speed = 30, pending = false) {
 
           base = target.slice(0, commonLength);
         }
-
+        if (!pending) {
+          return target;
+        }
         const remaining = target.length - base.length;
-        const step =
-          pending && remaining > 20
-            ? Math.min(3, Math.ceil(remaining / 5))
-            : 1;
-
+        const step = Math.max(5, Math.ceil(remaining / 15));
         return target.slice(
           0,
           Math.min(target.length, base.length + step)
@@ -82,14 +76,15 @@ function useTypewriter(text = "", speed = 30, pending = false) {
     return () => clearInterval(timer);
   }, [speed, pending, skipped]);
 
-  function skip() {
+  const skip = useCallback(() => {
     setSkipped(true);
     setDisplayedText(latestText.current);
-  }
+  }, []);
 
+  const visibleText = skipped ? text : displayedText;
   const isTyping = !skipped && displayedText !== text;
 
-  return { displayedText, isTyping, skip };
+  return { displayedText: visibleText, isTyping, skip };
 }
 
 export default useTypewriter;
