@@ -292,12 +292,12 @@ class ResolutionData(BaseModel):
         "incomplete_case",
         "wrongful_accusation",
     ]
-    score: int
-    max_score: int
-    culprit_correct: bool
-    motive_correct: bool
-    submitted_essential_clue_ids: list[str]
-    missing_essential_clue_ids: list[str]
+    score: int | None = None
+    max_score: int | None = None
+    culprit_correct: bool | None = None
+    motive_correct: bool | None = None
+    submitted_essential_clue_ids: list[str] | None = None
+    missing_essential_clue_ids: list[str] | None = None
     explanation: str
     timeline: list[ResolutionTimelineItem]
     revealed_facts: list[ResolutionFactItem]

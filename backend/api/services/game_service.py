@@ -253,7 +253,11 @@ class GameService:
             interviews_total=len(engine.case.suspect_ids),
             conversations=present_conversations(history),
         )
-#---- Accusation & resolution module added functions ----
+    # -----------------------------------------------------------------
+    # Accusation & resolution
+
+    MAX_ACCUSATION_ATTEMPTS = 3
+
     def accuse(
         self,
         session_id: str,
@@ -261,23 +265,34 @@ class GameService:
         motive_id: str,
         supporting_clue_ids: list[str],
         expected_revision: int | None,
-        ) -> ResolutionData:
+    ) -> ResolutionData:
+        runtime, _ = self._session(session_id)
 
-         runtime, state = self._session(session_id)
+        with self._guards.commit():
+            session = runtime.repository.get(session_id)
+            state = session.state
 
-         with self._guards.commit():
-            state = runtime.manager.get_game_state(session_id)
-
-            if expected_revision is not None and expected_revision != state.revision:
+            if state.status != "active":
                 raise ApiError(
-                    409, "REVISION_CONFLICT",
-                    "Reload the session and try again",
+                    409,
+                    "GAME_NOT_ACTIVE",
+                    "The game session is no longer active",
                 )
 
-            undiscovered = set(supporting_clue_ids) - set(state.discovered_clue_ids)
-            if undiscovered:
+            if (
+                expected_revision is not None
+                and expected_revision != state.revision
+            ):
                 raise ApiError(
-                    403, "CLUE_NOT_DISCOVERED",
+                    409,
+                    "REVISION_CONFLICT",
+                    "The game state was changed. Reload and try again.",
+                )
+
+            if set(supporting_clue_ids) - set(state.discovered_clue_ids):
+                raise ApiError(
+                    403,
+                    "CLUE_NOT_DISCOVERED",
                     "Only discovered clues can support an accusation",
                 )
 
@@ -291,61 +306,90 @@ class GameService:
                 )
             )
 
+            attempts = session.accusation_attempts + 1
+
             if debrief.verdict == AccusationVerdict.PERFECT_CONVICTION:
                 status = "completed"
+
             elif debrief.verdict == AccusationVerdict.WRONGFUL_ACCUSATION:
                 status = "failed"
+
             else:
-                status = "active"
+                status = (
+                    "failed"
+                    if attempts >= self.MAX_ACCUSATION_ATTEMPTS
+                    else "active"
+                )
 
             change = runtime.manager.resolve_game_session(
-                session_id, debrief, status, expected_revision
+                session_id,
+                debrief,
+                status,
+                expected_revision,
+                accusation_attempts=attempts,
             )
 
-         return self._resolution_data(session_id, debrief, change.state)
+        return self._resolution_data(
+            session_id,
+            debrief,
+            change.state,
+        )
 
     def get_resolution(self, session_id: str) -> ResolutionData:
         runtime, state = self._session(session_id)
         debrief = runtime.manager.get_resolution(session_id)
+
         return self._resolution_data(session_id, debrief, state)
 
     @staticmethod
     def _resolution_data(session_id, debrief, state):
         terminal = state.status != "active"
 
-        return ResolutionData(
-            session_id=session_id,
-            case_id=debrief.case_id,
-            verdict=debrief.verdict.value,
-            score=debrief.score,
-            max_score=debrief.max_score,
-            culprit_correct=debrief.culprit_correct,
-            motive_correct=debrief.motive_correct,
-            submitted_essential_clue_ids=list(
-                debrief.submitted_essential_clue_ids
+        result = {
+            "session_id": session_id,
+            "case_id": debrief.case_id,
+            "verdict": debrief.verdict.value,
+            "explanation": (
+                debrief.explanation
+                if terminal
+                else "Your case isn't strong enough yet."
             ),
-            missing_essential_clue_ids=list(
-                debrief.missing_essential_clue_ids
-            ),
-            explanation=debrief.explanation,
-            timeline=[
-                ResolutionTimelineItem(
-                    timeline_event_id=item.timeline_event_id,
-                    timestamp=item.timestamp,
-                    certainty=item.certainty,
-                    event_description=item.event_description,
-                    involved_entity_ids=list(item.involved_entity_ids),
-                    related_fact_ids=list(item.related_fact_ids),
-                )
-                for item in debrief.timeline
-            ] if terminal else [],
-            revealed_facts=[
-                ResolutionFactItem(
-                    fact_id=item.fact_id,
-                    statement=item.statement,
-                )
-                for item in debrief.revealed_facts
-            ] if terminal else [],
-            status=state.status,
-            revision=state.revision,
-)
+            "timeline": [],
+            "revealed_facts": [],
+            "status": state.status,
+            "revision": state.revision,
+        }
+
+        if terminal:
+            result.update({
+                "score": debrief.score,
+                "max_score": debrief.max_score,
+                "culprit_correct": debrief.culprit_correct,
+                "motive_correct": debrief.motive_correct,
+                "submitted_essential_clue_ids": list(
+                    debrief.submitted_essential_clue_ids
+                ),
+                "missing_essential_clue_ids": list(
+                    debrief.missing_essential_clue_ids
+                ),
+                "timeline": [
+                    ResolutionTimelineItem(
+                        timeline_event_id=item.timeline_event_id,
+                        timestamp=item.timestamp,
+                        certainty=item.certainty,
+                        event_description=item.event_description,
+                        involved_entity_ids=list(item.involved_entity_ids),
+                        related_fact_ids=list(item.related_fact_ids),
+                    )
+                    for item in debrief.timeline
+                ],
+                "revealed_facts": [
+                    ResolutionFactItem(
+                        fact_id=item.fact_id,
+                        statement=item.statement,
+                    )
+                    for item in debrief.revealed_facts
+                ],
+            })
+
+        return result

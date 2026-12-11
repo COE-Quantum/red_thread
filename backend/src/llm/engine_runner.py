@@ -68,9 +68,10 @@ class EngineConfig:
     connect_timeout_s: float = 5.0
     read_timeout_s: float = 10.0          # max silence between two streamed chunks (warm model)
     request_timeout_s: float = 60.0       # non-streaming generate(): wait for the full answer
-    cold_start_timeout_s: float = 120.0   # first request after start: the model may still be loading
-    total_deadline_s: float = 30.0        # hard cap on one whole streamed generation
-    keep_alive: str = "5m"
+    cold_start_timeout_s: float = 120.0   # first token while the model may be loading
+    first_token_timeout_s: float = 30.0   # warm-model prompt processing before the first token
+    total_deadline_s: float = 30.0        # generation budget after the first token
+    keep_alive: str = "30m"
     num_ctx: int = 4096
     num_predict: int = 140
     temperature: float = 0.65
@@ -97,8 +98,9 @@ class EngineConfig:
                 read_timeout_s=float(os.getenv("LLM_READ_TIMEOUT_S", "10")),
                 request_timeout_s=float(os.getenv("LLM_REQUEST_TIMEOUT_S", "60")),
                 cold_start_timeout_s=float(os.getenv("LLM_COLD_START_TIMEOUT_S", "120")),
+                first_token_timeout_s=float(os.getenv("LLM_FIRST_TOKEN_TIMEOUT_S", "30")),
                 total_deadline_s=float(os.getenv("LLM_TOTAL_DEADLINE_S", "30")),
-                keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "5m"),
+                keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
                 num_ctx=int(os.getenv("LLM_NUM_CTX", "4096")),
                 num_predict=int(os.getenv("LLM_NUM_PREDICT", "140")),
                 temperature=float(os.getenv("LLM_TEMPERATURE", "0.65")),
@@ -131,7 +133,7 @@ class EngineConfig:
         if self.backend == "ollama" and not self.ollama_model:
             raise EngineConfigurationError("OLLAMA_MODEL cannot be empty.")
         if min(self.connect_timeout_s, self.read_timeout_s, self.request_timeout_s,
-               self.cold_start_timeout_s, self.total_deadline_s) <= 0:
+               self.cold_start_timeout_s, self.first_token_timeout_s, self.total_deadline_s) <= 0:
             raise EngineConfigurationError("All timeouts and deadlines must be greater than zero.")
         if self.num_ctx <= 0 or self.num_predict <= 0:
             raise EngineConfigurationError("LLM_NUM_CTX and LLM_NUM_PREDICT must be greater than zero.")
@@ -145,6 +147,27 @@ class EngineConfig:
             raise EngineConfigurationError("LLM_NUM_THREAD must be greater than zero when set.")
         if self.num_gpu is not None and self.num_gpu < 0:
             raise EngineConfigurationError("LLM_NUM_GPU cannot be negative.")
+
+
+def parse_keep_alive(value: str | int | float) -> Optional[float]:
+    """Convert Ollama keep_alive values to seconds; None means never unload."""
+    if isinstance(value, (int, float)):
+        seconds = float(value)
+    else:
+        raw = str(value).strip().lower()
+        if raw == "-1":
+            return None
+        if not raw:
+            raise ValueError("keep_alive cannot be empty")
+        unit = raw[-1]
+        if unit in {"s", "m", "h"}:
+            amount = float(raw[:-1])
+            seconds = amount * {"s": 1, "m": 60, "h": 3600}[unit]
+        else:
+            seconds = float(raw)
+    if seconds < 0:
+        return None
+    return seconds
 
 
 def _optional_int_env(name: str) -> Optional[int]:
@@ -241,7 +264,7 @@ def _normalize_response_format(response_format: Any) -> Optional[Any]:
 class LocalLLMEngine:
     """Small backend adapter with a stable interface for the integration team."""
 
-    def __init__(self, config: Optional[EngineConfig] = None, session: Optional[requests.Session] = None):
+    def __init__(self, config: Optional[EngineConfig] = None, session: Optional[requests.Session] = None, clock=time.monotonic):
         self.config = config or EngineConfig.from_env()
         self.config.validate()
         self.session = session or requests.Session()
@@ -250,6 +273,25 @@ class LocalLLMEngine:
         # False until one generation has succeeded. While False, the model may still be loading
         # from disk, so requests get the longer cold-start timeout instead of the 10 s warm one.
         self._warm = False
+        self._warm_at: Optional[float] = None
+        self._clock = clock
+
+    @property
+    def is_warm(self) -> bool:
+        if not self._warm:
+            return False
+        ttl = parse_keep_alive(self.config.keep_alive) if self.config.backend == "ollama" else None
+        if ttl is not None and self._warm_at is not None and self._clock() - self._warm_at >= ttl:
+            self._warm = False
+            self._warm_at = None
+        return self._warm
+
+    def mark_warm(self) -> None:
+        self._warm = True
+        self._warm_at = self._clock()
+
+    def _mark_generation_success(self) -> None:
+        self.mark_warm()
 
     # ------------------------------------------------------------------ HTTP plumbing
     def _get(self, path: str) -> requests.Response:
@@ -297,9 +339,19 @@ class LocalLLMEngine:
             raise EngineUnavailableError(f"Local {self.config.backend} request failed: {exc}") from exc
 
     def _generation_read_timeout(self, streaming: bool) -> float:
-        if not self._warm:
+        if not self.is_warm:
             return self.config.cold_start_timeout_s
-        return self.config.read_timeout_s if streaming else self.config.request_timeout_s
+        return self.config.first_token_timeout_s if streaming else self.config.request_timeout_s
+
+    @staticmethod
+    def _set_stream_read_timeout(response: requests.Response, timeout_s: float) -> None:
+        """After the first token, restore the shorter between-token socket timeout."""
+        try:
+            sock = response.raw._fp.fp.raw._sock
+            sock.settimeout(timeout_s)
+        except (AttributeError, OSError):
+            # Requests/urllib3 internals vary; the initial timeout still protects TTFT.
+            pass
 
     # ------------------------------------------------------------------ diagnostics
     def check_health(self) -> bool:
@@ -418,7 +470,7 @@ class LocalLLMEngine:
         message = _extract_error(body)
         if message:
             _raise_backend_error(message)
-        self._warm = True
+        self._mark_generation_success()
         return {"warm": True, "elapsed_ms": round((time.perf_counter() - started) * 1000, 1)}
 
     # ------------------------------------------------------------------ generation
@@ -448,7 +500,7 @@ class LocalLLMEngine:
             text, metrics = body.get("content", ""), _llama_metrics(body)
         if not text:
             raise EmptyCompletionError("The local engine returned an empty completion.")
-        self._warm = True
+        self._mark_generation_success()
         return {"text": text, "truncated": bool(metrics.get("truncated")), "metrics": metrics}
 
     def generate(self, prompt: str, response_format: Any = None) -> str:
@@ -477,7 +529,9 @@ class LocalLLMEngine:
             return
 
         started = time.perf_counter()
-        deadline = self.config.total_deadline_s if self._warm else self.config.cold_start_timeout_s
+        warm_at_start = self.is_warm
+        first_token_budget = self.config.first_token_timeout_s if warm_at_start else self.config.cold_start_timeout_s
+        generation_started: Optional[float] = None
         first_token_ms: Optional[float] = None
         chunks = []
         final_metrics: Dict[str, Any] = {}
@@ -485,11 +539,11 @@ class LocalLLMEngine:
         response: Optional[requests.Response] = None
 
         def check_deadline() -> None:
-            if time.perf_counter() - started > deadline:
-                raise EngineTimeoutError(f"Generation exceeded the {deadline:g}s total deadline.")
+            if generation_started is not None and time.perf_counter() - generation_started > self.config.total_deadline_s:
+                raise EngineTimeoutError(f"Generation exceeded the {self.config.total_deadline_s:g}s total deadline.")
 
         try:
-            read_timeout = self._generation_read_timeout(streaming=True)
+            read_timeout = first_token_budget
             if self.config.backend == "ollama":
                 response = self._post(
                     "/api/generate", self._ollama_payload(prompt, True, response_format),
@@ -509,6 +563,8 @@ class LocalLLMEngine:
                     if token:
                         if first_token_ms is None:
                             first_token_ms = (time.perf_counter() - started) * 1000
+                            generation_started = time.perf_counter()
+                            self._set_stream_read_timeout(response, self.config.read_timeout_s)
                         chunks.append(token)
                         yield {"type": "token", "token": token, "ttft_ms": round(first_token_ms, 3) if len(chunks) == 1 else None}
                     if data.get("done"):
@@ -539,6 +595,8 @@ class LocalLLMEngine:
                     if token:
                         if first_token_ms is None:
                             first_token_ms = (time.perf_counter() - started) * 1000
+                            generation_started = time.perf_counter()
+                            self._set_stream_read_timeout(response, self.config.read_timeout_s)
                         chunks.append(token)
                         yield {"type": "token", "token": token, "ttft_ms": round(first_token_ms, 3) if len(chunks) == 1 else None}
                     if data.get("stop") or data.get("timings"):
@@ -554,7 +612,7 @@ class LocalLLMEngine:
             if first_token_ms is not None:
                 final_metrics["client_ttft_ms"] = round(first_token_ms, 3)
             final_metrics["generated_characters"] = sum(len(part) for part in chunks)
-            self._warm = True
+            self._mark_generation_success()
             yield {
                 "type": "complete",
                 "text": "".join(chunks),

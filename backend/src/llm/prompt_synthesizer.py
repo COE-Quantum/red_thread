@@ -34,6 +34,7 @@ _VOICE_RULES = (
     "- For investigation details (the murder, timelines, motives, suspects, or evidence), state only facts and clues explicitly provided below. Never confess or invent investigative facts.\n"
     "- Speak strictly as a guarded human suspect under questioning — never use customer-service or AI-assistant greetings, and never mention fact or clue IDs inside \"content\".\n"
     "- Never reuse sentences, clauses, or stock wording from [DIALOGUE HISTORY].\n"
+    "- Never copy the wording of the examples. Do not repeat your earlier answers.\n"
     "- Reply in English, 1 to 3 sentences, spoken dialogue only."
 )
 _REACTION_RULE = (
@@ -474,7 +475,9 @@ def build_prompt(
         )
         retry_block = (
             f"\n[RETRY REQUIREMENT]{reason_line}"
-            f"{banned_lines}\n{_RETRY_FRESH}\n"
+            f"{banned_lines}\nYou already said:\n"
+            + "\n".join(f'- "{item}"' for item in avoid_list)
+            + f"\n{_RETRY_FRESH}\n"
         )
     case_title = _resolve_case_title(case_id, DEFAULT_CASE_DATA_DIR)
 
@@ -486,6 +489,9 @@ You are being interrogated in {case_title}.
 [CHARACTER PROFILE & BACKGROUND]
 {background}{public_line}
 Relationship to victim: {relationship}
+
+[FORMAT EXAMPLES — STRUCTURE ONLY; NEVER COPY THE WORDING]
+{render_few_shot_examples()}
 
 [VOICE AND SPEECH DIRECTIVES]
 {speech_str}

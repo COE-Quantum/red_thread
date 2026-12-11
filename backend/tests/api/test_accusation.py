@@ -3,10 +3,11 @@ from dataclasses import replace
 import pytest
 
 from src.game_state.state_repository import GameSession
-from .conftest import API, new_session, ok
+from .conftest import API, err, new_session, ok
 
 
 def seed_discovered_clues(client, session_id):
+    """Seed discovered clues for tests that need evidence."""
     runtime = client.app.state.container.registry.get("case_001")
     stored = runtime.repository.get(session_id)
 
@@ -19,6 +20,21 @@ def seed_discovered_clues(client, session_id):
     runtime.repository.save(
         GameSession(state, stored.dialogue_history, stored.resolution),
         stored.revision,
+    )
+
+
+def accuse(client, session_id, **overrides):
+    body = {
+        "suspect_id": "suspect_003",
+        "motive_id": "motive_hide_profiling_role",
+        "supporting_clue_ids": [],
+        "expected_revision": 0,
+    }
+    body.update(overrides)
+
+    return client.post(
+        f"{API}/sessions/{session_id}/accuse",
+        json=body,
     )
 
 
@@ -49,18 +65,13 @@ def test_accusation_verdicts(client, suspect, motive, verdict, status):
     session_id = new_session(client)
     seed_discovered_clues(client, session_id)
 
-    response = client.post(
-        f"{API}/sessions/{session_id}/accuse",
-        json={
-            "suspect_id": suspect,
-            "motive_id": motive,
-            "supporting_clue_ids": [
-                "clue_020",
-                "clue_021",
-                "clue_022",
-            ],
-            "expected_revision": 1,
-        },
+    response = accuse(
+        client,
+        session_id,
+        suspect_id=suspect,
+        motive_id=motive,
+        supporting_clue_ids=["clue_020", "clue_021", "clue_022"],
+        expected_revision=1,
     )
 
     result = ok(response)
@@ -70,3 +81,187 @@ def test_accusation_verdicts(client, suspect, motive, verdict, status):
 
     saved = ok(client.get(f"{API}/sessions/{session_id}/resolution"))
     assert saved["verdict"] == verdict
+
+
+def test_incomplete_accusation_does_not_leak_solution(client):
+    session_id = new_session(client)
+
+    result = ok(accuse(client, session_id))
+
+    assert result["status"] == "active"
+    assert result["explanation"] == "Your case isn't strong enough yet."
+
+    for field in (
+        "culprit_correct",
+        "motive_correct",
+        "missing_essential_clue_ids",
+    ):
+        assert field not in result
+
+    assert result["timeline"] == []
+    assert result["revealed_facts"] == []
+
+
+def test_third_incomplete_accusation_ends_game(client):
+    session_id = new_session(client)
+
+    first = ok(accuse(client, session_id, expected_revision=0))
+    assert first["status"] == "active"
+    assert first["revision"] == 1
+
+    second = ok(accuse(client, session_id, expected_revision=1))
+    assert second["status"] == "active"
+    assert second["revision"] == 2
+
+    third = ok(accuse(client, session_id, expected_revision=2))
+    assert third["status"] == "failed"
+    assert third["revision"] == 3
+
+    # Full resolution details are available only after game over.
+    assert "culprit_correct" in third
+    assert "motive_correct" in third
+    assert "missing_essential_clue_ids" in third
+
+
+def test_incomplete_accusation_cannot_be_retried_after_third_attempt(client):
+    session_id = new_session(client)
+
+    for revision in range(3):
+        ok(accuse(client, session_id, expected_revision=revision))
+
+    err(
+        accuse(client, session_id, expected_revision=3),
+        409,
+        "GAME_NOT_ACTIVE",
+    )
+
+
+def test_undiscovered_supporting_clue_is_rejected(client):
+    session_id = new_session(client)
+
+    err(
+        accuse(
+            client,
+            session_id,
+            supporting_clue_ids=["clue_001"],
+        ),
+        403,
+        "CLUE_NOT_DISCOVERED",
+    )
+
+
+def test_unknown_session_accusation_is_404(client):
+    err(
+        accuse(client, "missing"),
+        404,
+        "SESSION_NOT_FOUND",
+    )
+
+
+def test_unknown_session_resolution_is_404(client):
+    err(
+        client.get(f"{API}/sessions/missing/resolution"),
+        404,
+        "SESSION_NOT_FOUND",
+    )
+
+
+def test_unknown_suspect_is_404(client):
+    response = accuse(
+        client,
+        new_session(client),
+        suspect_id="suspect_999",
+    )
+
+    assert response.status_code == 404
+
+
+def test_unknown_motive_is_404(client):
+    response = accuse(
+        client,
+        new_session(client),
+        motive_id="motive_999",
+    )
+
+    assert response.status_code == 404
+
+
+def test_resolution_before_accusation_is_404(client):
+    session_id = new_session(client)
+
+
+    err(
+        client.get(f"{API}/sessions/{session_id}/resolution"),
+        404,
+        "RESOURCE_NOT_FOUND",
+    )
+
+
+def test_stale_revision_is_rejected(client):
+    session_id = new_session(client)
+
+    err(
+        accuse(client, session_id, expected_revision=7),
+        409,
+        "REVISION_CONFLICT",
+    )
+
+
+def test_accusation_after_completed_game_is_rejected(client):
+    session_id = new_session(client)
+    seed_discovered_clues(client, session_id)
+
+    result = ok(
+        accuse(
+            client,
+            session_id,
+            supporting_clue_ids=["clue_020", "clue_021", "clue_022"],
+            expected_revision=1,
+        )
+    )
+
+    assert result["status"] == "completed"
+
+    err(
+        accuse(client, session_id, expected_revision=result["revision"]),
+        409,
+        "GAME_NOT_ACTIVE",
+    )
+
+
+def test_duplicate_supporting_clue_ids_are_rejected(client):
+    session_id = new_session(client)
+
+    err(
+        accuse(
+            client,
+            session_id,
+            supporting_clue_ids=["clue_020", "clue_020"],
+        ),
+        422,
+        "REQUEST_VALIDATION_ERROR",
+    )
+
+
+def test_empty_supporting_clue_list_is_allowed(client):
+    session_id = new_session(client)
+
+    result = ok(
+        accuse(
+            client,
+            session_id,
+            supporting_clue_ids=[],
+        )
+    )
+
+    assert result["status"] == "active"
+
+
+def test_active_resolution_does_not_expose_timeline_or_facts(client):
+    session_id = new_session(client)
+
+    result = ok(accuse(client, session_id))
+
+    assert result["status"] == "active"
+    assert result["timeline"] == []
+    assert result["revealed_facts"] == []

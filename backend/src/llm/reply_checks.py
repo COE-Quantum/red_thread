@@ -16,6 +16,8 @@ from __future__ import annotations
 import json
 import logging
 import re
+from .few_shot_examples import example_replies
+
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from functools import lru_cache
@@ -85,6 +87,8 @@ def check_reply(
         problems.append("reply too long")
     if _AI_SPEAK.search(text):
         problems.append(OUT_OF_CHARACTER)
+    if _copies_format_example(text):
+        problems.append("copies a format example")
     if guard is not None:
         try:
             problems.extend(_guard_problems(text, guard))
@@ -97,8 +101,29 @@ def check_reply(
     if len(q_words) >= 3 and _words(text) == q_words:
         problems.append("echoes the player question")
     if _repeats_previous_reply(text, previous_replies):
-        problems.append("repeats a previous answer or phrasing")
+        problems.append("repeats an earlier answer")
     return problems
+
+
+def _copies_format_example(text: str) -> bool:
+    """Detect exact or substantial reuse of placeholder/example reply wording."""
+    candidate = " ".join(_words(text))
+    if not candidate:
+        return False
+    for example in example_replies():
+        example_words = _words(example)
+        if not example_words:
+            continue
+        normalized = " ".join(example_words)
+        if candidate == normalized:
+            return True
+        # Short format placeholders should be rejected when copied verbatim; for longer
+        # examples also catch a substantial shared phrase.
+        if len(example_words) >= 6:
+            grams = _six_grams(_words(text))
+            if grams & _six_grams(example_words):
+                return True
+    return False
 
 
 def _words(text: str) -> list[str]:

@@ -341,6 +341,18 @@ class InterrogationService:
                 # Unparseable JSON fragments must never be shown to the player as speech.
                 found.append("malformed JSON output")
             if found:
+                # A repeated answer is undesirable, but on the final attempt it is preferable
+                # to a canned fallback. Other validation failures still fail closed.
+                if attempt == self.max_attempts and set(found) == {"repeats an earlier answer"}:
+                    return InterrogationResponse(
+                        draft=extraction_res.draft,
+                        extraction_result=extraction_res,
+                        prompt_used=prompt,
+                        is_fallback=False,
+                        fallback_reason=None,
+                        attempts=attempt,
+                        problems=tuple(problems + found),
+                    )
                 problems.extend(found)
                 rejected_replies.append(extraction_res.draft.content)
                 last_problems = tuple(found)

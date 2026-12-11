@@ -15,6 +15,7 @@ class GameSession:
     state: GameState
     dialogue_history: tuple[DialogueMessage, ...] = ()
     resolution: ResolutionDebrief | None = None
+    accusation_attempts: int = 0
 
     @property
     def game_id(self) -> str:

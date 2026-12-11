@@ -81,32 +81,39 @@ class GameStateManager:
 
     def get_game_state(self, game_id: str) -> GameState:
         return self._repository.get(game_id).state
-# -----  Accusation & resolution added functions --------
-    def resolve_game_session(
-    self,
-    game_id: str,
-    resolution: ResolutionDebrief,
-    status: str,
-    expected_revision: int | None = None,
-    ) -> StateChange:
-     with self._lock:
-        session = self._load(game_id, expected_revision)
-        self._require_active(session.state)
 
-        new_state = self._save(
-            session,
-            replace(session.state, status=status),
-            resolution=resolution,
-        )
-        return StateChange(new_state, True)
+    # ---------------------------------------------------------------- accusation and resolution
+
+    def resolve_game_session(
+        self,
+        game_id: str,
+        resolution: ResolutionDebrief,
+        status: str,
+        expected_revision: int | None = None,
+        accusation_attempts: int | None = None,
+    ) -> StateChange:
+        with self._lock:
+            session = self._load(game_id, expected_revision)
+            self._require_active(session.state)
+
+            new_state = self._save(
+                session,
+                replace(session.state, status=status),
+                resolution=resolution,
+                accusation_attempts=accusation_attempts,
+            )
+
+            return StateChange(new_state, True)
 
     def get_resolution(self, game_id: str) -> ResolutionDebrief:
         resolution = self._repository.get(game_id).resolution
+
         if resolution is None:
-         raise ResourceNotFoundError(
-            "No resolution is available for this session.",
-            code="RESOLUTION_NOT_FOUND",
-        )
+            raise ResourceNotFoundError(
+                "No resolution is available for this session.",
+                code="RESOLUTION_NOT_FOUND",
+            )
+
         return resolution
 #------------------------------------------------------
     def delete_game_session(self, game_id: str) -> None:
@@ -302,20 +309,36 @@ class GameStateManager:
         session: GameSession,
         new_state: GameState,
         history: tuple[DialogueMessage, ...] | None = None,
-        resolution: ResolutionDebrief | None = None, #resolution
+        resolution: ResolutionDebrief | None = None,
+        accusation_attempts: int | None = None,
     ) -> GameState:
-        """Save `new_state` as revision + 1 and return it."""
-        new_state = replace(new_state, revision=session.revision + 1)
+        """Save new state as revision + 1 and return it."""
+
+        new_state = replace(
+            new_state,
+            revision=session.revision + 1,
+        )
+
         if history is None:
             history = session.dialogue_history
+
+        if accusation_attempts is None:
+            accusation_attempts = session.accusation_attempts
+
         self._repository.save(
-    GameSession(
-        new_state,
-        history,
-        resolution if resolution is not None else session.resolution,
-    ),
-    session.revision,
-)
+            GameSession(
+                state=new_state,
+                dialogue_history=history,
+                resolution=(
+                    resolution
+                    if resolution is not None
+                    else session.resolution
+                ),
+                accusation_attempts=accusation_attempts,
+            ),
+            session.revision,
+        )
+
         return new_state
 
     def _load(self, game_id: str, expected_revision: int | None) -> GameSession:
