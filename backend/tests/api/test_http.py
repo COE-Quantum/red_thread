@@ -69,7 +69,7 @@ def test_openapi_lists_every_endpoint_and_can_be_disabled(client, make_client):
         "/sessions/{session_id}/progress", "/sessions/{session_id}/clues",
         "/sessions/{session_id}/clues/{clue_id}/discover", "/sessions/{session_id}/evidence",
         "/sessions/{session_id}/dialogue", "/sessions/{session_id}/dialogue/stream",
-        "/sessions/{session_id}/progression",
+        "/sessions/{session_id}/progression", "/sessions/{session_id}/notes",
         "/sessions/{session_id}/unlocks",
         "/sessions/{session_id}/interviews/{suspect_id}/complete",
     }

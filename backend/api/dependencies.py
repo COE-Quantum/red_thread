@@ -1,7 +1,3 @@
-"""The app's services, built once per app, stored on ``app.state`` and injected into routes.
-
-Nothing is a module-level global, so every test (and every app instance) is isolated.
-"""
 
 from __future__ import annotations
 
@@ -18,10 +14,11 @@ from .config import Settings
 from .services.dialogue_service import DialogueService
 from .services.game_service import GameService
 from .services.guards import SessionGuards
+from .services.notes_service import NoteService
 from .services.runtime import RuntimeRegistry
 
 __all__ = [
-    "AppContainer", "build_container", "RequestId", "Container", "Registry", "GameSvc", "DialogueSvc",
+    "AppContainer", "build_container", "RequestId", "Container", "Registry", "GameSvc", "DialogueSvc", "NoteSvc",
 ]
 
 log = logging.getLogger("redthread.api")
@@ -33,6 +30,7 @@ class AppContainer:
     registry: RuntimeRegistry
     games: GameService
     dialogue: DialogueService
+    notes: NoteService
     started: float = field(default_factory=time.monotonic)
 
     def close(self) -> None:
@@ -53,14 +51,16 @@ def build_container(settings: Settings, llm_engine: Any | None = None) -> AppCon
     registry = RuntimeRegistry.load(settings.case_ids, settings.case_data_root)
     engine = llm_engine if llm_engine is not None else _engine_from_environment()
     guards = SessionGuards()
+    notes = NoteService(registry, guards)
     return AppContainer(
         settings=settings,
         registry=registry,
-        games=GameService(registry, guards, settings.interview_min_turns),
+        games=GameService(registry, guards, settings.interview_min_turns, notes),
         dialogue=DialogueService(
             registry, guards, engine, settings.dialogue_timeout_s, settings.llm_concurrency,
             reply_validation=settings.reply_validation,
         ),
+        notes=notes,
     )
 
 
@@ -84,8 +84,13 @@ def _dialogue(request: Request) -> DialogueService:
     return _container(request).dialogue
 
 
+def _notes(request: Request) -> NoteService:
+    return _container(request).notes
+
+
 RequestId = Annotated[str, Depends(_request_id)]
 Container = Annotated[AppContainer, Depends(_container)]
 Registry = Annotated[RuntimeRegistry, Depends(_registry)]
 GameSvc = Annotated[GameService, Depends(_games)]
 DialogueSvc = Annotated[DialogueService, Depends(_dialogue)]
+NoteSvc = Annotated[NoteService, Depends(_notes)]
