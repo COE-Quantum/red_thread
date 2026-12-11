@@ -1,8 +1,10 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 
 from ..dependencies import NoteSvc, RequestId
 from ..envelope import success
@@ -11,45 +13,65 @@ from ._common import ERROR_RESPONSES, SessionIdPath
 router = APIRouter(tags=["Notes"], responses=ERROR_RESPONSES)
 
 
-class NoteBody(BaseModel):
-    """What the frontend sends when it creates or edits a note."""
-
+class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)  # unknown fields are rejected
 
-    title: str | None = Field(default=None, max_length=120)
-    content: str = Field(min_length=1, max_length=2000)
-    linked_clue_ids: list[str] = Field(default_factory=list, max_length=10)
-    linked_suspect_ids: list[str] = Field(default_factory=list, max_length=10)
+
+class SuspectHypothesis(_Strict):
+    """What the player thinks about one suspect."""
+
+    suspect_id: str = Field(min_length=1, max_length=128)
+    stance: Literal["prime_suspect", "suspicious", "unsure", "cleared"]
+    reasoning: str = Field(default="", max_length=300)
 
 
-@router.get("/sessions/{session_id}/notes", summary="List the notes of this session")
-def list_notes(session_id: SessionIdPath, request_id: RequestId, notes: NoteSvc):
-    return success(request_id, notes.list_notes(session_id))
+class Annotation(_Strict):
+    """A free comment. Give a clue_id to attach it to a clue you have discovered."""
+
+    clue_id: str | None = Field(default=None, min_length=1, max_length=128)
+    text: str = Field(min_length=1, max_length=300)
 
 
-@router.post("/sessions/{session_id}/notes", status_code=201, summary="Create a note")
-def create_note(session_id: SessionIdPath, body: NoteBody, request_id: RequestId, notes: NoteSvc):
-    note = notes.create_note(
-        session_id, body.title or None, body.content, body.linked_clue_ids, body.linked_suspect_ids
+class NotesBody(_Strict):
+    expected_revision: StrictInt | None = Field(
+        default=None, ge=0, description="The session revision the client last saw (optional guard)."
     )
-    return success(request_id, note, status_code=201)
+    suspect_hypotheses: list[SuspectHypothesis] = Field(default_factory=list, max_length=10)
+    motive_draft: str = Field(default="", max_length=1000)
+    annotations: list[Annotation] = Field(default_factory=list, max_length=25)
+
+    @field_validator("suspect_hypotheses")
+    @classmethod
+    def _one_per_suspect(cls, value: list[SuspectHypothesis]) -> list[SuspectHypothesis]:
+        ids = [item.suspect_id for item in value]
+        if len(set(ids)) != len(ids):
+            raise ValueError("only one hypothesis per suspect")
+        return value
 
 
-@router.get("/sessions/{session_id}/notes/{note_id}", summary="Read one note")
-def get_note(session_id: SessionIdPath, note_id: str, request_id: RequestId, notes: NoteSvc):
-    return success(request_id, notes.get_note(session_id, note_id))
+@router.get(
+    "/sessions/{session_id}/notes",
+    summary="Read the notes of this session",
+    description="A session with no saved notes returns an empty notebook. "
+    "`revision` is the current game session revision.",
+)
+def get_notes(session_id: SessionIdPath, request_id: RequestId, notes: NoteSvc):
+    return success(request_id, notes.get_notes(session_id))
 
 
-@router.put("/sessions/{session_id}/notes/{note_id}", summary="Edit a note (replaces title, text and links)")
-def update_note(
-    session_id: SessionIdPath, note_id: str, body: NoteBody, request_id: RequestId, notes: NoteSvc
-):
-    note = notes.update_note(
-        session_id, note_id, body.title or None, body.content, body.linked_clue_ids, body.linked_suspect_ids
+@router.put(
+    "/sessions/{session_id}/notes",
+    summary="Save the notes of this session (replaces everything)",
+    description="Send `expected_revision` to refuse the save if the game has moved on "
+    "(409 REVISION_CONFLICT). Only discovered clues can be annotated. "
+    "Saving notes does not change the game revision.",
+)
+def save_notes(session_id: SessionIdPath, body: NotesBody, request_id: RequestId, notes: NoteSvc):
+    saved = notes.save_notes(
+        session_id,
+        body.expected_revision,
+        [item.model_dump() for item in body.suspect_hypotheses],
+        body.motive_draft,
+        [item.model_dump() for item in body.annotations],
     )
-    return success(request_id, note)
-
-
-@router.delete("/sessions/{session_id}/notes/{note_id}", summary="Delete a note")
-def delete_note(session_id: SessionIdPath, note_id: str, request_id: RequestId, notes: NoteSvc):
-    return success(request_id, notes.delete_note(session_id, note_id))
+    return success(request_id, saved)
