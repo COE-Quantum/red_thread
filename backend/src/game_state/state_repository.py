@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from shared.contracts.dialogue import DialogueMessage
 from shared.contracts.errors import ResourceNotFoundError, StateConflictError
 from shared.contracts.game_state import GameState
+from shared.contracts.accusation import ResolutionDebrief
 
 
 @dataclass(frozen=True, slots=True)
@@ -13,6 +14,8 @@ class GameSession:
 
     state: GameState
     dialogue_history: tuple[DialogueMessage, ...] = ()
+    resolution: ResolutionDebrief | None = None
+    accusation_attempts: int = 0
 
     @property
     def game_id(self) -> str:

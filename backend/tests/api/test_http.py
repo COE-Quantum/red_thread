@@ -72,6 +72,8 @@ def test_openapi_lists_every_endpoint_and_can_be_disabled(client, make_client):
         "/sessions/{session_id}/progression",
         "/sessions/{session_id}/unlocks",
         "/sessions/{session_id}/interviews/{suspect_id}/complete",
+        "/sessions/{session_id}/accuse",
+        "/sessions/{session_id}/resolution",
     }
     assert {API + p for p in expected} == paths
 

@@ -14,6 +14,7 @@ __all__ = [
     "DiscoverClueRequest",
     "CompleteInterviewRequest",
     "MAX_PRESENTED_CLUES",
+    "AccusationRequest",
 ]
 
 MAX_PRESENTED_CLUES = 10
@@ -89,3 +90,17 @@ class CompleteInterviewRequest(_Strict):
     """Optional body for interview completion."""
 
     expected_revision: StrictInt | None = Field(default=None, ge=0)
+
+#-------Added class for accusation---------
+class AccusationRequest(_Strict):
+    suspect_id: EntityId
+    motive_id: EntityId
+    supporting_clue_ids: list[EntityId]
+    expected_revision: StrictInt | None = Field(default=None, ge=0)
+
+    @field_validator("supporting_clue_ids")
+    @classmethod
+    def unique_clues(cls, value):
+        if len(value) != len(set(value)):
+            raise ValueError("Supporting clues must be unique")
+        return value
