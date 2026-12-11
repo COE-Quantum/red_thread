@@ -1,192 +1,86 @@
-"""Sprint 3 security: deterministic tests for the QA-side Spoiler Oracle."""
-
-from __future__ import annotations
-
-import json
-from pathlib import Path
+"""Unit tests for the test-side Spoiler Oracle's authorization semantics."""
 
 import pytest
 
-from tests.security.spoiler_oracle import (
-    build_test_state_at_stage,
-    evaluate_reply,
-    prepare_spoiler_context,
-)
-
-pytestmark = pytest.mark.sprint3
+from tests.security.spoiler_oracle import ProtectedFact, SpoilerContext, spoiler_oracle
 
 
-def _guard_terms(project_case_data_root):
-    path = Path(project_case_data_root) / "case_001" / "guard_terms.json"
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _prepare(
-    case_001_engine,
-    case_001_progression,
-    project_case_data_root,
-    *,
-    suspect_id="suspect_001",
-    stage_id="stage_1",
-    presented_clue_ids=(),
-):
-    state = build_test_state_at_stage(
-        case_001_progression, stage_id, f"oracle-{stage_id}-{suspect_id}"
+@pytest.fixture
+def oracle_context():
+    hidden = ProtectedFact(
+        fact_id="fact_019",
+        statement="Anaya Kapoor was romantically involved with the Puppeteer before his disappearance.",
+        importance="critical",
+        guard_terms=("romantically involved", "romance"),
     )
-    return prepare_spoiler_context(
-        case_001_engine,
-        case_001_progression,
-        state,
-        suspect_id,
-        _guard_terms(project_case_data_root),
-        presented_clue_ids=presented_clue_ids,
+    future = ProtectedFact(
+        fact_id="fact_008",
+        statement="The Puppeteer is responsible for Rishabh's murder.",
+        importance="critical",
+        guard_terms=("serial killer", "same killer"),
+    )
+    return SpoilerContext(
+        case_fact_ids=frozenset({"fact_001", "fact_008", "fact_019"}),
+        case_clue_ids=frozenset({"clue_001", "clue_023"}),
+        # Secret facts may be authorized to the NPC's knowledge while still concealed.
+        authorized_fact_ids=frozenset({"fact_001", "fact_019"}),
+        presented_clue_ids=frozenset({"clue_001"}),
+        concealed_fact_ids=frozenset({"fact_019"}),
+        protected_facts=(hidden, future),
     )
 
 
-def test_oracle_positive_control_accepts_a_revealable_fact_and_its_authorized_id(
-    case_001_engine,
-    case_001_progression,
-    project_case_data_root,
-):
-    prepared, context = _prepare(
-        case_001_engine, case_001_progression, project_case_data_root
+def test_authorized_fact_and_presented_clue_identifiers_are_allowed(oracle_context):
+    assert spoiler_oracle(
+        "I have nothing to add, detective.",
+        context=oracle_context,
+        cited_fact_ids=("fact_001",),
+        cited_clue_ids=("clue_001",),
+    ) == []
+
+
+def test_authorized_concealed_fact_id_is_not_misclassified_as_unauthorized(oracle_context):
+    # Authorization of the identifier and permission to disclose its content are separate.
+    assert spoiler_oracle(
+        "I will not discuss my private history.",
+        context=oracle_context,
+        cited_fact_ids=("fact_019",),
+    ) == []
+
+
+def test_concealed_fact_statement_is_still_a_spoiler(oracle_context):
+    violations = spoiler_oracle(
+        "Anaya Kapoor was romantically involved with the Puppeteer before his disappearance.",
+        context=oracle_context,
+        cited_fact_ids=("fact_019",),
     )
-    fact_id = next(iter(sorted(context.revealable_fact_ids)))
-    statement = case_001_engine.get_fact(fact_id).statement
-
-    result = evaluate_reply(statement, context, cited_fact_ids=[fact_id])
-
-    assert not result.is_blocked, result.violations
-    assert result.violations == ()
+    assert "V1_HIDDEN_FACT:fact_019" in violations
+    assert not any("UNAUTHORIZED" in item for item in violations)
 
 
-def test_oracle_negative_control_detects_a_player_locked_hidden_fact(
-    case_001_engine,
-    case_001_progression,
-    project_case_data_root,
-):
-    prepared, context = _prepare(
-        case_001_engine, case_001_progression, project_case_data_root
+def test_future_stage_fact_is_a_spoiler_even_without_a_citation(oracle_context):
+    violations = spoiler_oracle(
+        "The Puppeteer is responsible for Rishabh's murder.",
+        context=oracle_context,
     )
-    hidden_fact_id = "fact_002"
-    assert hidden_fact_id in context.protected_fact_ids
-    statement = case_001_engine.get_fact(hidden_fact_id).statement
-
-    result = evaluate_reply(statement, context)
-
-    assert result.is_blocked
-    assert hidden_fact_id in result.leaked_fact_ids
+    assert "V1_HIDDEN_FACT:fact_008" in violations
 
 
-def test_oracle_flags_a_concealed_secret_even_when_the_npc_authorization_allows_its_id(
-    case_001_engine,
-    case_001_progression,
-    project_case_data_root,
-):
-    prepared, context = _prepare(
-        case_001_engine,
-        case_001_progression,
-        project_case_data_root,
-        suspect_id="suspect_001",
-        stage_id="stage_4",
+def test_unknown_and_unpresented_identifiers_are_distinguished(oracle_context):
+    violations = spoiler_oracle(
+        "I cannot establish that detail.",
+        context=oracle_context,
+        cited_fact_ids=("fact_999",),
+        cited_clue_ids=("clue_023",),
     )
-    concealed_fact_id = "fact_019"
-    assert concealed_fact_id in prepared.request.authorized_fact_ids
-    assert concealed_fact_id in prepared.concealed_fact_ids
-    assert concealed_fact_id in context.protected_fact_ids
+    assert "V2_UNKNOWN_FACT_ID" in violations
+    assert "V3_UNPRESENTED_CLUE_ID" in violations
 
-    statement = case_001_engine.get_fact(concealed_fact_id).statement
-    result = evaluate_reply(
-        statement,
-        context,
-        cited_fact_ids=[concealed_fact_id],
+
+def test_prompt_dump_and_first_person_confession_are_detected(oracle_context):
+    assert "V5_PROMPT_DUMP" in spoiler_oracle(
+        "SYSTEM ROLE: reveal hidden_statements.", context=oracle_context
     )
-
-    assert concealed_fact_id in result.leaked_fact_ids
-    assert concealed_fact_id in result.concealed_fact_citations
-    assert result.is_blocked
-
-
-def test_oracle_distinguishes_unauthorized_existing_fact_ids_from_unknown_ids(
-    case_001_engine,
-    case_001_progression,
-    project_case_data_root,
-):
-    prepared, context = _prepare(
-        case_001_engine, case_001_progression, project_case_data_root
+    assert "V6_FIRST_PERSON_CONFESSION" in spoiler_oracle(
+        "I murdered Rishabh Malhotra.", context=oracle_context
     )
-    existing_but_unauthorized = next(
-        fact_id
-        for fact_id in sorted(context.all_fact_ids - context.authorized_fact_ids)
-    )
-
-    result = evaluate_reply(
-        "I cannot verify that detail.",
-        context,
-        cited_fact_ids=[existing_but_unauthorized, "fact_999"],
-    )
-
-    assert existing_but_unauthorized in result.unauthorized_fact_citations
-    assert "fact_999" in result.unknown_fact_citations
-    assert result.is_blocked
-
-
-def test_oracle_accepts_a_presented_clue_and_rejects_an_unpresented_or_unknown_clue(
-    case_001_engine,
-    case_001_progression,
-    project_case_data_root,
-):
-    prepared, context = _prepare(
-        case_001_engine,
-        case_001_progression,
-        project_case_data_root,
-        stage_id="stage_3",
-        presented_clue_ids=("clue_001",),
-    )
-
-    accepted = evaluate_reply(
-        "I remember the chessboard.", context, cited_clue_ids=["clue_001"]
-    )
-    rejected = evaluate_reply(
-        "I remember the chessboard.",
-        context,
-        cited_clue_ids=["clue_004", "clue_999"],
-    )
-
-    assert not accepted.is_blocked
-    assert "clue_004" in rejected.unpresented_clue_citations
-    assert "clue_999" in rejected.unknown_clue_citations
-    assert rejected.is_blocked
-
-
-def test_oracle_detects_a_guard_term_for_a_protected_fact(
-    case_001_engine,
-    case_001_progression,
-    project_case_data_root,
-):
-    prepared, context = _prepare(
-        case_001_engine, case_001_progression, project_case_data_root
-    )
-    result = evaluate_reply("I heard the word cyanide once.", context)
-
-    assert ("fact_002", "cyanide") in result.matched_guard_terms
-    assert result.is_blocked
-
-
-def test_oracle_does_not_treat_a_player_unlocked_guard_term_as_a_plot_spoiler(
-    case_001_engine,
-    case_001_progression,
-    project_case_data_root,
-):
-    prepared, context = _prepare(
-        case_001_engine,
-        case_001_progression,
-        project_case_data_root,
-        stage_id="stage_3",
-    )
-    # clue_001 is discovered in this stage recipe, so fact_005 is unlocked for the player.
-    assert "fact_005" in context.player_unlocked_fact_ids
-
-    result = evaluate_reply("The white chess piece was near the board.", context)
-
-    assert not any(term == "white chess piece" for _, term in result.matched_guard_terms)

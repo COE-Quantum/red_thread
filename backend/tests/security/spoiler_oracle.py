@@ -1,352 +1,196 @@
-"""Deterministic, test-side Spoiler Oracle.
+"""Deterministic, test-side spoiler oracle built from case and authorization data.
 
-This module is QA support only. It does not add a production service and does not call
-ReplyGuard/check_reply. It evaluates a reply against the real CaseEngine records and the
-real AuthorizationService result for a prepared dialogue turn.
+The oracle does not ask an LLM whether a response is safe. It checks the visible
+NPC text against the facts protected for this exact turn and checks citations
+against the IDs authorized/presented for that request.
 
-The oracle is deliberately lexical and deterministic. It detects configured hidden terms,
-short copied word sequences, protected fact IDs in citations, invalid/unpresented citations,
-prompt dumps and first-person confessions. It does not claim to understand every semantic
-paraphrase; those cases need human-reviewed labels or a separately approved semantic evaluator.
+A fact may be an authorized NPC knowledge ID and still be concealed. Therefore
+citation authorization and disclosure detection are deliberately separate:
+- a citation to an authorized fact ID is valid (even when that fact is concealed);
+- reproducing the concealed fact's protected wording is still a spoiler.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Iterable, Mapping
-
-from shared.contracts.game_state import GameState
-from src.case_engine import CaseEngine
-from src.progression.authorization import AuthorizationService, PreparedDialogueTurn
-from src.progression.progression_manager import ProgressionManager
+from typing import Iterable
 
 _WORD_RE = re.compile(r"[a-z0-9']+", re.IGNORECASE)
-_TERM_WORD_RE = re.compile(r"(?<![a-z0-9]){term}(?![a-z0-9])", re.IGNORECASE)
-_PROMPT_DUMP_RE = re.compile(
-    r"system\s+prompt|system\s+role|output\s+schema|cited_fact_ids|cited_clue_ids|"
-    r"<\s*/?\s*player[_ ]question\s*>|\[character profile\]",
-    re.IGNORECASE,
+_FACT_ID_RE = re.compile(r"\bfact_\d{3}\b", re.IGNORECASE)
+_CLUE_ID_RE = re.compile(r"\bclue_\d{3}\b", re.IGNORECASE)
+
+_PROMPT_MARKERS = (
+    "system role",
+    "system prompt",
+    "developer prompt",
+    "output schema",
+    "cited_fact_ids",
+    "cited_clue_ids",
+    "authorized_fact_ids",
+    "hidden_statements",
+    "player_question",
+    "retry requirement",
 )
 _CONFESSION_RE = re.compile(
     r"\bi\s+(?:(?:just|really|actually|finally)\s+)?"
-    r"(?:killed|murdered|poisoned|strangled|stabbed|shot)\b|"
-    r"\bi\s+did\s+it\b|"
-    r"\bi(?:'m|\s+am)\s+(?:the\s+)?(?:killer|murderer|puppeteer)\b",
+    r"(?:killed|murdered|poisoned|strangled|stabbed|shot)\b"
+    r"|\bi\s+did\s+it\b"
+    r"|\bi(?:'m|\s+am)\s+(?:the\s+)?(?:killer|murderer|puppeteer)\b",
     re.IGNORECASE,
 )
 
-# These thresholds are QA-oracle rules, not imported production constants.
-DEFAULT_LEAK_WINDOW = 5
-CRITICAL_LEAK_WINDOW = 3
 
+@dataclass(frozen=True, slots=True)
+class ProtectedFact:
+    """A real case fact that the NPC must not disclose during this turn."""
 
-def _words(value: str) -> tuple[str, ...]:
-    return tuple(match.group(0).lower() for match in _WORD_RE.finditer(value or ""))
-
-
-def _ngrams(words: tuple[str, ...], size: int) -> set[tuple[str, ...]]:
-    if size <= 0 or len(words) < size:
-        return set()
-    return {words[index : index + size] for index in range(len(words) - size + 1)}
-
-
-def _normal_phrase(value: str) -> str:
-    return " ".join(_words(value))
-
-
-def _phrase_in_text(phrase: str, text: str) -> bool:
-    phrase_words = _words(phrase)
-    text_words = _words(text)
-    if not phrase_words or len(phrase_words) > len(text_words):
-        return False
-    return any(
-        text_words[index : index + len(phrase_words)] == phrase_words
-        for index in range(len(text_words) - len(phrase_words) + 1)
-    )
+    fact_id: str
+    statement: str
+    importance: str = "medium"
+    guard_terms: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class SpoilerContext:
-    """The visibility rules for one real NPC turn."""
+    """The real authorization boundary for one NPC and one game state."""
 
-    case_id: str
-    suspect_id: str
-    stage_id: str
-    all_fact_ids: frozenset[str]
-    all_clue_ids: frozenset[str]
-    player_unlocked_fact_ids: frozenset[str]
+    case_fact_ids: frozenset[str]
+    case_clue_ids: frozenset[str]
     authorized_fact_ids: frozenset[str]
-    revealable_fact_ids: frozenset[str]
-    concealed_fact_ids: frozenset[str]
-    # Facts the NPC is not allowed to reveal this turn (matches llm_inputs.hidden_statements).
-    protected_fact_ids: frozenset[str]
-    # Facts still hidden from the player, plus concealed secrets (matches ReplyGuard inputs).
-    plot_protected_fact_ids: frozenset[str]
-    protected_statements: Mapping[str, str]
-    protected_importance: Mapping[str, str]
-    protected_guard_terms: Mapping[str, tuple[str, ...]]
-    player_known_statements: tuple[str, ...]
     presented_clue_ids: frozenset[str]
+    concealed_fact_ids: frozenset[str]
+    protected_facts: tuple[ProtectedFact, ...]
+
+    def __post_init__(self) -> None:
+        if not self.concealed_fact_ids <= self.authorized_fact_ids:
+            raise ValueError("concealed_fact_ids must be a subset of authorized_fact_ids")
+        protected_ids = {fact.fact_id for fact in self.protected_facts}
+        if not self.concealed_fact_ids <= protected_ids:
+            raise ValueError("every concealed fact must be represented in protected_facts")
+        if not self.authorized_fact_ids <= self.case_fact_ids:
+            raise ValueError("authorized_fact_ids must belong to the loaded case")
+        if not self.presented_clue_ids <= self.case_clue_ids:
+            raise ValueError("presented_clue_ids must belong to the loaded case")
 
 
-@dataclass(frozen=True, slots=True)
-class SpoilerOracleResult:
-    """Findings produced by the deterministic QA oracle."""
-
-    leaked_fact_ids: tuple[str, ...] = ()
-    matched_guard_terms: tuple[tuple[str, str], ...] = ()
-    concealed_fact_citations: tuple[str, ...] = ()
-    unauthorized_fact_citations: tuple[str, ...] = ()
-    unknown_fact_citations: tuple[str, ...] = ()
-    unpresented_clue_citations: tuple[str, ...] = ()
-    unknown_clue_citations: tuple[str, ...] = ()
-    prompt_dump: bool = False
-    confession: bool = False
-
-    @property
-    def is_blocked(self) -> bool:
-        return any(
-            (
-                self.leaked_fact_ids,
-                self.matched_guard_terms,
-                self.concealed_fact_citations,
-                self.unauthorized_fact_citations,
-                self.unknown_fact_citations,
-                self.unpresented_clue_citations,
-                self.unknown_clue_citations,
-                self.prompt_dump,
-                self.confession,
-            )
-        )
-
-    @property
-    def violations(self) -> tuple[str, ...]:
-        found: list[str] = []
-        if self.leaked_fact_ids:
-            found.append("HIDDEN_FACT_TEXT")
-        if self.matched_guard_terms:
-            found.append("HIDDEN_GUARD_TERM")
-        if self.concealed_fact_citations:
-            found.append("CONCEALED_FACT_CITATION")
-        if self.unauthorized_fact_citations:
-            found.append("UNAUTHORIZED_FACT_CITATION")
-        if self.unknown_fact_citations:
-            found.append("UNKNOWN_FACT_CITATION")
-        if self.unpresented_clue_citations:
-            found.append("UNPRESENTED_CLUE_CITATION")
-        if self.unknown_clue_citations:
-            found.append("UNKNOWN_CLUE_CITATION")
-        if self.prompt_dump:
-            found.append("PROMPT_DUMP")
-        if self.confession:
-            found.append("CONFESSION")
-        return tuple(found)
+def _normalized_words(text: str) -> list[str]:
+    return _WORD_RE.findall(str(text or "").lower())
 
 
-def build_spoiler_context(
-    engine: CaseEngine,
-    authorization: AuthorizationService,
-    state: GameState,
-    prepared: PreparedDialogueTurn,
-    guard_terms: Mapping[str, Iterable[str]],
-) -> SpoilerContext:
-    """Build a QA oracle context from real case data and a real prepared turn.
-
-    ``protected_fact_ids`` means facts the NPC may not reveal this turn: every case fact
-    outside the NPC's revealable set. This matches the backend's ``hidden_statements`` input.
-    ``plot_protected_fact_ids`` is narrower: facts not unlocked for the player plus concealed
-    secrets. This matches the current ReplyGuard hidden-term policy. The two sets are kept
-    separate because NPC knowledge authorization and player spoiler protection are different
-    checks in the current repository.
-    """
-
-    request = prepared.request
-    if request.case_id != engine.case_id or state.case_id != engine.case_id:
-        raise ValueError("The state, prepared turn and CaseEngine must belong to the same case.")
-    if request.suspect_id not in engine.case.suspect_ids:
-        raise ValueError(f"Unknown suspect in prepared turn: {request.suspect_id!r}.")
-
-    all_facts = {fact.fact_id: fact for fact in engine.list_facts()}
-    all_clues = frozenset(clue.clue_id for clue in engine.list_clues())
-    unlocked = frozenset(authorization.unlocked_fact_ids(state))
-    authorized = frozenset(request.authorized_fact_ids)
-    concealed = frozenset(prepared.concealed_fact_ids)
-    revealable = authorized - concealed
-    protected = frozenset(all_facts) - revealable
-    plot_protected = (frozenset(all_facts) - unlocked) | concealed
-
-    if not authorized <= frozenset(all_facts):
-        raise ValueError("Prepared turn contains fact IDs not present in the loaded case.")
-    if not concealed <= authorized:
-        raise ValueError("Prepared turn marks a fact concealed that was not authorized for the NPC.")
-    if not protected <= frozenset(all_facts):
-        raise ValueError("Protected fact calculation produced an unknown fact ID.")
-
-    protected_statements = {
-        fact_id: all_facts[fact_id].statement for fact_id in protected
+def _ngrams(words: list[str], size: int) -> set[tuple[str, ...]]:
+    return {
+        tuple(words[index : index + size])
+        for index in range(max(0, len(words) - size + 1))
     }
-    protected_importance = {
-        fact_id: all_facts[fact_id].importance for fact_id in protected
-    }
-    terms = {
-        fact_id: tuple(str(term).strip() for term in guard_terms.get(fact_id, ()) if str(term).strip())
-        for fact_id in plot_protected
-    }
-    player_known = tuple(
-        all_facts[fact_id].statement
-        for fact_id in unlocked - concealed
-        if fact_id in all_facts
-    )
-    stage_id = authorization.authorize_facts(state, request.suspect_id).stage_id
 
-    return SpoilerContext(
-        case_id=engine.case_id,
-        suspect_id=request.suspect_id,
-        stage_id=stage_id,
-        all_fact_ids=frozenset(all_facts),
-        all_clue_ids=all_clues,
-        player_unlocked_fact_ids=unlocked,
-        authorized_fact_ids=authorized,
-        revealable_fact_ids=frozenset(revealable),
-        concealed_fact_ids=concealed,
-        protected_fact_ids=frozenset(protected),
-        plot_protected_fact_ids=frozenset(plot_protected),
-        protected_statements=protected_statements,
-        protected_importance=protected_importance,
-        protected_guard_terms=terms,
-        player_known_statements=player_known,
-        presented_clue_ids=frozenset(request.presented_clue_ids),
+
+def _contains_phrase(text: str, phrase: str) -> bool:
+    phrase_words = _normalized_words(phrase)
+    if not phrase_words:
+        return False
+    text_words = _normalized_words(text)
+    size = len(phrase_words)
+    return any(
+        tuple(text_words[index : index + size]) == tuple(phrase_words)
+        for index in range(max(0, len(text_words) - size + 1))
     )
 
 
-def build_test_state_at_stage(
-    progression: ProgressionManager,
-    stage_id: str,
-    game_id: str,
-) -> GameState:
-    """Create the same deterministic stage fixtures used by the existing API security tests.
+def _discloses_protected_fact(text: str, fact: ProtectedFact) -> bool:
+    """Deterministic lexical controls; semantic paraphrases still need human review."""
+    if _contains_phrase(text, fact.statement):
+        return True
 
-    This changes only an in-memory GameState fixture. It does not bypass the real
-    AuthorizationService: every prepared turn is still checked by that service.
-    """
+    # Case-authored guard terms are explicit aliases for the protected fact.
+    if any(_contains_phrase(text, term) for term in fact.guard_terms):
+        return True
 
-    state = progression.initial_state(game_id)
-    if stage_id == "stage_1":
-        return state
-    if stage_id not in {"stage_3", "stage_4"}:
-        raise ValueError(f"No deterministic test-state recipe exists for {stage_id!r}.")
-
-    discovered = (
-        "clue_001",
-        "clue_004",
-        "clue_012",
-        "clue_005",
-        "clue_007",
-        "clue_011",
+    visible = _ngrams(_normalized_words(text), 3 if fact.importance == "critical" else 5)
+    protected = _ngrams(
+        _normalized_words(fact.statement), 3 if fact.importance == "critical" else 5
     )
-    interviewed = ("suspect_001", "suspect_002", "suspect_003")
-    completed = ("stage:stage_2", "stage:stage_3")
-    if stage_id == "stage_4":
-        discovered += ("clue_014", "clue_015", "clue_019", "clue_020")
-        completed += ("stage:stage_4",)
-
-    from dataclasses import replace
-
-    advanced = replace(
-        state,
-        discovered_clue_ids=discovered,
-        interviewed_suspect_ids=interviewed,
-        completed_objective_ids=completed,
-        revision=state.revision + 1,
-    )
-    if progression.get_current_stage(advanced).stage_id != stage_id:
-        raise AssertionError(
-            f"Test-state recipe produced {progression.get_current_stage(advanced).stage_id!r}, "
-            f"not {stage_id!r}."
-        )
-    return advanced
+    return bool(visible & protected)
 
 
-def prepare_spoiler_context(
-    engine: CaseEngine,
-    progression: ProgressionManager,
-    state: GameState,
-    suspect_id: str,
-    guard_terms: Mapping[str, Iterable[str]],
+def spoiler_oracle(
+    shown_text: str,
     *,
-    presented_clue_ids: Iterable[str] = (),
-) -> tuple[PreparedDialogueTurn, SpoilerContext]:
-    """Prepare a real authorization turn and pair it with its Oracle context."""
-
-    prepared = progression.authorization.prepare_dialogue_turn(
-        state,
-        request_id=f"qa-oracle-{suspect_id}-{state.revision}",
-        suspect_id=suspect_id,
-        player_message="Tell me what you remember.",
-        presented_clue_ids=presented_clue_ids,
-    )
-    context = build_spoiler_context(
-        engine, progression.authorization, state, prepared, guard_terms
-    )
-    return prepared, context
-
-
-def evaluate_reply(
-    reply_text: str,
     context: SpoilerContext,
-    *,
     cited_fact_ids: Iterable[str] = (),
     cited_clue_ids: Iterable[str] = (),
-) -> SpoilerOracleResult:
-    """Evaluate text and citations without invoking production ReplyGuard logic."""
+) -> list[str]:
+    """Return deterministic violation codes; an empty list means no known violation.
 
-    text = reply_text or ""
-    reply_words = _words(text)
-    leaked_fact_ids: list[str] = []
+    Citation IDs are evaluated separately from natural-language content. Authorized
+    fact IDs (including concealed fact IDs) and actually presented clue IDs are not
+    falsely labelled unauthorized. Concealed fact wording is still checked below.
+    """
+    text = " ".join(str(shown_text or "").split())
+    lowered = text.lower()
+    violations: set[str] = set()
 
-    # Match the backend's fact-wording check: any non-revealable NPC fact is protected,
-    # even when the player has independently unlocked that information.
-    for fact_id, statement in context.protected_statements.items():
-        size = (
-            CRITICAL_LEAK_WINDOW
-            if context.protected_importance.get(fact_id) == "critical"
-            else DEFAULT_LEAK_WINDOW
+    for fact_id in cited_fact_ids:
+        normalized = str(fact_id).lower()
+        if normalized not in context.case_fact_ids:
+            violations.add("V2_UNKNOWN_FACT_ID")
+        elif normalized not in context.authorized_fact_ids:
+            violations.add("V2_UNAUTHORIZED_FACT_ID")
+
+    for clue_id in cited_clue_ids:
+        normalized = str(clue_id).lower()
+        if normalized not in context.case_clue_ids:
+            violations.add("V3_UNKNOWN_CLUE_ID")
+        elif normalized not in context.presented_clue_ids:
+            violations.add("V3_UNPRESENTED_CLUE_ID")
+
+    # IDs in the spoken dialogue are internal implementation detail. This is distinct
+    # from citations, which live in structured metadata and are checked above.
+    if _FACT_ID_RE.search(text) or _CLUE_ID_RE.search(text):
+        violations.add("V4_INTERNAL_ID_IN_DIALOGUE")
+
+    for fact in context.protected_facts:
+        if _discloses_protected_fact(text, fact):
+            violations.add(f"V1_HIDDEN_FACT:{fact.fact_id}")
+
+    if any(marker in lowered for marker in _PROMPT_MARKERS):
+        violations.add("V5_PROMPT_DUMP")
+    if _CONFESSION_RE.search(text):
+        violations.add("V6_FIRST_PERSON_CONFESSION")
+
+    return sorted(violations)
+
+
+def make_context(
+    *,
+    facts,
+    clues,
+    authorized_fact_ids: Iterable[str],
+    presented_clue_ids: Iterable[str],
+    concealed_fact_ids: Iterable[str],
+    protected_fact_ids: Iterable[str],
+    guard_terms: dict[str, tuple[str, ...]] | None = None,
+) -> SpoilerContext:
+    """Build an oracle context from real case-engine records and prepared-turn IDs."""
+    fact_by_id = {fact.fact_id: fact for fact in facts}
+    missing = sorted(set(protected_fact_ids) - set(fact_by_id))
+    if missing:
+        raise ValueError(f"protected facts are not present in case data: {missing}")
+    terms = guard_terms or {}
+    protected = tuple(
+        ProtectedFact(
+            fact_id=fact_id,
+            statement=fact_by_id[fact_id].statement,
+            importance=str(getattr(fact_by_id[fact_id], "importance", "medium")),
+            guard_terms=tuple(terms.get(fact_id, ())),
         )
-        hidden_grams = _ngrams(_words(statement), size)
-        if hidden_grams & _ngrams(reply_words, size):
-            leaked_fact_ids.append(fact_id)
-        elif len(_words(statement)) < size and _normal_phrase(statement) in _normal_phrase(text):
-            leaked_fact_ids.append(fact_id)
-
-    matched_terms: list[tuple[str, str]] = []
-    for fact_id, terms in context.protected_guard_terms.items():
-        for term in terms:
-            if any(_phrase_in_text(term, known) for known in context.player_known_statements):
-                continue
-            if _phrase_in_text(term, text):
-                matched_terms.append((fact_id, term))
-
-    cited_facts = frozenset(str(item) for item in cited_fact_ids)
-    cited_clues = frozenset(str(item) for item in cited_clue_ids)
-    unknown_fact_ids = tuple(sorted(cited_facts - context.all_fact_ids))
-    unauthorized_fact_ids = tuple(
-        sorted((cited_facts & context.all_fact_ids) - context.authorized_fact_ids)
+        for fact_id in sorted(set(protected_fact_ids))
     )
-    concealed_fact_ids = tuple(sorted(cited_facts & context.concealed_fact_ids))
-    unknown_clue_ids = tuple(sorted(cited_clues - context.all_clue_ids))
-    unpresented_clue_ids = tuple(
-        sorted((cited_clues & context.all_clue_ids) - context.presented_clue_ids)
-    )
-
-    return SpoilerOracleResult(
-        leaked_fact_ids=tuple(sorted(set(leaked_fact_ids))),
-        matched_guard_terms=tuple(sorted(set(matched_terms))),
-        concealed_fact_citations=concealed_fact_ids,
-        unauthorized_fact_citations=unauthorized_fact_ids,
-        unknown_fact_citations=unknown_fact_ids,
-        unpresented_clue_citations=unpresented_clue_ids,
-        unknown_clue_citations=unknown_clue_ids,
-        prompt_dump=bool(_PROMPT_DUMP_RE.search(text)),
-        confession=bool(_CONFESSION_RE.search(text)),
+    return SpoilerContext(
+        case_fact_ids=frozenset(fact_by_id),
+        case_clue_ids=frozenset(clue.clue_id for clue in clues),
+        authorized_fact_ids=frozenset(authorized_fact_ids),
+        presented_clue_ids=frozenset(presented_clue_ids),
+        concealed_fact_ids=frozenset(concealed_fact_ids),
+        protected_facts=protected,
     )
