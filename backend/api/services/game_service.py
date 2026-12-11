@@ -40,7 +40,7 @@ __all__ = ["GameService"]
 
 
 class GameService:
-       def __init__(
+    def __init__(
         self,
         registry: RuntimeRegistry,
         guards: SessionGuards,
