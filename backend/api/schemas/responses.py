@@ -19,7 +19,7 @@ __all__ = [
     "TimelineEventPublic", "StageInfo", "SessionState", "SessionCreated", "SessionDeleted",
     "HistoryMessage", "ConversationSummary", "HistoryData", "ClueList", "EvidenceData",
     "ClueDiscoveryData", "InterviewData", "NextStageHint", "ProgressionData", "UnlocksData",
-    "ProgressData", "DialogueTurnInfo", "DialogueData", "ClueCounts", "ListData","ResolutionData",
+    "ProgressData", "DialogueTurnInfo", "DialogueData", "ClueCounts", "ListData", "ResolutionData", "MotiveOptionPublic",
 ]
 
 
@@ -61,6 +61,11 @@ class ReadyData(BaseModel):
 
 
 # ------------------------------------------------------------------------------- cases
+class MotiveOptionPublic(BaseModel):
+    motive_id: str
+    text: str
+
+
 class CaseSummary(BaseModel):
     case_id: str
     title: str

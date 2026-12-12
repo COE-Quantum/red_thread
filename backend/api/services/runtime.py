@@ -11,7 +11,9 @@ from pathlib import Path
 
 from shared.contracts.errors import RedThreadError, ResourceNotFoundError
 from shared.contracts.game_state import GameState
+from shared.contracts.accusation import MotiveOption
 from src.case_engine import CaseEngine
+from src.case_engine.accusation_evaluator import load_canonical_resolution
 from src.case_engine.loader import DEFAULT_DATA_ROOT
 from src.game_state import GameStateManager, InMemoryGameStateRepository
 from src.progression import AuthorizationService, ProgressionManager
@@ -46,6 +48,7 @@ class CaseRuntime:
     repository: InMemoryGameStateRepository
     manager: GameStateManager
     public: PublicCaseView
+    motive_options: tuple[MotiveOption, ...] | None = None
 
     @property
     def case_id(self) -> str:
@@ -74,7 +77,12 @@ def build_runtime(case_id: str, data_root: Path | None = None) -> CaseRuntime:
     progression = ProgressionManager.from_engine(engine, data_root)
     repository = InMemoryGameStateRepository()  # NOT durable: sessions vanish on restart
     manager = GameStateManager(engine, repository, progression)
-    return CaseRuntime(engine, progression, repository, manager, _public_view(engine, progression))
+    try:
+        motive_options = load_canonical_resolution(engine, data_root).motive_options
+    except (RedThreadError, OSError, ValueError, TypeError):
+        log.exception("case %s resolution could not be loaded", case_id)
+        motive_options = None
+    return CaseRuntime(engine, progression, repository, manager, _public_view(engine, progression), motive_options)
 
 
 class RuntimeRegistry:
