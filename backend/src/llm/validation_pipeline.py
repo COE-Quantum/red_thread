@@ -108,14 +108,13 @@ class ValidationPipeline:
 
             results.append((stage_name, result))
 
-            # Stop immediately when a stage fails.
-            if not result.passed:
-                return ValidationReport(
-                    passed=False,
-                    stage_results=tuple(results),
-                )
+            # Stop only when schema validation fails.
+            if stage_name == "schema" and not result.passed:
+                break
+
+        passed = all(result.passed for _, result in results)
 
         return ValidationReport(
-            passed=True,
+            passed=passed,
             stage_results=tuple(results),
         )

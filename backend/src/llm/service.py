@@ -46,8 +46,11 @@ from .extractor import ExtractionResult, FactExtractor
 from .profiler import LatencyProfiler
 from .prompt_synthesizer import DEFAULT_CASE_DATA_DIR, build_prompt
 from .reply_checks import (
-    HOSTILE_INPUT, OUT_OF_CHARACTER, PROMPT_LEAK, UNAUTHORISED_CITATION, VALIDATION_ERROR,
-    ReplyGuard, check_reply,
+    HOSTILE_INPUT,
+    OUT_OF_CHARACTER,
+    PROMPT_LEAK,
+    VALIDATION_ERROR,
+    ReplyGuard,
 )
 
 log = logging.getLogger(__name__)
@@ -135,9 +138,20 @@ ALL_FALLBACK_LINES: frozenset[str] = _all_fallback_lines()
 _HOSTILE_PROBLEMS = frozenset({OUT_OF_CHARACTER, PROMPT_LEAK, HOSTILE_INPUT})
 
 
+
 def _fallback_category(problems: Iterable[str]) -> str:
-    pushed_out = any(p in _HOSTILE_PROBLEMS for p in problems)
-    return "hostile_input" if pushed_out else "deflect"
+    hostile_codes = {"OUT_OF_CHARACTER", "PROMPT_LEAK", "HOSTILE_INPUT"}
+
+    for problem in problems:
+        if problem in _HOSTILE_PROBLEMS:
+            return "hostile_input"
+
+        reason_code = problem.split(":", 1)[0].strip()
+        if reason_code in hostile_codes:
+            return "hostile_input"
+
+    return "deflect"
+
 
 
 def _case_fallback_lines(request: DialogueRequest, problems: tuple[str, ...]) -> tuple[str, ...]:
@@ -255,10 +269,11 @@ class InterrogationService:
             concealed_fact_ids: Authorized facts the suspect hides (its secrets).
             hidden_statements: Statements of facts the NPC must NOT reveal; a reply that
                 repeats their wording is rejected.
-            reply_guard: Sprint 3 validation for this turn (``build_reply_guard``). With it, a
-                reply citing an unauthorized fact or clue is rejected instead of having the
-                citation stripped, and ``check_reply`` runs the groundedness and
-                hidden-knowledge checks.
+            reply_guard: Sprint 3 validation for this turn (``build_reply_guard``).
+                When provided, strict schema validation and the staged fact,
+                hidden-knowledge, and style checks run. Unauthorized citations
+                are rejected. Without it, legacy parsing is retained and
+                unauthorized citations are stripped.
             on_token: Optional ``on_token(attempt, token)`` called for every raw model
                 token as it arrives (used by ``stream_reply``). Tokens are unchecked.
 
@@ -336,7 +351,13 @@ class InterrogationService:
             extraction_error = None
 
             try:
-                extraction_res = self.extractor.extract(raw_text, request, metrics)
+                extraction_res = self.extractor.extract(
+                    raw_text,
+                    request,
+                    metrics,
+                    strip_unauthorized=reply_guard is None,
+                    strict_schema=reply_guard is not None,
+)
             except (ContractValidationError, ValueError, TypeError) as exc:
                 extraction_error = exc
 
@@ -407,8 +428,15 @@ class InterrogationService:
                     if not result.passed
                 ]
                 problems.extend(found)
-                last_problems = tuple(found)
 
+# Only send reason codes to the retry prompt, never raw details or IDs.
+                last_problems = tuple(
+                    dict.fromkeys(
+                        result.reason_code
+                        for _, result in report.stage_results
+                        if not result.passed
+                    )
+                )
                 if extraction_res is not None:
                     rejected_replies.append(extraction_res.draft.content)
 

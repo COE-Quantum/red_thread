@@ -457,7 +457,13 @@ def _grams(words: list[str], size: int) -> set[tuple[str, ...]]:
     return {tuple(words[i : i + size]) for i in range(len(words) - size + 1)}
 
 def validate_fact_stage(draft, request, guard=None) -> tuple[str, str] | None:
-    """Validate citation authorization and grounded details."""
+    """Validate citation authorization and grounded details when the guard is enabled."""
+
+    if guard is None:
+        return None
+
+    if guard.error:
+        return "VALIDATION_ERROR", guard.error
 
     for fact_id in draft.cited_fact_ids:
         if not request.has_authorized_fact(fact_id):
@@ -467,11 +473,8 @@ def validate_fact_stage(draft, request, guard=None) -> tuple[str, str] | None:
         if not request.has_presented_clue(clue_id):
             return "UNAUTHORISED_CITATION", f"Unauthorized clue citation: {clue_id}"
 
-    if guard is not None:
-        if guard.error:
-            return "VALIDATION_ERROR", guard.error
-        if _ungrounded(_norm(draft.content), guard):
-            return "UNGROUNDED_DETAIL", "Reply contains an ungrounded name, time or number."
+    if _ungrounded(_norm(draft.content), guard):
+        return "UNGROUNDED_DETAIL", "Reply contains an ungrounded name, time or number."
 
     return None
 

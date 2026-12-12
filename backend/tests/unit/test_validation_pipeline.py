@@ -85,10 +85,13 @@ def test_schema_failure_stops_entire_pipeline(
 @pytest.mark.parametrize(
     ("failed_stage", "expected_calls"),
     [
-        ("fact_verification", ["schema", "fact_verification"]),
+        (
+            "fact_verification",
+            ["schema", "fact_verification", "hidden_knowledge", "style"],
+        ),
         (
             "hidden_knowledge",
-            ["schema", "fact_verification", "hidden_knowledge"],
+            ["schema", "fact_verification", "hidden_knowledge", "style"],
         ),
         (
             "style",
@@ -96,7 +99,8 @@ def test_schema_failure_stops_entire_pipeline(
         ),
     ],
 )
-def test_intermediate_failure_short_circuits(
+
+def test_intermediate_failure_runs_remaining_stages(
     context: ValidationContext,
     failed_stage: str,
     expected_calls: list[str],

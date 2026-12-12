@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import pytest
 import random
 import string
+
+import pytest
 
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest, GenerationMetrics
 from shared.contracts.errors import ContractValidationError
@@ -39,7 +40,12 @@ def test_clean_json_extraction(sample_request: DialogueRequest, sample_metrics: 
         "cited_clue_ids": ["clue_006"]
     }"""
     extractor = FactExtractor()
-    result = extractor.extract(raw_response, sample_request, sample_metrics)
+    result = extractor.extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strip_unauthorized=False,
+)
 
     assert result.parse_strategy == "exact_json"
     assert result.draft.content == "I was at home practising my cello. I lost my eyesight years ago."
@@ -105,7 +111,12 @@ def test_preserves_all_citations_for_later_validation(
         "cited_clue_ids": ["clue_006", "clue_099"]
     }"""
     extractor = FactExtractor()
-    result = extractor.extract(raw_response, sample_request, sample_metrics)
+    result = extractor.extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strip_unauthorized=False,
+)
 
     # The extractor preserves citations.
     # Authorization is checked by the fact_verification stage.
@@ -128,7 +139,12 @@ def test_strip_unauthorized_flag_does_not_skip_schema_extraction(
         extractor = FactExtractor(strip_unauthorized=strip_unauthorized)
         result = extractor.extract(raw_response, sample_request, sample_metrics)
 
-        assert result.draft.cited_fact_ids == ("fact_028",)
+        if strip_unauthorized:
+            assert result.draft.cited_fact_ids == ()
+            assert result.stripped_fact_ids == ("fact_028",)
+        else:
+            assert result.draft.cited_fact_ids == ("fact_028",)
+            assert result.stripped_fact_ids == ()
 
 
 def test_rejects_plain_text_without_json(
@@ -165,3 +181,19 @@ def test_200_random_inputs_never_raise_unhandled_exceptions(
         except ContractValidationError:
             # Expected for malformed or invalid model output.
             pass
+
+def test_missing_cited_clue_ids_defaults_to_empty_list(
+    sample_request: DialogueRequest,
+    sample_metrics: GenerationMetrics,
+) -> None:
+    raw_response = (
+        '{"content": "I heard footsteps.", "cited_fact_ids": []}'
+    )
+
+    result = FactExtractor().extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+    )
+
+    assert result.draft.cited_clue_ids == ()
