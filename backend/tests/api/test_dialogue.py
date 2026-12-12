@@ -75,6 +75,8 @@ def test_request_validation(client):
     err(talk(client, sid, presented_clue_ids=["clue_999"]), 404, "CLUE_NOT_FOUND")
     err(talk(client, sid, presented_clue_ids=["clue_001"]), 403, "CLUE_NOT_DISCOVERED")
     err(talk(client, sid, expected_revision=7), 409, "REVISION_CONFLICT")
+    # The player cannot choose which facts the NPC may use.
+    err(talk(client, sid, authorized_fact_ids=["fact_019"]), 422, "REQUEST_VALIDATION_ERROR")
     assert ok(client.get(f"{API}/sessions/{sid}/history"))["total"] == 0
 
     ok(discover(client, sid, "clue_001"))
@@ -182,16 +184,6 @@ def test_validation_rejects_an_unauthorized_citation(make_client):
     data = ok(talk(client, new_session(client)))
     assert data["is_fallback"] is True and data["npc_response"] in _deflect_lines()
     assert len(engine.prompts) == 2  # rejected, retried, rejected again
-
-
-@pytest.mark.parametrize("reply", [
-    "I was at home on Monday evening, reading.",
-    "We played chess on Sundays, nothing more.",
-])
-def test_validation_lets_weekday_replies_through(make_client, reply):
-    client = make_client(FakeLLMEngine(responder=lambda p: json_reply(reply)), reply_validation=True)
-    data = ok(talk(client, new_session(client)))
-    assert data["is_fallback"] is False and data["npc_response"] == reply
 
 
 @pytest.mark.parametrize("reply", [

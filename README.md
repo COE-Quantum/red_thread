@@ -152,9 +152,9 @@ All settings are environment variables, read from the shell or `backend/.env` (c
 ### Tests
 ```powershell
 cd backend
-python -m pytest -q -m "not ollama" --ignore=tests/unit/test_engine_timeouts.py --ignore=tests/unit/test_reply_copying.py
+python -m pytest -q -m "not ollama"
 ```
-No model server is needed. The two ignored modules are out of date with `src/llm` (see `backend/tests/README.md`).
+No model server is needed (see `backend/tests/README.md`).
 
 ---
 

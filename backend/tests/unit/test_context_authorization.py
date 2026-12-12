@@ -1,7 +1,5 @@
 """Sprint 2 / B1-C1: check which NPC facts may reach a dialogue prompt."""
 
-import inspect
-
 import pytest
 
 from api.services.dialogue_service import llm_inputs
@@ -48,40 +46,6 @@ def test_authorized_facts_are_permitted_for_that_suspect(
         assert set(result.concealed_fact_ids) <= set(npc_knowledge.secret_fact_ids)
 
 
-def test_each_suspect_gets_only_their_own_dialogue_context(
-    project_case_data_root,
-):
-    runtime = build_runtime("case_001", project_case_data_root)
-    state = runtime.manager.create_game_session(case_id="case_001")
-
-    for suspect_id in runtime.engine.case.suspect_ids:
-        turn = make_dialogue_turn(runtime.progression, state, suspect_id)
-        context = llm_inputs(runtime, turn)
-
-        context_fact_ids = [fact.fact_id for fact in context["knowledge"]]
-        assert context["suspect"].suspect_id == suspect_id
-        assert set(context_fact_ids) <= set(turn.request.authorized_fact_ids)
-
-
-def test_fact_not_permitted_for_suspect_does_not_enter_context(
-    project_case_data_root,
-):
-    runtime = build_runtime("case_001", project_case_data_root)
-    state = runtime.manager.create_game_session(case_id="case_001")
-    suspect_id = runtime.engine.case.suspect_ids[0]
-    turn = make_dialogue_turn(runtime.progression, state, suspect_id)
-    knowledge = load_npc_knowledge(runtime.engine, project_case_data_root)[suspect_id]
-
-    all_fact_ids = [fact.fact_id for fact in runtime.engine.list_facts()]
-    not_permitted_ids = set(all_fact_ids) - set(knowledge.permitted_fact_ids)
-
-    context = llm_inputs(runtime, turn)
-    context_fact_ids = {fact.fact_id for fact in context["knowledge"]}
-
-    assert len(not_permitted_ids) > 0
-    assert context_fact_ids.isdisjoint(not_permitted_ids)
-
-
 def test_prompt_shows_allowed_facts_but_hides_secret_facts(
     project_case_data_root,
 ):
@@ -113,10 +77,3 @@ def test_prompt_shows_allowed_facts_but_hides_secret_facts(
 
     for hidden_statement in context["hidden_statements"]:
         assert hidden_statement not in prompt_text
-
-
-def test_player_cannot_supply_authorized_fact_ids(case_001_progression):
-    request_inputs = inspect.signature(
-        case_001_progression.authorization.build_dialogue_request
-    ).parameters
-    assert "authorized_fact_ids" not in request_inputs

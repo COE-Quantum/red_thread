@@ -48,6 +48,8 @@ _CLUE_RULES = (
     "Do not invent clue details."
 )
 _SCHEMA_INTRO = "Return exactly one valid JSON object and no Markdown fences:"
+#: Placeholder for the reply text in the output schema; reply_checks rejects a reply copying it.
+SCHEMA_CONTENT = "Your in-character response as a string"
 _SCHEMA_RULES = (
     "Only cite IDs that are present in the authorized facts or presented clues above.\n"
     "Use empty arrays when no supplied fact or clue supports the response.\n"
@@ -506,7 +508,7 @@ Relationship to victim: {relationship}
 [OUTPUT SCHEMA]
 {_SCHEMA_INTRO}
 {{
-  "content": "Your in-character response as a string",
+  "content": "{SCHEMA_CONTENT}",
   "cited_fact_ids": ["fact_id"],
   "cited_clue_ids": ["clue_id"]
 }}
