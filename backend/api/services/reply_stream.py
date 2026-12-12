@@ -24,14 +24,18 @@ import json
 import re
 from collections.abc import Iterable
 
-from src.llm.reply_checks import GUARD_CODES, LEAK_WINDOW, OUT_OF_CHARACTER, ReplyGuard, check_reply
+from src.llm.reply_checks import (
+    EXAMPLE_COPY, GUARD_CODES, LEAK_WINDOW, OUT_OF_CHARACTER, ReplyGuard, check_reply,
+)
 
 __all__ = ["SafeReplyStream", "partial_content"]
 
 _CONTENT_START = re.compile(r'"content"\s*:\s*"')
 _WORD = re.compile(r"[A-Za-z0-9']+")
 _PARTIAL_WORD = re.compile(r"[A-Za-z0-9':]+$")
-_BLOCKING = {"repeats a fact this NPC must not know", OUT_OF_CHARACTER, *GUARD_CODES}
+_BLOCKING = {
+    "repeats a fact this NPC must not know", OUT_OF_CHARACTER, EXAMPLE_COPY, *GUARD_CODES,
+}
 _HOLDBACK_WORDS = LEAK_WINDOW - 1
 
 

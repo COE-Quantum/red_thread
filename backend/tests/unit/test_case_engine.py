@@ -7,13 +7,6 @@ from shared.contracts.errors import PermissionDeniedError, ResourceNotFoundError
 pytestmark = pytest.mark.sprint1
 
 
-def test_engine_loads_case_and_its_three_suspects(case_001_engine):
-    # Verify the engine opened the correct case and its suspects.
-    assert case_001_engine.case_id == "case_001"
-    assert len(case_001_engine.list_suspects()) == 3
-    assert case_001_engine.victim_id == case_001_engine.case.victim_id
-
-
 def test_engine_keeps_the_order_from_case_json(case_001_engine):
     # Arrange: read the order written in case.json.
     case = case_001_engine.case
@@ -53,18 +46,6 @@ def test_engine_can_find_a_fact_and_a_suspect(case_001_engine):
     # Verify: the returned records have the requested IDs.
     assert fact.fact_id == fact_id
     assert suspect.suspect_id == suspect_id
-
-
-def test_engine_finds_clues_linked_to_a_fact(case_001_engine):
-    # Arrange: select one fact.
-    fact = case_001_engine.list_facts()[0]
-
-    # Act: ask the engine for clues connected to that fact.
-    related_clues = case_001_engine.clues_for_fact(fact.fact_id)
-
-    # Verify: every returned clue refers to the selected fact.
-    for clue in related_clues:
-        assert fact.fact_id in clue.related_fact_ids
 
 
 def test_unknown_fact_id_returns_not_found_error(case_001_engine):

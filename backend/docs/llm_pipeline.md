@@ -37,10 +37,9 @@ backend/
 │   └── benchmark_visualizer.html     generated Chart.js dashboard
 └── tests/
     ├── unit/test_fact_extractor.py, test_interrogation_service.py, test_prompt_assembly.py,
-    │   test_latency_profiler.py, test_telemetry_safety.py, test_engine_timeouts.py, test_reply_copying.py,
+    │   test_latency_profiler.py, test_telemetry_safety.py, test_engine_stream.py, test_reply_repetition.py,
     │   test_reply_guard.py
-    └── integration/test_pipeline_integration.py, test_benchmark_visualizer.py,
-        test_pipeline_ollama_integration.py and test_full_game_flow_ttft.py (live Ollama)
+    └── integration/test_benchmark_visualizer.py and test_full_game_flow_ttft.py (live Ollama)
 ```
 
 ---
@@ -70,6 +69,7 @@ Returns a list of problems; an empty list means usable. It flags:
 - empty replies, and replies over `MAX_REPLY_CHARS = 600`
 - "AI-speak", such as "as an AI…" or "I'm sorry, but"
 - internal IDs (`fact_###`, `clue_###`) appearing in the spoken text
+- **copied placeholders**: `LEAK_WINDOW` or more consecutive words from the prompt's format examples or output schema
 - **leaks**: `LEAK_WINDOW = 5` or more consecutive words copied from the statement of any fact the suspect is not authorized to use
 
 **Sprint 3 reply guard (`API_REPLY_VALIDATION=true`).** The backend builds a `ReplyGuard` per turn
@@ -180,9 +180,6 @@ The benchmark script defaults to the tag `qwen2.5:3b`. To benchmark the exact mo
 cd backend
 python -m pytest tests/unit/test_fact_extractor.py tests/unit/test_latency_profiler.py tests/unit/test_interrogation_service.py tests/integration/test_benchmark_visualizer.py -v
 ```
-
-**Known issue:** `tests/unit/test_engine_timeouts.py` and `tests/unit/test_reply_copying.py` fail at import:
-they use `parse_keep_alive` and `example_replies`, which no longer exist in `src/llm`.
 
 ### Live benchmark
 

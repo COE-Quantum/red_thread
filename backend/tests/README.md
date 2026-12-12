@@ -10,8 +10,8 @@ python -m pytest tests/api -q              # HTTP API only
 | Folder | What it covers | Needs Ollama |
 |---|---|---|
 | `api/` | Every endpoint through the real FastAPI app: envelope, errors, CORS, sessions, clues, progression, dialogue safety and failure handling. Only the model server is faked (`conftest.FakeLLMEngine`). | No |
-| `unit/` | Case data loading and validation, case engine, timestamps, NPC knowledge, fact authorization, the LLM extractor, prompt assembly, interrogation service and profiler. | No |
-| `integration/` | Full pipeline with a scripted engine, the benchmark dashboard, and two live tests (`test_pipeline_ollama_integration.py`, `test_full_game_flow_ttft.py`). | Live tests only |
+| `unit/` | Case data loading and validation, case engine, timestamps, NPC knowledge, fact authorization, the Ollama client, the LLM extractor, prompt assembly, reply checks, interrogation service and profiler. | No |
+| `integration/` | The benchmark dashboard, and two live tests in `test_full_game_flow_ttft.py` (reply behaviour, and first token within 800 ms). | Live tests only |
 
 Shared fixtures (`conftest.py`) load the real `case_data/case_001` files: `case_001_data`,
 `case_001_engine`, `case_001_progression` and `initial_game_state`.
@@ -28,9 +28,3 @@ Remove-Item Env:RUN_OLLAMA_TESTS
 ```
 
 `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`) and `OLLAMA_MODEL` are read as usual.
-
-## Known issues
-
-`unit/test_engine_timeouts.py` and `unit/test_reply_copying.py` fail at import: they reference
-`parse_keep_alive` and `example_replies`, which no longer exist in `src/llm`. Exclude them with
-`--ignore` until they are updated.

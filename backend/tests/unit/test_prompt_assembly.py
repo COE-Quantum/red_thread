@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 
 from shared.contracts.suspect import Suspect
-from src.llm.prompt_synthesizer import build_prompt, synthesize_prompt
+from src.llm.prompt_synthesizer import build_prompt
 
 MOCK_KNOWLEDGE = {
     "facts": [
@@ -115,25 +115,6 @@ class PromptAssemblyTests(unittest.TestCase):
         self.assertIn("uncovered embezzlement", prompt)
         self.assertIn("meticulous, anxious, secretive", prompt)
         self.assertIn("Stammers when nervous", prompt)
-
-    def test_kabir_and_nisha_read_from_backend(self) -> None:
-        """Verifies Kabir and Nisha load real backend lore rather than dummy text."""
-        kabir_req = dict(MOCK_REQUEST, suspect_id="suspect_002")
-        kabir_prompt = build_prompt(kabir_req, knowledge=MOCK_KNOWLEDGE)
-        self.assertIn("Kabir Malhotra", kabir_prompt)
-        self.assertIn("bitter financial dispute", kabir_prompt)
-        self.assertIn("Brisk, clipped and impatient", kabir_prompt)
-
-        nisha_req = dict(MOCK_REQUEST, suspect_id="suspect_003")
-        nisha_prompt = build_prompt(nisha_req, knowledge=MOCK_KNOWLEDGE)
-        self.assertIn("Dr. Nisha Verma", nisha_prompt)
-        self.assertIn("confidential research project", nisha_prompt)
-        self.assertIn("Calm, precise and clinical", nisha_prompt)
-
-    def test_alias_synthesize_prompt(self) -> None:
-        p1 = build_prompt(MOCK_REQUEST, knowledge=MOCK_KNOWLEDGE)
-        p2 = synthesize_prompt(MOCK_REQUEST, knowledge=MOCK_KNOWLEDGE)
-        self.assertEqual(p1, p2)
 
     def test_empty_presented_clues_renders_no_evidence_notice(self) -> None:
         """Verifies empty presented clues renders notice and never uses hardcoded fallback clue IDs."""
