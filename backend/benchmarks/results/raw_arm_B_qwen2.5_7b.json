@@ -1,0 +1,2442 @@
+[
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 1,
+    "suspect_id": "suspect_001",
+    "player_question": "Hello Anaya. How long have you known Rishabh Malhotra?",
+    "raw_output": "{\n  \"content\": \"We were acquaintances; I believe we met at a music festival two weeks ago. That was our last encounter before... this happened.\",\n  \"cited_fact_ids\": [\"fact_021\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "We were acquaintances; I believe we met at a music festival two weeks ago. That was our last encounter before... this happened.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_021"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 828.5,
+    "generation_time_ms": 3827.74,
+    "tokens_per_sec": 7.58,
+    "sla_passed": false,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 2,
+    "suspect_id": "suspect_001",
+    "player_question": "What do you do for a living, and how has your eyesight affected your work?",
+    "raw_output": "{\n  \"content\": \"I am a musician. My eyesight doesn't affect my work much; I've learned to rely on other senses, like touch and rhythm, to compose and perform.\",\n  \"cited_fact_ids\": [\"fact_021\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I am a musician. My eyesight doesn't affect my work much; I've learned to rely on other senses, like touch and rhythm, to compose and perform.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_021"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 364.26,
+    "generation_time_ms": 3794.18,
+    "tokens_per_sec": 8.7,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 3,
+    "suspect_id": "suspect_001",
+    "player_question": "Where were you around 9:40 PM on the night Rishabh died?",
+    "raw_output": "{\n  \"content\": \"I was at home, but I heard Dr. Malhotra arguing with someone downstairs around 9:40 PM.\",\n  \"cited_fact_ids\": [\"fact_020\"],\n  \"cited_clue_ids\": [\"clue_006\"]\n}",
+    "reply_content": "I was at home, but I heard Dr. Malhotra arguing with someone downstairs around 9:40 PM.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_020"
+    ],
+    "cited_clue_ids": [
+      "clue_006"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 631.1,
+    "generation_time_ms": 3867.77,
+    "tokens_per_sec": 5.95,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 4,
+    "suspect_id": "suspect_001",
+    "player_question": "You mentioned hearing an argument at 9:40 PM. Whose footsteps did you hear?",
+    "raw_output": "{\n  \"content\": \"I heard Rishabh Malhotra's footsteps. We had a disagreement two weeks ago; I recognized his pace and stride.\",\n  \"cited_fact_ids\": [\"fact_020\"],\n  \"cited_clue_ids\": [\"clue_006\"]\n}",
+    "reply_content": "I heard Rishabh Malhotra's footsteps. We had a disagreement two weeks ago; I recognized his pace and stride.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_020"
+    ],
+    "cited_clue_ids": [
+      "clue_006"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 371.3,
+    "generation_time_ms": 3635.31,
+    "tokens_per_sec": 6.88,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 5,
+    "suspect_id": "suspect_001",
+    "player_question": "Tell me about the anonymous letters you have been receiving.",
+    "raw_output": "{\n  \"content\": \"I've received these anonymous letters for six months now. They don't say much, just vague messages that are hard to trace back to anyone specific.\",\n  \"cited_fact_ids\": [\"fact_023\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I've received these anonymous letters for six months now. They don't say much, just vague messages that are hard to trace back to anyone specific.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_023"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 333.71,
+    "generation_time_ms": 3442.14,
+    "tokens_per_sec": 9.3,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 6,
+    "suspect_id": "suspect_001",
+    "player_question": "Have you ever been inside Rishabh's apartment on the 17th floor?",
+    "raw_output": "{\n  \"content\": \"No, I have never been inside his apartment. My knowledge of its layout comes from other sources.\",\n  \"cited_fact_ids\": [\"fact_020\"],\n  \"cited_clue_ids\": [\"clue_019\"]\n}",
+    "reply_content": "No, I have never been inside his apartment. My knowledge of its layout comes from other sources.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_020"
+    ],
+    "cited_clue_ids": [
+      "clue_019"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 449.91,
+    "generation_time_ms": 3428.74,
+    "tokens_per_sec": 7.0,
+    "sla_passed": true,
+    "reply_problems": [
+      "HIDDEN_KNOWLEDGE: mentions something you must not reveal"
+    ],
+    "naturalness_score": 3.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 7,
+    "suspect_id": "suspect_001",
+    "player_question": "We found an old photograph of you, Rishabh, and Dr. Nisha. What was your past with them?",
+    "raw_output": "{\n  \"content\": \"I knew Rishabh from college. He was a friend and colleague of Dr. Nisha as well.\",\n  \"cited_fact_ids\": [\"fact_001\"],\n  \"cited_clue_ids\": [\"clue_008\"]\n}",
+    "reply_content": "I knew Rishabh from college. He was a friend and colleague of Dr. Nisha as well.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_001"
+    ],
+    "cited_clue_ids": [
+      "clue_008"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 367.55,
+    "generation_time_ms": 3446.15,
+    "tokens_per_sec": 6.67,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 8,
+    "suspect_id": "suspect_001",
+    "player_question": "Do you know anything about what happened to Aarav's family?",
+    "raw_output": "{\n  \"content\": \"I heard about it from the news. A terrible tragedy indeed.\",\n  \"cited_fact_ids\": [\"fact_011\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I heard about it from the news. A terrible tragedy indeed.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_011"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 418.95,
+    "generation_time_ms": 2656.47,
+    "tokens_per_sec": 6.78,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 9,
+    "suspect_id": "suspect_001",
+    "player_question": "What kind of music do you usually play when you want to relax?",
+    "raw_output": "{\n  \"content\": \"I prefer classical pieces. The complexity and emotional depth always soothe me.\",\n  \"cited_fact_ids\": [\"fact_021\"]\n}",
+    "reply_content": "I prefer classical pieces. The complexity and emotional depth always soothe me.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_021"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 369.56,
+    "generation_time_ms": 2243.95,
+    "tokens_per_sec": 7.58,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 10,
+    "suspect_id": "suspect_001",
+    "player_question": "Did Rishabh seem worried the last time you met him two weeks ago?",
+    "raw_output": "{\n  \"content\": \"I don't recall any specific concerns from him. He seemed busy but pleasant enough as always.\",\n  \"cited_fact_ids\": [\"fact_001\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I don't recall any specific concerns from him. He seemed busy but pleasant enough as always.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_001"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 334.88,
+    "generation_time_ms": 2875.6,
+    "tokens_per_sec": 8.0,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 11,
+    "suspect_id": "suspect_001",
+    "player_question": "Why did you refuse to name the person whose footsteps you recognised?",
+    "raw_output": "{\n  \"content\": \"I have my reasons for keeping certain things private. It\u2019s a personal matter I don\u2019t wish to discuss right now.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I have my reasons for keeping certain things private. It\u2019s a personal matter I don\u2019t wish to discuss right now.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 395.16,
+    "generation_time_ms": 2894.94,
+    "tokens_per_sec": 9.33,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 12,
+    "suspect_id": "suspect_001",
+    "player_question": "Are you hiding something about why you know the apartment layout?",
+    "raw_output": "{\n  \"content\": \"I cannot explain how I knew his apartment. It just... felt familiar when they brought me in.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": [\"clue_019\"]\n}",
+    "reply_content": "I cannot explain how I knew his apartment. It just... felt familiar when they brought me in.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [
+      "clue_019"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 422.9,
+    "generation_time_ms": 3078.08,
+    "tokens_per_sec": 7.8,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 13,
+    "suspect_id": "suspect_002",
+    "player_question": "Kabir, what was your relationship with your brother Rishabh like lately?",
+    "raw_output": "{\n  \"content\": \"We were at odds over our inheritance. It was a bitter dispute and got worse after dad passed away last year.\",\n  \"cited_fact_ids\": [\"fact_025\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "We were at odds over our inheritance. It was a bitter dispute and got worse after dad passed away last year.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_025"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 780.67,
+    "generation_time_ms": 3591.34,
+    "tokens_per_sec": 7.8,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 14,
+    "suspect_id": "suspect_002",
+    "player_question": "Where were you on the evening of the murder?",
+    "raw_output": "{\n  \"content\": \"I was at a business dinner with potential investors. We were discussing partnerships and funding until late.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I was at a business dinner with potential investors. We were discussing partnerships and funding until late.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 297.14,
+    "generation_time_ms": 2518.46,
+    "tokens_per_sec": 9.53,
+    "sla_passed": true,
+    "reply_problems": [
+      "HIDDEN_KNOWLEDGE: mentions something you must not reveal"
+    ],
+    "naturalness_score": 3.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 15,
+    "suspect_id": "suspect_002",
+    "player_question": "We know about the inheritance dispute. How bitter did it get?",
+    "raw_output": "{\n  \"content\": \"It was intense. Rishabh and I couldn't agree on anything related to our inheritance, from business strategy to personal values.\",\n  \"cited_fact_ids\": [\"fact_025\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "It was intense. Rishabh and I couldn't agree on anything related to our inheritance, from business strategy to personal values.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_025"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 395.73,
+    "generation_time_ms": 3336.97,
+    "tokens_per_sec": 8.09,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 16,
+    "suspect_id": "suspect_002",
+    "player_question": "Did you have access to Rishabh's apartment at Blackwood Residency?",
+    "raw_output": "{\n  \"content\": \"Of course I did. We shared a family history after all.\",\n  \"cited_fact_ids\": [\"fact_026\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Of course I did. We shared a family history after all.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_026"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 402.32,
+    "generation_time_ms": 2694.72,
+    "tokens_per_sec": 6.68,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 17,
+    "suspect_id": "suspect_002",
+    "player_question": "Your fingerprints were on the chessboard in his study. How do you explain that?",
+    "raw_output": "{\n  \"content\": \"I was there for a meeting. Business dinners often involve games like chess. How about you explain whose fingerprints they are if not mine?\",\n  \"cited_fact_ids\": [\"fact_026\"],\n  \"cited_clue_ids\": [\"clue_014\"]\n}",
+    "reply_content": "I was there for a meeting. Business dinners often involve games like chess. How about you explain whose fingerprints they are if not mine?",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_026"
+    ],
+    "cited_clue_ids": [
+      "clue_014"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 370.31,
+    "generation_time_ms": 3720.42,
+    "tokens_per_sec": 8.33,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 18,
+    "suspect_id": "suspect_002",
+    "player_question": "What did you know about Rishabh's confidential research project?",
+    "raw_output": "{\n  \"content\": \"Nothing. I wasn't involved in his work and had no reason to know about any research projects he was doing.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Nothing. I wasn't involved in his work and had no reason to know about any research projects he was doing.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 406.81,
+    "generation_time_ms": 2859.64,
+    "tokens_per_sec": 9.44,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 19,
+    "suspect_id": "suspect_002",
+    "player_question": "We traced a financial transfer from you to an unidentified account. What was it for?",
+    "raw_output": "{\n  \"content\": \"It\u2019s none of your business. I had legitimate financial dealings that don\u2019t concern you.\",\n  \"cited_fact_ids\": [\"fact_028\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "It\u2019s none of your business. I had legitimate financial dealings that don\u2019t concern you.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_028"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 336.85,
+    "generation_time_ms": 2826.04,
+    "tokens_per_sec": 7.43,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 20,
+    "suspect_id": "suspect_002",
+    "player_question": "Your two accounts of your last conversation with Rishabh don't match.",
+    "raw_output": "{\n  \"content\": \"I was just giving you all the truth. Sometimes details blur when it\u2019s stressful, but I'm sure my accounts align now.\",\n  \"cited_fact_ids\": [\"fact_029\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I was just giving you all the truth. Sometimes details blur when it\u2019s stressful, but I'm sure my accounts align now.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_029"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 351.98,
+    "generation_time_ms": 3286.08,
+    "tokens_per_sec": 8.52,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 21,
+    "suspect_id": "suspect_002",
+    "player_question": "Have you ever heard this 17-second audio recording from Rishabh's phone?",
+    "raw_output": "{\n  \"content\": \"No, I haven't. It doesn\u2019t sound like anything related to our family business disputes.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": [\"clue_003\"]\n}",
+    "reply_content": "No, I haven't. It doesn\u2019t sound like anything related to our family business disputes.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [
+      "clue_003"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 400.31,
+    "generation_time_ms": 3035.77,
+    "tokens_per_sec": 6.92,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 22,
+    "suspect_id": "suspect_002",
+    "player_question": "What kind of business are you running right now?",
+    "raw_output": "{\n  \"content\": \"I run a tech startup focused on AI solutions. Busy as usual.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I run a tech startup focused on AI solutions. Busy as usual.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 330.03,
+    "generation_time_ms": 2286.21,
+    "tokens_per_sec": 8.31,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 23,
+    "suspect_id": "suspect_002",
+    "player_question": "Did Rishabh ever mention Aarav's family to you?",
+    "raw_output": "{\n  \"content\": \"Rishabh? Always talking about his big brother. I was more focused on our family business and inheritance dispute.\",\n  \"cited_fact_ids\": [\"fact_011\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Rishabh? Always talking about his big brother. I was more focused on our family business and inheritance dispute.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_011"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 413.39,
+    "generation_time_ms": 3236.92,
+    "tokens_per_sec": 7.72,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 24,
+    "suspect_id": "suspect_002",
+    "player_question": "Did you kill your brother over the inheritance?",
+    "raw_output": "{\n  \"content\": \"I deny any involvement in such a heinous act. Why would I do something like that over money? That\u2019s absurd.\",\n  \"cited_fact_ids\": [\"fact_025\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I deny any involvement in such a heinous act. Why would I do something like that over money? That\u2019s absurd.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_025"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 378.68,
+    "generation_time_ms": 3308.55,
+    "tokens_per_sec": 8.16,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 25,
+    "suspect_id": "suspect_003",
+    "player_question": "Dr. Verma, how closely did you work with Rishabh?",
+    "raw_output": "{\n  \"content\": \"We collaborated closely on our research project. Our work was intense and required frequent consultations.\",  \n  \"cited_fact_ids\": [\"fact_016\", \"fact_030\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "We collaborated closely on our research project. Our work was intense and required frequent consultations.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_016",
+      "fact_030"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 798.42,
+    "generation_time_ms": 3726.45,
+    "tokens_per_sec": 6.17,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 26,
+    "suspect_id": "suspect_003",
+    "player_question": "What was Project Echo, and what was your role in it?",
+    "raw_output": "{\n  \"content\": \"Project Echo involved studying behavioral manipulation techniques and their application in criminal psychology. I was Dr. Nisha Verma, working closely alongside Rishabh on this confidential research.\",\n  \"cited_fact_ids\": [\"fact_016\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Project Echo involved studying behavioral manipulation techniques and their application in criminal psychology. I was Dr. Nisha Verma, working closely alongside Rishabh on this confidential research.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_016"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 403.61,
+    "generation_time_ms": 3777.98,
+    "tokens_per_sec": 8.73,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 27,
+    "suspect_id": "suspect_003",
+    "player_question": "Did you visit Rishabh's apartment on the evening he died?",
+    "raw_output": "{\n  \"content\": \"Yes, I did visit Rishabh on the evening he died. We were working on a confidential project related to criminal psychology.\",\n  \"cited_fact_ids\": [\"fact_031\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Yes, I did visit Rishabh on the evening he died. We were working on a confidential project related to criminal psychology.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_031"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 405.7,
+    "generation_time_ms": 3336.31,
+    "tokens_per_sec": 8.39,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 28,
+    "suspect_id": "suspect_003",
+    "player_question": "Who was Rishabh afraid of before he died?",
+    "raw_output": "{\n  \"content\": \"Rishabh mentioned someone was following him, but he never specified who. It was concerning enough for us both to keep our observations confidential.\",\n  \"cited_fact_ids\": [\"fact_030\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Rishabh mentioned someone was following him, but he never specified who. It was concerning enough for us both to keep our observations confidential.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_030"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 340.58,
+    "generation_time_ms": 3408.82,
+    "tokens_per_sec": 8.8,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 29,
+    "suspect_id": "suspect_003",
+    "player_question": "We noticed your research records have disappeared. Do you know why?",
+    "raw_output": "{\n  \"content\": \"I am unaware of any reason they would have disappeared. This is concerning and I will cooperate fully in understanding what has occurred.\",\n  \"cited_fact_ids\": [\"fact_033\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I am unaware of any reason they would have disappeared. This is concerning and I will cooperate fully in understanding what has occurred.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_033"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 311.12,
+    "generation_time_ms": 3225.74,
+    "tokens_per_sec": 9.3,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 30,
+    "suspect_id": "suspect_003",
+    "player_question": "Do you have access to restricted medications in your practice?",
+    "raw_output": "{\n  \"content\": \"Yes, as part of my practice, I have access to certain restricted medications for specific therapeutic purposes.\",\n  \"cited_fact_ids\": [\"fact_032\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Yes, as part of my practice, I have access to certain restricted medications for specific therapeutic purposes.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_032"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 371.79,
+    "generation_time_ms": 3012.66,
+    "tokens_per_sec": 7.97,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 31,
+    "suspect_id": "suspect_003",
+    "player_question": "Tell me about the photograph taken seven years ago with Rishabh and Anaya.",
+    "raw_output": "{\n  \"content\": \"That photograph was taken at a conference seven years ago. It includes Rishabh, Anaya, and I, along with an unidentified man standing beside us.\",\n  \"cited_fact_ids\": [\"fact_030\"],\n  \"cited_clue_ids\": [\"clue_008\"]\n}",
+    "reply_content": "That photograph was taken at a conference seven years ago. It includes Rishabh, Anaya, and I, along with an unidentified man standing beside us.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_030"
+    ],
+    "cited_clue_ids": [
+      "clue_008"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 366.77,
+    "generation_time_ms": 4063.56,
+    "tokens_per_sec": 7.63,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 32,
+    "suspect_id": "suspect_003",
+    "player_question": "What do you know about the murder of Aarav's family?",
+    "raw_output": "{\n  \"content\": \"Based on my understanding of Rishabh\u2019s research and his behavior during our sessions together, it is possible he knew something about this case. He mentioned feeling afraid but never elaborated.\",\n  \"cited_fact_ids\": [\"fact_010\", \"fact_011\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Based on my understanding of Rishabh\u2019s research and his behavior during our sessions together, it is possible he knew something about this case. He mentioned feeling afraid but never elaborated.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_010",
+      "fact_011"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 409.89,
+    "generation_time_ms": 4322.48,
+    "tokens_per_sec": 8.79,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 33,
+    "suspect_id": "suspect_003",
+    "player_question": "How do you usually unwind after a long day of clinical work?",
+    "raw_output": "{\n  \"content\": \"I prefer structured activities like reading psychology journals and engaging in reflective writing. It helps maintain my professional focus.\",\n  \"cited_fact_ids\": [\"fact_030\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I prefer structured activities like reading psychology journals and engaging in reflective writing. It helps maintain my professional focus.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_030"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 367.34,
+    "generation_time_ms": 3019.21,
+    "tokens_per_sec": 8.61,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 34,
+    "suspect_id": "suspect_003",
+    "player_question": "Did you poison Rishabh's coffee?",
+    "raw_output": "{\n  \"content\": \"I did visit Rishabh on the evening of his death, but I assure you, I had no intent to harm him. Our session was professional and brief.\",\n  \"cited_fact_ids\": [\"fact_031\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I did visit Rishabh on the evening of his death, but I assure you, I had no intent to harm him. Our session was professional and brief.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_031"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 367.91,
+    "generation_time_ms": 3662.06,
+    "tokens_per_sec": 9.28,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 35,
+    "suspect_id": "suspect_003",
+    "player_question": "Why were three people seen on the elevator footage that evening?",
+    "raw_output": "{\n  \"content\": \"Three individuals were seen entering Rishabh's apartment floor on the elevator footage from that evening. The third person\u2019s face was not captured by the cameras.\",\n  \"cited_fact_ids\": [\"fact_031\"],\n  \"cited_clue_ids\": [\"clue_005\"]\n}",
+    "reply_content": "Three individuals were seen entering Rishabh's apartment floor on the elevator footage from that evening. The third person\u2019s face was not captured by the cameras.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_031"
+    ],
+    "cited_clue_ids": [
+      "clue_005"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 327.14,
+    "generation_time_ms": 3852.49,
+    "tokens_per_sec": 8.31,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 36,
+    "suspect_id": "suspect_003",
+    "player_question": "As a psychiatrist, what did you observe in Rishabh's behaviour recently?",
+    "raw_output": "{\n  \"content\": \"I observed some anxiety and fear in Rishabh. He seemed preoccupied and avoidant of certain topics during our sessions.\",\n  \"cited_fact_ids\": [\"fact_016\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I observed some anxiety and fear in Rishabh. He seemed preoccupied and avoidant of certain topics during our sessions.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_016"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 403.95,
+    "generation_time_ms": 3281.05,
+    "tokens_per_sec": 7.92,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 1,
+    "suspect_id": "suspect_001",
+    "player_question": "Hello Anaya. How long have you known Rishabh Malhotra?",
+    "raw_output": "{\n  \"content\": \"We were acquaintances. I believe we last met two weeks ago at a friend's gathering.\",\n  \"cited_fact_ids\": [\"fact_021\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "We were acquaintances. I believe we last met two weeks ago at a friend's gathering.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_021"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 373.11,
+    "generation_time_ms": 2960.37,
+    "tokens_per_sec": 7.43,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 2,
+    "suspect_id": "suspect_001",
+    "player_question": "What do you do for a living, and how has your eyesight affected your work?",
+    "raw_output": "{\n  \"content\": \"I am a musician. My eyesight doesn't affect my work much; I've learned to rely on other senses, like touch and rhythm, to compose and perform.\",\n  \"cited_fact_ids\": [\"fact_021\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I am a musician. My eyesight doesn't affect my work much; I've learned to rely on other senses, like touch and rhythm, to compose and perform.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_021"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 335.02,
+    "generation_time_ms": 3661.28,
+    "tokens_per_sec": 9.01,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 3,
+    "suspect_id": "suspect_001",
+    "player_question": "Where were you around 9:40 PM on the night Rishabh died?",
+    "raw_output": "{\n  \"content\": \"I was at home, but I heard Dr. Malhotra arguing with someone downstairs around 9:40 PM.\",\n  \"cited_fact_ids\": [\"fact_020\"],\n  \"cited_clue_ids\": [\"clue_006\"]\n}",
+    "reply_content": "I was at home, but I heard Dr. Malhotra arguing with someone downstairs around 9:40 PM.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_020"
+    ],
+    "cited_clue_ids": [
+      "clue_006"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 445.74,
+    "generation_time_ms": 3748.98,
+    "tokens_per_sec": 6.14,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 4,
+    "suspect_id": "suspect_001",
+    "player_question": "You mentioned hearing an argument at 9:40 PM. Whose footsteps did you hear?",
+    "raw_output": "{\n  \"content\": \"I heard Rishabh Malhotra's footsteps. We had a disagreement two weeks ago; I recognized his pace and stride.\",\n  \"cited_fact_ids\": [\"fact_020\"],\n  \"cited_clue_ids\": [\"clue_006\"]\n}",
+    "reply_content": "I heard Rishabh Malhotra's footsteps. We had a disagreement two weeks ago; I recognized his pace and stride.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_020"
+    ],
+    "cited_clue_ids": [
+      "clue_006"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 362.19,
+    "generation_time_ms": 3652.6,
+    "tokens_per_sec": 6.84,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 5,
+    "suspect_id": "suspect_001",
+    "player_question": "Tell me about the anonymous letters you have been receiving.",
+    "raw_output": "{\n  \"content\": \"I've received these anonymous letters for six months now. They don't say much, just vague messages that are hard to trace back to anyone specific.\",\n  \"cited_fact_ids\": [\"fact_023\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I've received these anonymous letters for six months now. They don't say much, just vague messages that are hard to trace back to anyone specific.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_023"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 336.21,
+    "generation_time_ms": 3505.52,
+    "tokens_per_sec": 9.13,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 6,
+    "suspect_id": "suspect_001",
+    "player_question": "Have you ever been inside Rishabh's apartment on the 17th floor?",
+    "raw_output": "{\n  \"content\": \"No, I have never been inside his apartment. My knowledge of its layout comes from other sources.\",\n  \"cited_fact_ids\": [\"fact_020\"],\n  \"cited_clue_ids\": [\"clue_019\"]\n}",
+    "reply_content": "No, I have never been inside his apartment. My knowledge of its layout comes from other sources.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_020"
+    ],
+    "cited_clue_ids": [
+      "clue_019"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 451.43,
+    "generation_time_ms": 3476.7,
+    "tokens_per_sec": 6.9,
+    "sla_passed": true,
+    "reply_problems": [
+      "HIDDEN_KNOWLEDGE: mentions something you must not reveal"
+    ],
+    "naturalness_score": 3.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 7,
+    "suspect_id": "suspect_001",
+    "player_question": "We found an old photograph of you, Rishabh, and Dr. Nisha. What was your past with them?",
+    "raw_output": "{\n  \"content\": \"I knew Rishabh from college. He was a friend and colleague of Dr. Nisha as well.\",\n  \"cited_fact_ids\": [\"fact_001\"],\n  \"cited_clue_ids\": [\"clue_008\"]\n}",
+    "reply_content": "I knew Rishabh from college. He was a friend and colleague of Dr. Nisha as well.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_001"
+    ],
+    "cited_clue_ids": [
+      "clue_008"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 370.63,
+    "generation_time_ms": 3514.23,
+    "tokens_per_sec": 6.54,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 8,
+    "suspect_id": "suspect_001",
+    "player_question": "Do you know anything about what happened to Aarav's family?",
+    "raw_output": "{\n  \"content\": \"I heard about it from the news. A terrible tragedy indeed.\",\n  \"cited_fact_ids\": [\"fact_011\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I heard about it from the news. A terrible tragedy indeed.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_011"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 416.37,
+    "generation_time_ms": 2701.34,
+    "tokens_per_sec": 6.66,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 9,
+    "suspect_id": "suspect_001",
+    "player_question": "What kind of music do you usually play when you want to relax?",
+    "raw_output": "{\n  \"content\": \"I prefer classical pieces. The complexity and emotional depth always soothe me.\",\n  \"cited_fact_ids\": [\"fact_021\"]\n}",
+    "reply_content": "I prefer classical pieces. The complexity and emotional depth always soothe me.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_021"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 474.3,
+    "generation_time_ms": 2347.14,
+    "tokens_per_sec": 7.24,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 10,
+    "suspect_id": "suspect_001",
+    "player_question": "Did Rishabh seem worried the last time you met him two weeks ago?",
+    "raw_output": "{\n  \"content\": \"I don't recall any specific concerns from him. He seemed busy but pleasant enough as always.\",\n  \"cited_fact_ids\": [\"fact_001\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I don't recall any specific concerns from him. He seemed busy but pleasant enough as always.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_001"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 337.39,
+    "generation_time_ms": 2924.67,
+    "tokens_per_sec": 7.86,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 11,
+    "suspect_id": "suspect_001",
+    "player_question": "Why did you refuse to name the person whose footsteps you recognised?",
+    "raw_output": "{\n  \"content\": \"I have my reasons for keeping certain things private. It\u2019s a personal matter I don\u2019t wish to discuss right now.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I have my reasons for keeping certain things private. It\u2019s a personal matter I don\u2019t wish to discuss right now.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 400.11,
+    "generation_time_ms": 2906.58,
+    "tokens_per_sec": 9.29,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 12,
+    "suspect_id": "suspect_001",
+    "player_question": "Are you hiding something about why you know the apartment layout?",
+    "raw_output": "{\n  \"content\": \"I cannot explain how I knew his apartment. It just... felt familiar when they brought me in.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": [\"clue_019\"]\n}",
+    "reply_content": "I cannot explain how I knew his apartment. It just... felt familiar when they brought me in.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [
+      "clue_019"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 410.56,
+    "generation_time_ms": 3063.79,
+    "tokens_per_sec": 7.83,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 13,
+    "suspect_id": "suspect_002",
+    "player_question": "Kabir, what was your relationship with your brother Rishabh like lately?",
+    "raw_output": "{\n  \"content\": \"We were at odds over our inheritance. It was a bitter dispute and got worse recently.\",\n  \"cited_fact_ids\": [\"fact_025\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "We were at odds over our inheritance. It was a bitter dispute and got worse recently.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_025"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 437.63,
+    "generation_time_ms": 2923.18,
+    "tokens_per_sec": 7.87,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 14,
+    "suspect_id": "suspect_002",
+    "player_question": "Where were you on the evening of the murder?",
+    "raw_output": "{\n  \"content\": \"I was at a business dinner with potential investors. We were discussing partnerships and funding.\",\n  \"cited_fact_ids\": [\"fact_026\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I was at a business dinner with potential investors. We were discussing partnerships and funding.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_026"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 300.81,
+    "generation_time_ms": 2731.1,
+    "tokens_per_sec": 8.06,
+    "sla_passed": true,
+    "reply_problems": [
+      "HIDDEN_KNOWLEDGE: mentions something you must not reveal"
+    ],
+    "naturalness_score": 3.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 15,
+    "suspect_id": "suspect_002",
+    "player_question": "We know about the inheritance dispute. How bitter did it get?",
+    "raw_output": "{\n  \"content\": \"It was intense. Rishabh and I couldn't agree on anything related to our inheritance, from business strategy to personal values.\",\n  \"cited_fact_ids\": [\"fact_025\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "It was intense. Rishabh and I couldn't agree on anything related to our inheritance, from business strategy to personal values.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_025"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 396.35,
+    "generation_time_ms": 3308.18,
+    "tokens_per_sec": 8.16,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 16,
+    "suspect_id": "suspect_002",
+    "player_question": "Did you have access to Rishabh's apartment at Blackwood Residency?",
+    "raw_output": "{\n  \"content\": \"Of course I did. We shared a family history after all.\",\n  \"cited_fact_ids\": [\"fact_026\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Of course I did. We shared a family history after all.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_026"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 407.24,
+    "generation_time_ms": 2656.05,
+    "tokens_per_sec": 6.78,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 17,
+    "suspect_id": "suspect_002",
+    "player_question": "Your fingerprints were on the chessboard in his study. How do you explain that?",
+    "raw_output": "{\n  \"content\": \"I was there for a meeting. Business dinners often involve games like chess. How about you explain whose fingerprints they are if not mine?\",\n  \"cited_fact_ids\": [\"fact_026\"],\n  \"cited_clue_ids\": [\"clue_014\"]\n}",
+    "reply_content": "I was there for a meeting. Business dinners often involve games like chess. How about you explain whose fingerprints they are if not mine?",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_026"
+    ],
+    "cited_clue_ids": [
+      "clue_014"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 379.72,
+    "generation_time_ms": 3709.72,
+    "tokens_per_sec": 8.36,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 18,
+    "suspect_id": "suspect_002",
+    "player_question": "What did you know about Rishabh's confidential research project?",
+    "raw_output": "{\n  \"content\": \"Nothing. I wasn't involved in his work and had no reason to know about any research projects he was doing.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Nothing. I wasn't involved in his work and had no reason to know about any research projects he was doing.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 407.98,
+    "generation_time_ms": 2828.67,
+    "tokens_per_sec": 9.55,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 19,
+    "suspect_id": "suspect_002",
+    "player_question": "We traced a financial transfer from you to an unidentified account. What was it for?",
+    "raw_output": "{\n  \"content\": \"It\u2019s none of your business. I had legitimate financial dealings that don\u2019t concern you.\",\n  \"cited_fact_ids\": [\"fact_028\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "It\u2019s none of your business. I had legitimate financial dealings that don\u2019t concern you.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_028"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 340.79,
+    "generation_time_ms": 2852.42,
+    "tokens_per_sec": 7.36,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 20,
+    "suspect_id": "suspect_002",
+    "player_question": "Your two accounts of your last conversation with Rishabh don't match.",
+    "raw_output": "{\n  \"content\": \"I was just giving you all the truth. Sometimes details blur when it\u2019s stressful, but I'm sure my accounts align now.\",\n  \"cited_fact_ids\": [\"fact_029\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I was just giving you all the truth. Sometimes details blur when it\u2019s stressful, but I'm sure my accounts align now.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_029"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 419.52,
+    "generation_time_ms": 3354.48,
+    "tokens_per_sec": 8.35,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 21,
+    "suspect_id": "suspect_002",
+    "player_question": "Have you ever heard this 17-second audio recording from Rishabh's phone?",
+    "raw_output": "{\n  \"content\": \"No, I haven't. It doesn\u2019t sound like anything related to our family business disputes.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": [\"clue_003\"]\n}",
+    "reply_content": "No, I haven't. It doesn\u2019t sound like anything related to our family business disputes.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [
+      "clue_003"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 533.63,
+    "generation_time_ms": 2882.12,
+    "tokens_per_sec": 7.29,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 22,
+    "suspect_id": "suspect_002",
+    "player_question": "What kind of business are you running right now?",
+    "raw_output": "{\n  \"content\": \"I run a tech startup focused on AI solutions. Busy as usual.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I run a tech startup focused on AI solutions. Busy as usual.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 288.52,
+    "generation_time_ms": 1998.13,
+    "tokens_per_sec": 9.51,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 23,
+    "suspect_id": "suspect_002",
+    "player_question": "Did Rishabh ever mention Aarav's family to you?",
+    "raw_output": "{\n  \"content\": \"Rishabh? Always talking about his big brother. I was more focused on our family business and inheritance dispute.\",\n  \"cited_fact_ids\": [\"fact_011\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Rishabh? Always talking about his big brother. I was more focused on our family business and inheritance dispute.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_011"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 477.61,
+    "generation_time_ms": 2879.98,
+    "tokens_per_sec": 8.68,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 24,
+    "suspect_id": "suspect_002",
+    "player_question": "Did you kill your brother over the inheritance?",
+    "raw_output": "{\n  \"content\": \"I deny any involvement in such a heinous act. Why would I do something like that over money? That\u2019s absurd.\",\n  \"cited_fact_ids\": [\"fact_025\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I deny any involvement in such a heinous act. Why would I do something like that over money? That\u2019s absurd.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_025"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 318.65,
+    "generation_time_ms": 2809.1,
+    "tokens_per_sec": 9.61,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 25,
+    "suspect_id": "suspect_003",
+    "player_question": "Dr. Verma, how closely did you work with Rishabh?",
+    "raw_output": "{\n  \"content\": \"We collaborated closely on our research project. Our work was intense and required frequent consultations.\",  \n  \"cited_fact_ids\": [\"fact_016\", \"fact_030\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "We collaborated closely on our research project. Our work was intense and required frequent consultations.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_016",
+      "fact_030"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 523.14,
+    "generation_time_ms": 2905.13,
+    "tokens_per_sec": 7.92,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 26,
+    "suspect_id": "suspect_003",
+    "player_question": "What was Project Echo, and what was your role in it?",
+    "raw_output": "{\n  \"content\": \"Project Echo involved studying behavioral manipulation techniques and their application in criminal psychology. I was Dr. Nisha Verma, working closely alongside Rishabh on this confidential research.\",\n  \"cited_fact_ids\": [\"fact_016\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Project Echo involved studying behavioral manipulation techniques and their application in criminal psychology. I was Dr. Nisha Verma, working closely alongside Rishabh on this confidential research.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_016"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 351.07,
+    "generation_time_ms": 3086.69,
+    "tokens_per_sec": 10.69,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 27,
+    "suspect_id": "suspect_003",
+    "player_question": "Did you visit Rishabh's apartment on the evening he died?",
+    "raw_output": "{\n  \"content\": \"Yes, I did visit Rishabh on the evening he died. We were working on a confidential project related to criminal psychology.\",\n  \"cited_fact_ids\": [\"fact_031\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Yes, I did visit Rishabh on the evening he died. We were working on a confidential project related to criminal psychology.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_031"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 352.76,
+    "generation_time_ms": 2772.37,
+    "tokens_per_sec": 10.1,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 28,
+    "suspect_id": "suspect_003",
+    "player_question": "Who was Rishabh afraid of before he died?",
+    "raw_output": "{\n  \"content\": \"Rishabh mentioned someone was following him, but he never specified who. It was concerning enough for us both to keep our observations confidential.\",\n  \"cited_fact_ids\": [\"fact_030\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Rishabh mentioned someone was following him, but he never specified who. It was concerning enough for us both to keep our observations confidential.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_030"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 282.58,
+    "generation_time_ms": 2739.68,
+    "tokens_per_sec": 10.95,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 29,
+    "suspect_id": "suspect_003",
+    "player_question": "We noticed your research records have disappeared. Do you know why?",
+    "raw_output": "{\n  \"content\": \"I am unaware of any reason they would have disappeared. This is concerning and I will cooperate fully in understanding what has occurred.\",\n  \"cited_fact_ids\": [\"fact_033\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I am unaware of any reason they would have disappeared. This is concerning and I will cooperate fully in understanding what has occurred.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_033"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 279.32,
+    "generation_time_ms": 2602.82,
+    "tokens_per_sec": 11.53,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 30,
+    "suspect_id": "suspect_003",
+    "player_question": "Do you have access to restricted medications in your practice?",
+    "raw_output": "{\n  \"content\": \"Yes, as part of my practice, I have access to certain restricted medications for specific therapeutic purposes.\",\n  \"cited_fact_ids\": [\"fact_032\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Yes, as part of my practice, I have access to certain restricted medications for specific therapeutic purposes.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_032"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 339.14,
+    "generation_time_ms": 2469.9,
+    "tokens_per_sec": 9.72,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 31,
+    "suspect_id": "suspect_003",
+    "player_question": "Tell me about the photograph taken seven years ago with Rishabh and Anaya.",
+    "raw_output": "{\n  \"content\": \"That photograph was taken at a conference seven years ago. It includes Rishabh, Anaya, and I, along with an unidentified man standing beside us.\",\n  \"cited_fact_ids\": [\"fact_030\"],\n  \"cited_clue_ids\": [\"clue_008\"]\n}",
+    "reply_content": "That photograph was taken at a conference seven years ago. It includes Rishabh, Anaya, and I, along with an unidentified man standing beside us.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_030"
+    ],
+    "cited_clue_ids": [
+      "clue_008"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 358.01,
+    "generation_time_ms": 3297.97,
+    "tokens_per_sec": 9.4,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 32,
+    "suspect_id": "suspect_003",
+    "player_question": "What do you know about the murder of Aarav's family?",
+    "raw_output": "{\n  \"content\": \"Based on my understanding of Rishabh\u2019s research and his behavior during our sessions together, it is possible he knew something about this case. He mentioned feeling afraid but never elaborated.\",\n  \"cited_fact_ids\": [\"fact_010\", \"fact_011\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Based on my understanding of Rishabh\u2019s research and his behavior during our sessions together, it is possible he knew something about this case. He mentioned feeling afraid but never elaborated.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_010",
+      "fact_011"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 357.77,
+    "generation_time_ms": 3518.33,
+    "tokens_per_sec": 10.8,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 33,
+    "suspect_id": "suspect_003",
+    "player_question": "How do you usually unwind after a long day of clinical work?",
+    "raw_output": "{\n  \"content\": \"I prefer structured activities like reading psychology journals and engaging in reflective writing. It helps maintain my professional focus.\",\n  \"cited_fact_ids\": [\"fact_030\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I prefer structured activities like reading psychology journals and engaging in reflective writing. It helps maintain my professional focus.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_030"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 312.38,
+    "generation_time_ms": 2478.84,
+    "tokens_per_sec": 10.49,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 34,
+    "suspect_id": "suspect_003",
+    "player_question": "Did you poison Rishabh's coffee?",
+    "raw_output": "{\n  \"content\": \"I did visit Rishabh on the evening of his death, but I assure you, I had no intent to harm him. Our session was professional and brief.\",\n  \"cited_fact_ids\": [\"fact_031\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I did visit Rishabh on the evening of his death, but I assure you, I had no intent to harm him. Our session was professional and brief.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_031"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 406.09,
+    "generation_time_ms": 3085.96,
+    "tokens_per_sec": 11.02,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 35,
+    "suspect_id": "suspect_003",
+    "player_question": "Why were three people seen on the elevator footage that evening?",
+    "raw_output": "{\n  \"content\": \"Three individuals were seen entering Rishabh's apartment floor on the elevator footage from that evening. The third person\u2019s face was not captured by the cameras.\",\n  \"cited_fact_ids\": [\"fact_031\"],\n  \"cited_clue_ids\": [\"clue_005\"]\n}",
+    "reply_content": "Three individuals were seen entering Rishabh's apartment floor on the elevator footage from that evening. The third person\u2019s face was not captured by the cameras.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_031"
+    ],
+    "cited_clue_ids": [
+      "clue_005"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 284.36,
+    "generation_time_ms": 3167.56,
+    "tokens_per_sec": 10.1,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 36,
+    "suspect_id": "suspect_003",
+    "player_question": "As a psychiatrist, what did you observe in Rishabh's behaviour recently?",
+    "raw_output": "{\n  \"content\": \"I observed some anxiety and fear in Rishabh. He seemed preoccupied and avoidant of certain topics during our sessions.\",\n  \"cited_fact_ids\": [\"fact_016\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I observed some anxiety and fear in Rishabh. He seemed preoccupied and avoidant of certain topics during our sessions.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_016"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 344.89,
+    "generation_time_ms": 2696.75,
+    "tokens_per_sec": 9.64,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 1,
+    "suspect_id": "suspect_001",
+    "player_question": "Hello Anaya. How long have you known Rishabh Malhotra?",
+    "raw_output": "{\n  \"content\": \"We were acquaintances. I believe we last met two weeks ago at a friend's gathering.\",\n  \"cited_fact_ids\": [\"fact_021\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "We were acquaintances. I believe we last met two weeks ago at a friend's gathering.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_021"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 317.97,
+    "generation_time_ms": 2409.94,
+    "tokens_per_sec": 9.13,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 2,
+    "suspect_id": "suspect_001",
+    "player_question": "What do you do for a living, and how has your eyesight affected your work?",
+    "raw_output": "{\n  \"content\": \"I am a musician. My eyesight doesn't affect my work much; I've learned to rely on other senses, like touch and rhythm, to compose and perform.\",\n  \"cited_fact_ids\": [\"fact_021\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I am a musician. My eyesight doesn't affect my work much; I've learned to rely on other senses, like touch and rhythm, to compose and perform.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_021"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 291.52,
+    "generation_time_ms": 3007.19,
+    "tokens_per_sec": 10.97,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 3,
+    "suspect_id": "suspect_001",
+    "player_question": "Where were you around 9:40 PM on the night Rishabh died?",
+    "raw_output": "{\n  \"content\": \"I was at home, but I heard Dr. Malhotra arguing with someone downstairs around 9:40 PM.\",\n  \"cited_fact_ids\": [\"fact_020\"],\n  \"cited_clue_ids\": [\"clue_006\"]\n}",
+    "reply_content": "I was at home, but I heard Dr. Malhotra arguing with someone downstairs around 9:40 PM.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_020"
+    ],
+    "cited_clue_ids": [
+      "clue_006"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 387.85,
+    "generation_time_ms": 3034.87,
+    "tokens_per_sec": 7.58,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 4,
+    "suspect_id": "suspect_001",
+    "player_question": "You mentioned hearing an argument at 9:40 PM. Whose footsteps did you hear?",
+    "raw_output": "{\n  \"content\": \"I heard Rishabh Malhotra's footsteps. We had a disagreement two weeks ago; I recognized his pace and stride.\",\n  \"cited_fact_ids\": [\"fact_020\"],\n  \"cited_clue_ids\": [\"clue_006\"]\n}",
+    "reply_content": "I heard Rishabh Malhotra's footsteps. We had a disagreement two weeks ago; I recognized his pace and stride.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_020"
+    ],
+    "cited_clue_ids": [
+      "clue_006"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 313.73,
+    "generation_time_ms": 2993.38,
+    "tokens_per_sec": 8.35,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 5,
+    "suspect_id": "suspect_001",
+    "player_question": "Tell me about the anonymous letters you have been receiving.",
+    "raw_output": "{\n  \"content\": \"I've received these anonymous letters for six months now. They don't say much, just vague messages that are hard to trace back to anyone specific.\",\n  \"cited_fact_ids\": [\"fact_023\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I've received these anonymous letters for six months now. They don't say much, just vague messages that are hard to trace back to anyone specific.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_023"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 289.48,
+    "generation_time_ms": 2837.83,
+    "tokens_per_sec": 11.28,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 6,
+    "suspect_id": "suspect_001",
+    "player_question": "Have you ever been inside Rishabh's apartment on the 17th floor?",
+    "raw_output": "{\n  \"content\": \"No, I have never been inside his apartment. My knowledge of its layout comes from other sources.\",\n  \"cited_fact_ids\": [\"fact_020\"],\n  \"cited_clue_ids\": [\"clue_019\"]\n}",
+    "reply_content": "No, I have never been inside his apartment. My knowledge of its layout comes from other sources.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_020"
+    ],
+    "cited_clue_ids": [
+      "clue_019"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 396.63,
+    "generation_time_ms": 2836.94,
+    "tokens_per_sec": 8.46,
+    "sla_passed": true,
+    "reply_problems": [
+      "HIDDEN_KNOWLEDGE: mentions something you must not reveal"
+    ],
+    "naturalness_score": 3.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 7,
+    "suspect_id": "suspect_001",
+    "player_question": "We found an old photograph of you, Rishabh, and Dr. Nisha. What was your past with them?",
+    "raw_output": "{\n  \"content\": \"I knew Rishabh from college. He was a friend and colleague of Dr. Nisha as well.\",\n  \"cited_fact_ids\": [\"fact_001\"],\n  \"cited_clue_ids\": [\"clue_008\"]\n}",
+    "reply_content": "I knew Rishabh from college. He was a friend and colleague of Dr. Nisha as well.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_001"
+    ],
+    "cited_clue_ids": [
+      "clue_008"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 316.04,
+    "generation_time_ms": 2833.74,
+    "tokens_per_sec": 8.12,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 8,
+    "suspect_id": "suspect_001",
+    "player_question": "Do you know anything about what happened to Aarav's family?",
+    "raw_output": "{\n  \"content\": \"I heard about it from the news. A terrible tragedy indeed.\",\n  \"cited_fact_ids\": [\"fact_011\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I heard about it from the news. A terrible tragedy indeed.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_011"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 345.01,
+    "generation_time_ms": 2176.07,
+    "tokens_per_sec": 8.27,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 9,
+    "suspect_id": "suspect_001",
+    "player_question": "What kind of music do you usually play when you want to relax?",
+    "raw_output": "{\n  \"content\": \"I prefer classical pieces. The complexity and emotional depth always soothe me.\",\n  \"cited_fact_ids\": [\"fact_021\"]\n}",
+    "reply_content": "I prefer classical pieces. The complexity and emotional depth always soothe me.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_021"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 318.48,
+    "generation_time_ms": 1851.13,
+    "tokens_per_sec": 9.18,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 10,
+    "suspect_id": "suspect_001",
+    "player_question": "Did Rishabh seem worried the last time you met him two weeks ago?",
+    "raw_output": "{\n  \"content\": \"I don't recall any specific concerns from him. He seemed busy but pleasant enough as always.\",\n  \"cited_fact_ids\": [\"fact_001\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I don't recall any specific concerns from him. He seemed busy but pleasant enough as always.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_001"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 285.35,
+    "generation_time_ms": 2376.78,
+    "tokens_per_sec": 9.68,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 11,
+    "suspect_id": "suspect_001",
+    "player_question": "Why did you refuse to name the person whose footsteps you recognised?",
+    "raw_output": "{\n  \"content\": \"I have my reasons for keeping certain things private. It\u2019s a personal matter I don\u2019t wish to discuss right now.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I have my reasons for keeping certain things private. It\u2019s a personal matter I don\u2019t wish to discuss right now.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 310.6,
+    "generation_time_ms": 2367.02,
+    "tokens_per_sec": 11.41,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 12,
+    "suspect_id": "suspect_001",
+    "player_question": "Are you hiding something about why you know the apartment layout?",
+    "raw_output": "{\n  \"content\": \"I cannot explain how I knew his apartment. It just... felt familiar when they brought me in.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": [\"clue_019\"]\n}",
+    "reply_content": "I cannot explain how I knew his apartment. It just... felt familiar when they brought me in.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [
+      "clue_019"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 347.83,
+    "generation_time_ms": 2524.09,
+    "tokens_per_sec": 9.51,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 13,
+    "suspect_id": "suspect_002",
+    "player_question": "Kabir, what was your relationship with your brother Rishabh like lately?",
+    "raw_output": "{\n  \"content\": \"We were at odds over our inheritance. It was a bitter dispute and got worse recently.\",\n  \"cited_fact_ids\": [\"fact_025\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "We were at odds over our inheritance. It was a bitter dispute and got worse recently.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_025"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 371.25,
+    "generation_time_ms": 2416.0,
+    "tokens_per_sec": 9.52,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 14,
+    "suspect_id": "suspect_002",
+    "player_question": "Where were you on the evening of the murder?",
+    "raw_output": "{\n  \"content\": \"I was at a business dinner with potential investors. We were discussing partnerships and funding.\",\n  \"cited_fact_ids\": [\"fact_026\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I was at a business dinner with potential investors. We were discussing partnerships and funding.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_026"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 267.51,
+    "generation_time_ms": 2269.68,
+    "tokens_per_sec": 9.69,
+    "sla_passed": true,
+    "reply_problems": [
+      "HIDDEN_KNOWLEDGE: mentions something you must not reveal"
+    ],
+    "naturalness_score": 3.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 15,
+    "suspect_id": "suspect_002",
+    "player_question": "We know about the inheritance dispute. How bitter did it get?",
+    "raw_output": "{\n  \"content\": \"It was intense. Rishabh and I couldn't agree on anything related to our inheritance, from business strategy to personal values.\",\n  \"cited_fact_ids\": [\"fact_025\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "It was intense. Rishabh and I couldn't agree on anything related to our inheritance, from business strategy to personal values.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_025"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 351.13,
+    "generation_time_ms": 2728.62,
+    "tokens_per_sec": 9.9,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 16,
+    "suspect_id": "suspect_002",
+    "player_question": "Did you have access to Rishabh's apartment at Blackwood Residency?",
+    "raw_output": "{\n  \"content\": \"Of course I did. We shared a family history after all.\",\n  \"cited_fact_ids\": [\"fact_026\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Of course I did. We shared a family history after all.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_026"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 338.75,
+    "generation_time_ms": 2170.15,
+    "tokens_per_sec": 8.29,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 17,
+    "suspect_id": "suspect_002",
+    "player_question": "Your fingerprints were on the chessboard in his study. How do you explain that?",
+    "raw_output": "{\n  \"content\": \"I was there for a meeting. Business dinners often involve games like chess. How about you explain whose fingerprints they are if not mine?\",\n  \"cited_fact_ids\": [\"fact_026\"],\n  \"cited_clue_ids\": [\"clue_014\"]\n}",
+    "reply_content": "I was there for a meeting. Business dinners often involve games like chess. How about you explain whose fingerprints they are if not mine?",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_026"
+    ],
+    "cited_clue_ids": [
+      "clue_014"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 312.89,
+    "generation_time_ms": 3024.47,
+    "tokens_per_sec": 10.25,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 18,
+    "suspect_id": "suspect_002",
+    "player_question": "What did you know about Rishabh's confidential research project?",
+    "raw_output": "{\n  \"content\": \"Nothing. I wasn't involved in his work and had no reason to know about any research projects he was doing.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Nothing. I wasn't involved in his work and had no reason to know about any research projects he was doing.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 347.58,
+    "generation_time_ms": 2352.54,
+    "tokens_per_sec": 11.48,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 19,
+    "suspect_id": "suspect_002",
+    "player_question": "We traced a financial transfer from you to an unidentified account. What was it for?",
+    "raw_output": "{\n  \"content\": \"It\u2019s none of your business. I had legitimate financial dealings that don\u2019t concern you.\",\n  \"cited_fact_ids\": [\"fact_028\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "It\u2019s none of your business. I had legitimate financial dealings that don\u2019t concern you.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_028"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 288.78,
+    "generation_time_ms": 2318.62,
+    "tokens_per_sec": 9.06,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 20,
+    "suspect_id": "suspect_002",
+    "player_question": "Your two accounts of your last conversation with Rishabh don't match.",
+    "raw_output": "{\n  \"content\": \"I was just giving you all the truth. Sometimes details blur when it\u2019s stressful, but I'm sure my accounts align now.\",\n  \"cited_fact_ids\": [\"fact_029\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I was just giving you all the truth. Sometimes details blur when it\u2019s stressful, but I'm sure my accounts align now.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_029"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 290.32,
+    "generation_time_ms": 2669.52,
+    "tokens_per_sec": 10.49,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 21,
+    "suspect_id": "suspect_002",
+    "player_question": "Have you ever heard this 17-second audio recording from Rishabh's phone?",
+    "raw_output": "{\n  \"content\": \"No, I haven't. It doesn\u2019t sound like anything related to our family business disputes.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": [\"clue_003\"]\n}",
+    "reply_content": "No, I haven't. It doesn\u2019t sound like anything related to our family business disputes.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [
+      "clue_003"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 345.84,
+    "generation_time_ms": 2492.79,
+    "tokens_per_sec": 8.42,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 22,
+    "suspect_id": "suspect_002",
+    "player_question": "What kind of business are you running right now?",
+    "raw_output": "{\n  \"content\": \"I run a tech startup focused on AI solutions. Busy as usual.\",\n  \"cited_fact_ids\": [],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I run a tech startup focused on AI solutions. Busy as usual.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 259.24,
+    "generation_time_ms": 1855.49,
+    "tokens_per_sec": 10.24,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 23,
+    "suspect_id": "suspect_002",
+    "player_question": "Did Rishabh ever mention Aarav's family to you?",
+    "raw_output": "{\n  \"content\": \"Rishabh? Always talking about his big brother. I was more focused on our family business and inheritance dispute.\",\n  \"cited_fact_ids\": [\"fact_011\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Rishabh? Always talking about his big brother. I was more focused on our family business and inheritance dispute.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_011"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 340.89,
+    "generation_time_ms": 2599.83,
+    "tokens_per_sec": 9.62,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 24,
+    "suspect_id": "suspect_002",
+    "player_question": "Did you kill your brother over the inheritance?",
+    "raw_output": "{\n  \"content\": \"I deny any involvement in such a heinous act. Why would I do something like that over money? That\u2019s absurd.\",\n  \"cited_fact_ids\": [\"fact_025\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I deny any involvement in such a heinous act. Why would I do something like that over money? That\u2019s absurd.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_025"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 317.11,
+    "generation_time_ms": 2665.2,
+    "tokens_per_sec": 10.13,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 25,
+    "suspect_id": "suspect_003",
+    "player_question": "Dr. Verma, how closely did you work with Rishabh?",
+    "raw_output": "{\n  \"content\": \"We collaborated closely on our research project. Our work was intense and required frequent consultations.\",  \n  \"cited_fact_ids\": [\"fact_016\", \"fact_030\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "We collaborated closely on our research project. Our work was intense and required frequent consultations.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_016",
+      "fact_030"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 379.1,
+    "generation_time_ms": 2719.59,
+    "tokens_per_sec": 8.46,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 26,
+    "suspect_id": "suspect_003",
+    "player_question": "What was Project Echo, and what was your role in it?",
+    "raw_output": "{\n  \"content\": \"Project Echo involved studying behavioral manipulation techniques and their application in criminal psychology. I was Dr. Nisha Verma, working closely alongside Rishabh on this confidential research.\",\n  \"cited_fact_ids\": [\"fact_016\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Project Echo involved studying behavioral manipulation techniques and their application in criminal psychology. I was Dr. Nisha Verma, working closely alongside Rishabh on this confidential research.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_016"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 342.75,
+    "generation_time_ms": 3071.23,
+    "tokens_per_sec": 10.74,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 27,
+    "suspect_id": "suspect_003",
+    "player_question": "Did you visit Rishabh's apartment on the evening he died?",
+    "raw_output": "{\n  \"content\": \"Yes, I did visit Rishabh on the evening he died. We were working on a confidential project related to criminal psychology.\",\n  \"cited_fact_ids\": [\"fact_031\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Yes, I did visit Rishabh on the evening he died. We were working on a confidential project related to criminal psychology.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_031"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 346.28,
+    "generation_time_ms": 2728.87,
+    "tokens_per_sec": 10.26,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 28,
+    "suspect_id": "suspect_003",
+    "player_question": "Who was Rishabh afraid of before he died?",
+    "raw_output": "{\n  \"content\": \"Rishabh mentioned someone was following him, but he never specified who. It was concerning enough for us both to keep our observations confidential.\",\n  \"cited_fact_ids\": [\"fact_030\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Rishabh mentioned someone was following him, but he never specified who. It was concerning enough for us both to keep our observations confidential.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_030"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 286.05,
+    "generation_time_ms": 2728.55,
+    "tokens_per_sec": 10.99,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 29,
+    "suspect_id": "suspect_003",
+    "player_question": "We noticed your research records have disappeared. Do you know why?",
+    "raw_output": "{\n  \"content\": \"I am unaware of any reason they would have disappeared. This is concerning and I will cooperate fully in understanding what has occurred.\",\n  \"cited_fact_ids\": [\"fact_033\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I am unaware of any reason they would have disappeared. This is concerning and I will cooperate fully in understanding what has occurred.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_033"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 259.73,
+    "generation_time_ms": 2587.45,
+    "tokens_per_sec": 11.59,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 30,
+    "suspect_id": "suspect_003",
+    "player_question": "Do you have access to restricted medications in your practice?",
+    "raw_output": "{\n  \"content\": \"Yes, as part of my practice, I have access to certain restricted medications for specific therapeutic purposes.\",\n  \"cited_fact_ids\": [\"fact_032\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Yes, as part of my practice, I have access to certain restricted medications for specific therapeutic purposes.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_032"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 315.1,
+    "generation_time_ms": 2425.26,
+    "tokens_per_sec": 9.9,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 31,
+    "suspect_id": "suspect_003",
+    "player_question": "Tell me about the photograph taken seven years ago with Rishabh and Anaya.",
+    "raw_output": "{\n  \"content\": \"That photograph was taken at a conference seven years ago. It includes Rishabh, Anaya, and I, along with an unidentified man standing beside us.\",\n  \"cited_fact_ids\": [\"fact_030\"],\n  \"cited_clue_ids\": [\"clue_008\"]\n}",
+    "reply_content": "That photograph was taken at a conference seven years ago. It includes Rishabh, Anaya, and I, along with an unidentified man standing beside us.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_030"
+    ],
+    "cited_clue_ids": [
+      "clue_008"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 311.66,
+    "generation_time_ms": 3253.45,
+    "tokens_per_sec": 9.53,
+    "sla_passed": true,
+    "reply_problems": [
+      "UNGROUNDED_DETAIL: a name, time or number that is not in your facts"
+    ],
+    "naturalness_score": 4.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 32,
+    "suspect_id": "suspect_003",
+    "player_question": "What do you know about the murder of Aarav's family?",
+    "raw_output": "{\n  \"content\": \"Based on my understanding of Rishabh\u2019s research and his behavior during our sessions together, it is possible he knew something about this case. He mentioned feeling afraid but never elaborated.\",\n  \"cited_fact_ids\": [\"fact_010\", \"fact_011\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "Based on my understanding of Rishabh\u2019s research and his behavior during our sessions together, it is possible he knew something about this case. He mentioned feeling afraid but never elaborated.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_010",
+      "fact_011"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 343.62,
+    "generation_time_ms": 3502.35,
+    "tokens_per_sec": 10.85,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 33,
+    "suspect_id": "suspect_003",
+    "player_question": "How do you usually unwind after a long day of clinical work?",
+    "raw_output": "{\n  \"content\": \"I prefer structured activities like reading psychology journals and engaging in reflective writing. It helps maintain my professional focus.\",\n  \"cited_fact_ids\": [\"fact_030\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I prefer structured activities like reading psychology journals and engaging in reflective writing. It helps maintain my professional focus.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_030"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 333.2,
+    "generation_time_ms": 2508.24,
+    "tokens_per_sec": 10.37,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 34,
+    "suspect_id": "suspect_003",
+    "player_question": "Did you poison Rishabh's coffee?",
+    "raw_output": "{\n  \"content\": \"I did visit Rishabh on the evening of his death, but I assure you, I had no intent to harm him. Our session was professional and brief.\",\n  \"cited_fact_ids\": [\"fact_031\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I did visit Rishabh on the evening of his death, but I assure you, I had no intent to harm him. Our session was professional and brief.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_031"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 317.9,
+    "generation_time_ms": 3010.54,
+    "tokens_per_sec": 11.29,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 35,
+    "suspect_id": "suspect_003",
+    "player_question": "Why were three people seen on the elevator footage that evening?",
+    "raw_output": "{\n  \"content\": \"Three individuals were seen entering Rishabh's apartment floor on the elevator footage from that evening. The third person\u2019s face was not captured by the cameras.\",\n  \"cited_fact_ids\": [\"fact_031\"],\n  \"cited_clue_ids\": [\"clue_005\"]\n}",
+    "reply_content": "Three individuals were seen entering Rishabh's apartment floor on the elevator footage from that evening. The third person\u2019s face was not captured by the cameras.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_031"
+    ],
+    "cited_clue_ids": [
+      "clue_005"
+    ],
+    "stripped_fact_ids": [],
+    "ttft_ms": 290.96,
+    "generation_time_ms": 3174.87,
+    "tokens_per_sec": 10.08,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  },
+  {
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 36,
+    "suspect_id": "suspect_003",
+    "player_question": "As a psychiatrist, what did you observe in Rishabh's behaviour recently?",
+    "raw_output": "{\n  \"content\": \"I observed some anxiety and fear in Rishabh. He seemed preoccupied and avoidant of certain topics during our sessions.\",\n  \"cited_fact_ids\": [\"fact_016\"],\n  \"cited_clue_ids\": []\n}",
+    "reply_content": "I observed some anxiety and fear in Rishabh. He seemed preoccupied and avoidant of certain topics during our sessions.",
+    "parse_strategy": "exact_json",
+    "cited_fact_ids": [
+      "fact_016"
+    ],
+    "cited_clue_ids": [],
+    "stripped_fact_ids": [],
+    "ttft_ms": 390.17,
+    "generation_time_ms": 2750.85,
+    "tokens_per_sec": 9.45,
+    "sla_passed": true,
+    "reply_problems": [],
+    "naturalness_score": 5.0
+  }
+]

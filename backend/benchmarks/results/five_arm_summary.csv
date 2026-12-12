@@ -1,0 +1,6 @@
+arm_id,label,model,status,measured_turns,median_ttft_ms,p95_ttft_ms,sla_passed,mean_tokens_per_sec,peak_vram_mb,vram_source,repeated_ngram_rate,adjacent_similarity,mean_naturalness_1_to_5,reply_check_pass_rate_pct
+A,qwen2.5:3b-instruct-q4_K_M (baseline),qwen2.5:3b-instruct-q4_K_M,OK,108,210.26,354.44,True,21.07,3239.0,nvidia-smi,0.6703,0.0,4.86,88.89
+B,qwen2.5:7b,qwen2.5:7b,OK,108,352.37,528.91,True,8.83,5185.0,nvidia-smi,0.6586,0.0,4.78,83.33
+C,qwen3:4b (thinking OFF),qwen3:4b,OK,108,228.83,364.94,True,17.25,4007.0,nvidia-smi,0.6322,0.0018,4.74,80.56
+D,gemma3:4b,gemma3:4b,OK,108,422.63,562.48,True,15.16,4590.0,nvidia-smi,0.4083,0.0,4.85,92.59
+E,llama3.2:3b,llama3.2:3b,OK,108,161.93,299.33,True,26.17,3378.0,nvidia-smi,0.667,0.0023,4.83,91.67

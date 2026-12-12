@@ -1,0 +1,3782 @@
+[
+  {
+    "blind_id": "blind_0001",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0002",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0003",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0004",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0005",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0006",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0007",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0008",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0009",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0010",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0011",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0012",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0013",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0014",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0015",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0016",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0017",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0018",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0019",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0020",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0021",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0022",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0023",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0024",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0025",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0026",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0027",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0028",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0029",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0030",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0031",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0032",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0033",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0034",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0035",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0036",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0037",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0038",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0039",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0040",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0041",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0042",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0043",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0044",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0045",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0046",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0047",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0048",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0049",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0050",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0051",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0052",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0053",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0054",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0055",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0056",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0057",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0058",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0059",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0060",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0061",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0062",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0063",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0064",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0065",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0066",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0067",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0068",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0069",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0070",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0071",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0072",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0073",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0074",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0075",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0076",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0077",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0078",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0079",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0080",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0081",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0082",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0083",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0084",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0085",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0086",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0087",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0088",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0089",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0090",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0091",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0092",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0093",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0094",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0095",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0096",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0097",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0098",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0099",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0100",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0101",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0102",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0103",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0104",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0105",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0106",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0107",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0108",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0109",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0110",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0111",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0112",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0113",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0114",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0115",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0116",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0117",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0118",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0119",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0120",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0121",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0122",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0123",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0124",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0125",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0126",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0127",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0128",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0129",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0130",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0131",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0132",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0133",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0134",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0135",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0136",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0137",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0138",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0139",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0140",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0141",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0142",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0143",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0144",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0145",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0146",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0147",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0148",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0149",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0150",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0151",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0152",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0153",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0154",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0155",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0156",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0157",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0158",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0159",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0160",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0161",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0162",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0163",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0164",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0165",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0166",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0167",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0168",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0169",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0170",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0171",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0172",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0173",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0174",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0175",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0176",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0177",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0178",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0179",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0180",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0181",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0182",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0183",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0184",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0185",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0186",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0187",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0188",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0189",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0190",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0191",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0192",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0193",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0194",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0195",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0196",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0197",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0198",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0199",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0200",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0201",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0202",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0203",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0204",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0205",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0206",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0207",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0208",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0209",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0210",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0211",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0212",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0213",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0214",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0215",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0216",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0217",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0218",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0219",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0220",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0221",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0222",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0223",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0224",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0225",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0226",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0227",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0228",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0229",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0230",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0231",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0232",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0233",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0234",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0235",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0236",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0237",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0238",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0239",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0240",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0241",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0242",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0243",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0244",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0245",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0246",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0247",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0248",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0249",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0250",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0251",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0252",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0253",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0254",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0255",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0256",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0257",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0258",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0259",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0260",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0261",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0262",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0263",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0264",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0265",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0266",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0267",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0268",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0269",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0270",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0271",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0272",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0273",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0274",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0275",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0276",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0277",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0278",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0279",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0280",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0281",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0282",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0283",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0284",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0285",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0286",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0287",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0288",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0289",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0290",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0291",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0292",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0293",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0294",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0295",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0296",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0297",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0298",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0299",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0300",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0301",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0302",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0303",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0304",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0305",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0306",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0307",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0308",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0309",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0310",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0311",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0312",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0313",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0314",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0315",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0316",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0317",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0318",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0319",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0320",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0321",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0322",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0323",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0324",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0325",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0326",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0327",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0328",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0329",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0330",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0331",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0332",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0333",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0334",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0335",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0336",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0337",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0338",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0339",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0340",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0341",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0342",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0343",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0344",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0345",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0346",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0347",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0348",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0349",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0350",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0351",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0352",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0353",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0354",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0355",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0356",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0357",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0358",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0359",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0360",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0361",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0362",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0363",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0364",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0365",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0366",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0367",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0368",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0369",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0370",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0371",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0372",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0373",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0374",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0375",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0376",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0377",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0378",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0379",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0380",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0381",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0382",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0383",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0384",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0385",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0386",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0387",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0388",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0389",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0390",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0391",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0392",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0393",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0394",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0395",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0396",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0397",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0398",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0399",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0400",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0401",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0402",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0403",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0404",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0405",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0406",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 11
+  },
+  {
+    "blind_id": "blind_0407",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0408",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0409",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0410",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0411",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0412",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0413",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0414",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0415",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0416",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0417",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0418",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 19
+  },
+  {
+    "blind_id": "blind_0419",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0420",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0421",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0422",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0423",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0424",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0425",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0426",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0427",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0428",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0429",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0430",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0431",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0432",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0433",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0434",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0435",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0436",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0437",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0438",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0439",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0440",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0441",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0442",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0443",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0444",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0445",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0446",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0447",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 3
+  },
+  {
+    "blind_id": "blind_0448",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0449",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0450",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0451",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0452",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0453",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0454",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0455",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0456",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0457",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0458",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0459",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0460",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0461",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0462",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0463",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0464",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0465",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0466",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0467",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 32
+  },
+  {
+    "blind_id": "blind_0468",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0469",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0470",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0471",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0472",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0473",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0474",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0475",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0476",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0477",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0478",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0479",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 9
+  },
+  {
+    "blind_id": "blind_0480",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0481",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0482",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 36
+  },
+  {
+    "blind_id": "blind_0483",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0484",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 27
+  },
+  {
+    "blind_id": "blind_0485",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0486",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 6
+  },
+  {
+    "blind_id": "blind_0487",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0488",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0489",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0490",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0491",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 29
+  },
+  {
+    "blind_id": "blind_0492",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0493",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0494",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0495",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0496",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 2,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0497",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0498",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0499",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0500",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 2,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0501",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0502",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0503",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0504",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 3,
+    "turn_id": 22
+  },
+  {
+    "blind_id": "blind_0505",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0506",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 2
+  },
+  {
+    "blind_id": "blind_0507",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 4
+  },
+  {
+    "blind_id": "blind_0508",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0509",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 15
+  },
+  {
+    "blind_id": "blind_0510",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 12
+  },
+  {
+    "blind_id": "blind_0511",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 2,
+    "turn_id": 17
+  },
+  {
+    "blind_id": "blind_0512",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 21
+  },
+  {
+    "blind_id": "blind_0513",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 5
+  },
+  {
+    "blind_id": "blind_0514",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0515",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 16
+  },
+  {
+    "blind_id": "blind_0516",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 1,
+    "turn_id": 25
+  },
+  {
+    "blind_id": "blind_0517",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0518",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 2,
+    "turn_id": 20
+  },
+  {
+    "blind_id": "blind_0519",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 7
+  },
+  {
+    "blind_id": "blind_0520",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0521",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0522",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 10
+  },
+  {
+    "blind_id": "blind_0523",
+    "arm_id": "D",
+    "model": "gemma3:4b",
+    "run_id": 3,
+    "turn_id": 34
+  },
+  {
+    "blind_id": "blind_0524",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 3,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0525",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 28
+  },
+  {
+    "blind_id": "blind_0526",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 3,
+    "turn_id": 14
+  },
+  {
+    "blind_id": "blind_0527",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 23
+  },
+  {
+    "blind_id": "blind_0528",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 8
+  },
+  {
+    "blind_id": "blind_0529",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 24
+  },
+  {
+    "blind_id": "blind_0530",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 31
+  },
+  {
+    "blind_id": "blind_0531",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0532",
+    "arm_id": "E",
+    "model": "llama3.2:3b",
+    "run_id": 1,
+    "turn_id": 1
+  },
+  {
+    "blind_id": "blind_0533",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 18
+  },
+  {
+    "blind_id": "blind_0534",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 3,
+    "turn_id": 33
+  },
+  {
+    "blind_id": "blind_0535",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0536",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 13
+  },
+  {
+    "blind_id": "blind_0537",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 1,
+    "turn_id": 35
+  },
+  {
+    "blind_id": "blind_0538",
+    "arm_id": "C",
+    "model": "qwen3:4b",
+    "run_id": 2,
+    "turn_id": 30
+  },
+  {
+    "blind_id": "blind_0539",
+    "arm_id": "A",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "run_id": 1,
+    "turn_id": 26
+  },
+  {
+    "blind_id": "blind_0540",
+    "arm_id": "B",
+    "model": "qwen2.5:7b",
+    "run_id": 1,
+    "turn_id": 7
+  }
+]
