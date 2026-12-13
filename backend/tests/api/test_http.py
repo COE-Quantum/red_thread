@@ -65,13 +65,16 @@ def test_openapi_lists_every_endpoint_and_can_be_disabled(client, make_client):
     expected = {
         "/health", "/health/ready", "/cases", "/cases/{case_id}", "/cases/{case_id}/facts",
         "/cases/{case_id}/suspects", "/cases/{case_id}/timeline", "/cases/{case_id}/clues",
+        "/cases/{case_id}/motive-options",
         "/sessions", "/sessions/{session_id}", "/sessions/{session_id}/history",
         "/sessions/{session_id}/progress", "/sessions/{session_id}/clues",
         "/sessions/{session_id}/clues/{clue_id}/discover", "/sessions/{session_id}/evidence",
         "/sessions/{session_id}/dialogue", "/sessions/{session_id}/dialogue/stream",
-        "/sessions/{session_id}/progression", "/sessions/{session_id}/notes",
+        "/sessions/{session_id}/progression",
         "/sessions/{session_id}/unlocks",
         "/sessions/{session_id}/interviews/{suspect_id}/complete",
+        "/sessions/{session_id}/notes", "/sessions/{session_id}/accuse",
+        "/sessions/{session_id}/resolution",
     }
     assert {API + p for p in expected} == paths
 
