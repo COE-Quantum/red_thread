@@ -1,3 +1,7 @@
+"""The app's services, built once per app, stored on ``app.state`` and injected into routes.
+
+Nothing is a module-level global, so every test (and every app instance) is isolated.
+"""
 
 from __future__ import annotations
 
