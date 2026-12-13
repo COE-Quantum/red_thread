@@ -1,3 +1,10 @@
+"""Notes endpoints: the detective's notebook (Sprint 3, task S3-UI-01).
+
+    GET /sessions/{id}/notes   read the notes document of this session
+    PUT /sessions/{id}/notes   replace the notes document (send the whole thing every time)
+
+Handlers only validate input, call one ``NoteService`` method and wrap the result.
+"""
 
 from __future__ import annotations
 
@@ -34,7 +41,13 @@ class Annotation(_Strict):
 
 class NotesBody(_Strict):
     expected_revision: StrictInt | None = Field(
-        default=None, ge=0, description="The session revision the client last saw (optional guard)."
+        default=None, ge=0, description="The GAME session revision the client last saw (`revision` from GET)."
+    )
+    expected_notes_revision: StrictInt | None = Field(
+        default=None,
+        ge=0,
+        description="The NOTEBOOK revision the client last saw (`notes_revision` from GET or PUT). "
+        "Stops two tabs from overwriting each other.",
     )
     suspect_hypotheses: list[SuspectHypothesis] = Field(default_factory=list, max_length=10)
     motive_draft: str = Field(default="", max_length=1000)
@@ -52,8 +65,8 @@ class NotesBody(_Strict):
 @router.get(
     "/sessions/{session_id}/notes",
     summary="Read the notes of this session",
-    description="A session with no saved notes returns an empty notebook. "
-    "`revision` is the current game session revision.",
+    description="A session with no saved notes returns an empty notebook (`notes_revision` 0). "
+    "`revision` is the game session revision, `notes_revision` is the notebook's own revision.",
 )
 def get_notes(session_id: SessionIdPath, request_id: RequestId, notes: NoteSvc):
     return success(request_id, notes.get_notes(session_id))
@@ -62,7 +75,8 @@ def get_notes(session_id: SessionIdPath, request_id: RequestId, notes: NoteSvc):
 @router.put(
     "/sessions/{session_id}/notes",
     summary="Save the notes of this session (replaces everything)",
-    description="Send `expected_revision` to refuse the save if the game has moved on "
+    description="Send `expected_notes_revision` to refuse the save if the notes were saved elsewhere "
+    "(409 NOTES_REVISION_CONFLICT), and/or `expected_revision` to refuse it if the game has moved on "
     "(409 REVISION_CONFLICT). Only discovered clues can be annotated. "
     "Saving notes does not change the game revision.",
 )
@@ -70,6 +84,7 @@ def save_notes(session_id: SessionIdPath, body: NotesBody, request_id: RequestId
     saved = notes.save_notes(
         session_id,
         body.expected_revision,
+        body.expected_notes_revision,
         [item.model_dump() for item in body.suspect_hypotheses],
         body.motive_draft,
         [item.model_dump() for item in body.annotations],
