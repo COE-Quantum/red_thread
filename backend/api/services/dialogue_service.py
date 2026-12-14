@@ -37,7 +37,7 @@ from src.llm.reply_checks import (
 from src.progression import PreparedDialogueTurn
 
 from ..envelope import failure_body, success_body
-from ..errors import ApiError, translate_domain_error
+from ..errors import ApiError, revision_conflict, translate_domain_error
 from ..presenters import conversation_id, present_state
 from ..schemas.responses import DialogueData, DialogueTurnInfo
 from .guards import SessionGuards
@@ -252,15 +252,12 @@ class DialogueService:
         case = runtime.engine.case
         if not case.has_suspect(npc_id):
             raise ApiError(404, "NPC_NOT_FOUND", "The requested NPC does not exist")
-        if any(not case.has_clue(c) for c in presented_clue_ids):
-            raise ApiError(404, "CLUE_NOT_FOUND", "The requested clue does not exist")
         if expected_revision is not None and expected_revision != state.revision:
-            raise ApiError(
-                409,
-                "REVISION_CONFLICT",
-                "The game state was changed by another request. Reload the session and try again",
-                (f"expected revision {expected_revision}, current revision {state.revision}",),
-            )
+            raise revision_conflict(expected_revision, state.revision)
+        # Anything not discovered gets the SAME answer, whether or not the clue exists, so a client
+        # cannot use this endpoint to find out which clue IDs are real.
+        if any(c not in state.discovered_clue_ids for c in presented_clue_ids):
+            raise ApiError(403, "CLUE_NOT_DISCOVERED", "Only clues you have discovered can be presented")
         if self._llm_service is None:
             raise ApiError(503, "LLM_NOT_CONFIGURED", "The dialogue service is not configured")
 

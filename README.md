@@ -31,7 +31,7 @@ Suspect replies come from a **local** LLM served by Ollama. The model never deci
 - **Safe API errors:** one response envelope for everything; file paths and hidden IDs never reach the client.
 - **Health and readiness:** `/health` and `/health/ready` report case data, progression, session store and LLM availability.
 
-**Not implemented yet:** accusation and case resolution (status never leaves `active`), durable storage (sessions are in memory), server-side notes, and use of the detective persona in `backend/player_background.json` (planned content).
+**Not implemented yet:** accusation and case resolution (status never leaves `active`), durable storage (sessions are in memory), and use of the detective persona in `backend/player_background.json` (planned content).
 
 ---
 
@@ -175,6 +175,7 @@ Base path `/api/v1`. Full reference: [`backend/docs/api_documentation.md`](backe
 | POST | `/sessions/{id}/dialogue` | Ask a suspect a question |
 | POST | `/sessions/{id}/dialogue/stream` | Same, streamed as Server-Sent Events (used by the frontend) |
 | GET | `/sessions/{id}/progression` · `/unlocks` | Stage progress · what is currently unlocked |
+| GET · PUT | `/sessions/{id}/notes` | Read · replace the detective's notes (hypotheses, motive draft, annotations) |
 | POST | `/sessions/{id}/interviews/{suspect_id}/complete` | Mark an interview complete |
 
 Every response uses one envelope:
