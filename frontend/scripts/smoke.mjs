@@ -17,6 +17,18 @@ try {
   assert.ok(html.includes("Loading investigation"));
   assert.equal(typeof story.presentSuspect, "function");
   assert.equal(typeof story.presentClue, "function");
+  const [{ cleanDossierPins }, { isResolution }] = await Promise.all([
+    server.ssrLoadModule("/src/pins.js"),
+    server.ssrLoadModule("/src/components/AccusationModal.jsx"),
+  ]);
+  assert.deepEqual(cleanDossierPins({ session: { suspect: 42, other: ["clue", null, "clue"] } }),
+    { session: { other: ["clue"] } });
+  assert.equal(Object.keys(cleanDossierPins(Object.fromEntries(
+    Array.from({ length: 25 }, (_, i) => [String(i), {}])
+  ))).length, 20);
+  assert.equal(isResolution({ status: "active", explanation: "Keep investigating" }), true);
+  assert.equal(isResolution({ status: "failed", verdict: "wrongful_accusation", score: 0, explanation: "Incorrect" }), true);
+  assert.equal(isResolution({ verdict: null }), false);
   const source = readFileSync(new URL("../src/Game.jsx", import.meta.url), "utf8");
   for (const route of ["/dialogue", "/evidence", "/history", "/complete"]) assert.ok(source.includes(route), `missing API route ${route}`);
   assert.ok(!source.includes("scripted preview"));

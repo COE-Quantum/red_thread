@@ -120,3 +120,8 @@ input,select,textarea{background:#111619;color:#f3eee9;border:1px solid #566063;
 @media(max-width:900px){.game{grid-template-columns:180px minmax(0,1fr)}.case-list{gap:10px}.case-choice-body h2,.future-card h3{font-size:18px}.overview-hero{grid-template-columns:1fr}.overview-hero img,.overview-hero>div{grid-column:1;grid-row:auto}.overview-hero img{height:240px;min-height:0}}
 @media(max-width:800px){.game{display:block}.case-list{grid-template-columns:1fr;max-width:560px}.case-choice,.future-card{min-height:0}.future-card>img{height:140px}.landing-copy{width:60%}.interview-stage{grid-template-columns:1fr}.interview-portrait{height:320px}.interview-portrait img{max-height:none}}
 @media(max-width:600px){.landing{align-items:flex-end;background-position:31% center}.landing:before{background:linear-gradient(0deg,#090b0eea 0%,#090b0ec4 45%,transparent 85%)}.landing-copy{width:100%;padding:40vh 23px 8vh}.hero-brand h1{font-size:clamp(48px,13vw,78px)}.hero-brand>span{font-size:25px}.case-list{padding-top:27px}.npc-selection-row img{width:74px;height:78px}.npc-selection-row{min-height:90px}.content-top h1{font-size:28px}}
+.typewriter-reply {
+  display: block;
+  min-height: 1em;
+  cursor: pointer;
+}

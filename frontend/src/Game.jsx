@@ -1,7 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, getOrCreateSession, streamDialogue } from "./api";
 import { presentClue, presentSuspect } from "./story";
-
+import EvidenceBoard from "./components/EvidenceBoard";
+import NotesDrawer from "./components/NotesDrawer";
+import AccusationModal, { CaseResolution } from "./components/AccusationModal";
+import useTypewriter from "./hooks/useTypewriter";
+import { cleanDossierPins } from "./pins";
 const menu = [
   ["overview", "Dashboard", "⌂"],
   ["suspects", "NPCs", "♙"],
@@ -15,6 +19,9 @@ const isAnswered = (m) => !m.pending && !m.failed;
 
 export default function Game({ caseInfo, goHome, progress, setProgress, initialSection = "overview" }) {
   const [section, setSection] = useState(initialSection);
+  const [dialog, setDialog] = useState("");
+  const [resolution, setResolution] = useState(null);
+  const [sessionNeedsRefresh, setSessionNeedsRefresh] = useState(false);
   const [npcId, setNpcId] = useState("");
   const [selectedClue, setSelectedClue] = useState("");
   const [question, setQuestion] = useState("");
@@ -34,6 +41,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   const [messages, setMessages] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const completed = session?.status === "completed" || session?.status === "failed";
+  const investigationLocked = busy || completed || sessionNeedsRefresh;
   const chatLogRef = useRef(null);
   // True while the player follows the conversation, false once they scroll up to reread it.
   const followChat = useRef(true);
@@ -109,9 +118,15 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
 
   // Keep the newest message in view as questions are added and replies stream in.
   useLayoutEffect(() => {
-    const log = chatLogRef.current;
-    if (log && followChat.current) log.scrollTop = log.scrollHeight;
-  }, [messages, npc?.id, section]);
+  const log = chatLogRef.current;
+
+  if (!log || !followChat.current) return;
+
+  log.scrollTo({
+    top: log.scrollHeight,
+    behavior: "instant",
+  });
+}, [messages, npc?.id, section]);
 
   function go(s) {
     setSection(s);
@@ -147,7 +162,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   }
 
   async function discover(target = missing[0]) {
-    if (!target || busy) return;
+    if (!target || investigationLocked) return;
     setBusy(true);
     try {
       const data = await api(`/sessions/${session.session_id}/clues/${target.id}/discover`, {
@@ -167,7 +182,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
 
   async function ask(text, clueIds = presentedClues) {
     const clean = text.trim();
-    if (!clean || !npc || busy) return;
+    if (!clean || !npc || investigationLocked) return;
     const cluesToSend = [...clueIds];
     const presentedNames = cluesToSend
       .map((cid) => found.find((c) => c.id === cid)?.name)
@@ -187,7 +202,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
       ...p,
       [npcId]: [
         ...(p[npcId] || []),
-        { question: clean, answer: "", presented: presentedNames, presentedIds: cluesToSend, pending: true },
+        { question: clean, answer: "", presented: presentedNames, presentedIds: cluesToSend, pending: true, animate: true },
       ],
     }));
     const body = {
@@ -227,14 +242,14 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
 
   // Re-send a question whose reply failed, with the same evidence, in place of the failed one.
   function askAgain(index) {
-    if (busy) return;
+    if (investigationLocked) return;
     const failed = (messages[npc.id] || [])[index];
     setMessages((p) => ({ ...p, [npc.id]: (p[npc.id] || []).filter((_, j) => j !== index) }));
     ask(failed.question, failed.presentedIds);
   }
 
   async function completeInterview() {
-    if (!npc || busy) return;
+    if (!npc || investigationLocked) return;
     setBusy(true);
     try {
       const data = await api(`/sessions/${session.session_id}/interviews/${npc.id}/complete`, {
@@ -307,6 +322,16 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
   }
 
   const chat = messages[npc.id] || [];
+  function togglePin(suspect, clue) {
+    const sid = session.session_id;
+    setProgress((previous) => {
+      const pins = previous.dossierPins?.[sid] || {};
+      const linked = pins[suspect] || [];
+      const next = linked.includes(clue) ? linked.filter((id) => id !== clue) : [...linked, clue];
+      const updated = { ...previous.dossierPins, [sid]: { ...pins, [suspect]: next } };
+      return { ...previous, dossierPins: cleanDossierPins(updated) };
+    });
+  }
   const answeredCount = chat.filter(isAnswered).length;
   const total = found.length + missing.length;
   const npcInterviewed = interviewedSet.has(npc.id);
@@ -362,7 +387,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
             <span className="countdown">
               STAGE {session.stage.index} OF {session.total_stages}
             </span>
-            <span className="saved">● Session active</span>
+            <button className="btn secondary small" disabled={busy} onClick={() => setDialog("notes")}>Session notes</button>
+            <span className="saved">● Session {session.status.toLowerCase()}</span>
           </div>
         </header>
         <main className="content">
@@ -519,25 +545,44 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                               <button
                                 type="button"
                                 className="ask-again"
-                                disabled={busy}
+                                disabled={investigationLocked}
                                 onClick={() => askAgain(i)}
                               >
                                 Ask again
                               </button>
                             </>
-                          ) : m.pending && !m.answer ? (
-                            <Thinking
-                              moods={
-                                m.presented?.length
-                                  ? ["examining the evidence", ...npc.thinking]
-                                  : npc.thinking
-                              }
-                            />
                           ) : (
-                            <p>
-                              {m.answer}
-                              {m.pending && <span className="caret" aria-hidden="true" />}
-                            </p>
+                            <div>
+                              {m.pending && !m.answer&& (
+                                <Thinking
+                                moods={
+                                  m.presented?.length
+                                  ?["examining the evidence", ...npc.thinking]
+                                  : npc.thinking
+                                }
+                                />
+                              )}
+                              <TypewriterReply
+                              text={m.answer}
+                              pending={m.pending}
+                              animate={m.animate}
+                              onTypingUpdate={() => {
+                                const log = chatLogRef.current;
+                                if(log && followChat.current) {
+                                  log.scrollTop = log.scrollHeight;
+                                }
+                              }}
+                              onAnimationComplete={() => {
+                                setMessages((p) => {
+                                  const list = [...(p[npc.id] || [])];
+                                  if(list[i]) {
+                                    list[i] = { ...list[i], animate: false };
+                                  }
+                                  return { ...p, [npc.id]: list };
+                                });
+                              }}
+                              />
+                            </div>
                           )}
                         </div>
                       </React.Fragment>
@@ -553,7 +598,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                             <button
                               type="button"
                               key={c.id}
-                              disabled={busy}
+                              disabled={investigationLocked}
                               className={"clue-chip " + (active ? "active" : "")}
                               onClick={() => togglePresentedClue(c.id)}
                               title={c.detail}
@@ -568,7 +613,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                   <div className="suggested">
                     <span>ASK ABOUT</span>
                     {npc.questions.map((q) => (
-                      <button key={q} disabled={busy} onClick={() => ask(q)}>
+                      <button key={q} disabled={investigationLocked} onClick={() => ask(q)}>
                         {q}
                       </button>
                     ))}
@@ -588,16 +633,16 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                       }
                       value={question}
                       maxLength={500}
-                      disabled={busy}
+                      disabled={investigationLocked}
                       onChange={(e) => setQuestion(e.target.value)}
                     />
-                    <button className="btn primary" disabled={busy}>
+                    <button className="btn primary" disabled={investigationLocked}>
                       {busy ? "…" : "➤"}
                     </button>
                   </form>
                   <button
                     className="text-button accent"
-                    disabled={!answeredCount || busy || npcInterviewed}
+                    disabled={!answeredCount || investigationLocked || npcInterviewed}
                     onClick={completeInterview}
                   >
                     {npcInterviewed
@@ -628,7 +673,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                       <button
                         key={c.id}
                         className="lead-pill"
-                        disabled={busy}
+                        disabled={investigationLocked}
                         onClick={() => discover(c)}
                       >
                         <span>
@@ -656,7 +701,7 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                     <button
                       className="btn primary small"
                       onClick={() => discover(missing[0])}
-                      disabled={!missing.length || busy}
+                      disabled={!missing.length || investigationLocked}
                     >
                       {missing.length ? "+ Search for next clue" : "No clues currently available"}
                     </button>
@@ -696,6 +741,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
                   </aside>
                 )}
               </div>
+              <EvidenceBoard clues={found} suspects={suspects} selectedId={selectedClue}
+                pins={progress.dossierPins?.[session.session_id] || {}} onToggle={togglePin}/>
               <div className="link-panel">
                 <h2>Connect two clues</h2>
                 <div className="link-form">
@@ -787,7 +834,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
             </div>
           )}
 
-          {section === "theory" && (
+          {section === "theory" && (completed || resolution) && <CaseResolution sessionId={session.session_id} initialReport={resolution}/>}
+          {section === "theory" && !completed && (
             <div className="theory-layout">
               <form className="theory-form" onSubmit={saveTheory}>
                 <p className="eyebrow">YOUR WORKING THEORY</p>
@@ -825,6 +873,8 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
               <aside className="detail-card">
                 <div className="theory-symbol">?</div>
                 <h2>Working theory</h2>
+                <button className="btn secondary" disabled={investigationLocked || !found.length} onClick={() => setDialog("accuse")}>Make final accusation</button>
+                {!found.length && <p>Collect supporting evidence to make an accusation.</p>}
                 {progress.theory && (
                   <div className="recorded">
                     <b>{suspects.find((s) => s.id === progress.theory.suspect)?.name}</b>
@@ -835,6 +885,26 @@ export default function Game({ caseInfo, goHome, progress, setProgress, initialS
             </div>
           )}
 
+          {dialog === "notes" && <NotesDrawer session={session} suspects={suspects}
+            onRevision={(revision) => setSession((current) => ({ ...current, revision }))}
+            onClose={() => setDialog("")}/>}
+          {dialog === "accuse" && <AccusationModal session={session} suspects={suspects} clues={found}
+            onComplete={async (report) => {
+              if (["active", "completed", "failed"].includes(report?.status) && Number.isInteger(report?.revision)) {
+                setSession((current) => ({ ...current, status: report.status, revision: report.revision }));
+              } else {
+                try {
+                  const state = await api(`/sessions/${session.session_id}`);
+                  if (!["active", "completed", "failed"].includes(state.status) || !Number.isInteger(state.revision)) throw new Error("Invalid session state");
+                  setSession(state);
+                } catch {
+                  setSessionNeedsRefresh(true);
+                  setNotice("Your accusation was submitted, but the session could not be refreshed. Reload the page before continuing.");
+                }
+              }
+              setResolution(report);
+              setDialog("");
+            }} onClose={() => setDialog("")}/>}
           <footer className="game-footer">Red Thread · Live backend session</footer>
         </main>
       </div>
@@ -858,5 +928,82 @@ function Thinking({ moods }) {
         <i />
       </span>
     </p>
+  );
+}
+
+
+function TypewriterReply({
+  text,
+  pending,
+  animate = false,
+  onTypingUpdate,
+  onAnimationComplete,
+}) {
+  const { displayedText, isTyping, skip } = useTypewriter(
+    text,
+    30,
+    pending
+  );
+
+  const onTypingUpdateRef = useRef(onTypingUpdate);
+  const onAnimationCompleteRef = useRef(onAnimationComplete);
+
+  onTypingUpdateRef.current = onTypingUpdate;
+  onAnimationCompleteRef.current = onAnimationComplete;
+
+  useEffect(() => {
+    onTypingUpdateRef.current?.();
+  }, [displayedText]);
+
+  useEffect(() => {
+    if (!pending && animate && !isTyping) {
+      onAnimationCompleteRef.current?.();
+    }
+  }, [pending, animate, isTyping]);
+
+  useEffect(() => {
+    if (!animate || (!pending && !isTyping)) return;
+
+    function handleKeyDown(e) {
+      if (e.code !== "Space" && e.key !== "Enter") return;
+
+      const target = e.target;
+
+      if (
+        target.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        target.closest?.("button, a, [role='button']")
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+      skip();
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [animate, pending, isTyping, skip]);
+
+  if (!animate) {
+    return <span>{text}</span>;
+  }
+
+  return (
+    <span
+      className="typewriter-reply"
+      tabIndex={0}
+      onClick={skip}
+      title="Click or press Space / Enter to skip"
+    >
+      {displayedText}
+      {text && (pending || isTyping) && (
+        <span className="caret" aria-hidden="true" />
+      )}
+    </span>
   );
 }

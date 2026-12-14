@@ -14,14 +14,12 @@ from typing import Any, Iterable
 
 from shared.contracts.suspect import Suspect
 from .few_shot_examples import render_few_shot_examples
+from .firewall import MAX_PLAYER_CHARS, normalize_player_input
 
 DEFAULT_CASE_DATA_DIR = Path(__file__).resolve().parents[2] / "case_data"
 DEFAULT_CASE_DATA_ROOT = DEFAULT_CASE_DATA_DIR / "case_001"
 DEFAULT_KNOWLEDGE_PATH = DEFAULT_CASE_DATA_ROOT / "npc_knowledge.json"
 DEFAULT_SUSPECTS_PATH = DEFAULT_CASE_DATA_ROOT / "suspects.json"
-
-#: Longest player question forwarded to the model (the API rejects longer messages).
-MAX_PLAYER_CHARS = 500
 
 # The prompt's fixed instructions, kept in one place so reply_checks can reject a reply that
 # recites them (PROMPT_LEAK). build_prompt renders them unchanged.
@@ -143,7 +141,8 @@ def _history_text(history: Iterable[Any], limit: int = 4, suspect_name: str | No
         role = _get(turn, "role", _get(turn, "speaker_type", _get(turn, "speaker", "unknown")))
         role = speaker_labels.get(str(role), role)
         content = _get(turn, "content", _get(turn, "message", turn))
-        rendered.append(f"{role}: {_message_text(content)}")
+        safe_content = normalize_player_input(_message_text(content), max_chars=MAX_PLAYER_CHARS)
+        rendered.append(f"{role}: {safe_content}")
     return (
         "Past dialogue for topic continuity only (DO NOT reuse these sentences or stock phrases):\n"
         + "\n".join(rendered)
@@ -419,8 +418,7 @@ def build_prompt(
     player_message = _get(request, "player_message")
     if player_message is None:
         raise ValueError("DialogueRequest.player_message is required.")
-    question = _message_text(player_message)[:MAX_PLAYER_CHARS]
-    question = question.replace("</player_question>", "<\\/player_question>")
+    question = normalize_player_input(_message_text(player_message), max_chars=MAX_PLAYER_CHARS)
 
     # 4. Context History & Clues
     # limit = 4 
