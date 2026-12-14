@@ -197,3 +197,62 @@ def test_missing_cited_clue_ids_defaults_to_empty_list(
     )
 
     assert result.draft.cited_clue_ids == ()
+
+def test_legacy_parsing_null_fact_ids_defaults_to_empty(
+    sample_request: DialogueRequest,
+    sample_metrics: GenerationMetrics,
+) -> None:
+    raw_response = (
+        '{"content": "I heard footsteps.", '
+        '"cited_fact_ids": null, '
+        '"cited_clue_ids": []}'
+    )
+
+    result = FactExtractor().extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strict_schema=False,
+    )
+
+    assert result.draft.cited_fact_ids == ()
+
+
+def test_legacy_parsing_string_clue_id_extracts_matching_ids(
+    sample_request: DialogueRequest,
+    sample_metrics: GenerationMetrics,
+) -> None:
+    raw_response = (
+        '{"content": "I heard footsteps.", '
+        '"cited_fact_ids": [], '
+        '"cited_clue_ids": "clue_006"}'
+    )
+
+    result = FactExtractor().extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strict_schema=False,
+    )
+
+    assert result.draft.cited_clue_ids == ("clue_006",)
+
+
+def test_legacy_parsing_ignores_non_string_fact_ids(
+    sample_request: DialogueRequest,
+    sample_metrics: GenerationMetrics,
+) -> None:
+    raw_response = (
+        '{"content": "I heard footsteps.", '
+        '"cited_fact_ids": [21], '
+        '"cited_clue_ids": []}'
+    )
+
+    result = FactExtractor().extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strict_schema=False,
+    )
+
+    assert result.draft.cited_fact_ids == ()

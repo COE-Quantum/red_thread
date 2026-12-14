@@ -23,13 +23,13 @@ from pathlib import Path
 
 from shared.contracts.errors import ContractValidationError
 
+from .few_shot_examples import FEW_SHOT_EXAMPLES
 from .prompt_synthesizer import DEFAULT_CASE_DATA_DIR, PROMPT_RULE_TEXT
-
 __all__ = [
     "MAX_REPLY_CHARS", "LEAK_WINDOW", "check_reply", "OUT_OF_CHARACTER",
     "UNAUTHORISED_CITATION", "UNGROUNDED_DETAIL", "HIDDEN_KNOWLEDGE", "CONFESSION",
     "PROMPT_LEAK", "VALIDATION_ERROR", "GUARD_CODES", "HOSTILE_INPUT", "ReplyGuard",
-    "build_reply_guard", "unusable_reply_guard", "load_guard_terms",
+    "build_reply_guard", "unusable_reply_guard", "load_guard_terms","EXAMPLE_COPY",
 ]
 
 log = logging.getLogger(__name__)
@@ -40,6 +40,7 @@ CRITICAL_LEAK_WINDOW = 3  # the same, for hidden facts of importance "critical"
 MAX_GUARD_TERM_WORDS = LEAK_WINDOW - 1  # the stream holds back this many words
 
 OUT_OF_CHARACTER = "out of character or exposes internal ids"
+EXAMPLE_COPY = "copies the format example instead of answering"
 # Reason codes of the Sprint 3 checks. The retry prompt shows them to the model, so they say
 # what kind of problem it was and never quote the offending words.
 UNAUTHORISED_CITATION = "UNAUTHORISED_CITATION: cited a fact or clue you were not given"
@@ -85,6 +86,8 @@ def check_reply(
         problems.append("reply too long")
     if _AI_SPEAK.search(text):
         problems.append(OUT_OF_CHARACTER)
+    if _is_placeholder_copy(text):
+        problems.append(EXAMPLE_COPY)
     if guard is not None:
         try:
             problems.extend(_guard_problems(text, guard))
@@ -147,6 +150,18 @@ def _repeats_previous_reply(text: str, previous_replies: Iterable[str]) -> bool:
 def _ngrams(text: str) -> set[tuple[str, ...]]:
     return _grams(_words(text), LEAK_WINDOW)
 
+@lru_cache(maxsize=1)
+def _placeholder_grams() -> frozenset[tuple[str, ...]]:
+    """N-grams of the placeholder replies shown in the few-shot examples."""
+    replies = (
+        example["assistant_output"]["content"]
+        for example in FEW_SHOT_EXAMPLES
+    )
+    return frozenset().union(*map(_ngrams, replies))
+
+def _is_placeholder_copy(text: str) -> bool:
+    """Check whether a reply copies a few-shot placeholder example."""
+    return bool(_ngrams(text) & _placeholder_grams())
 
 def _profile_grams(profile_texts: Iterable[str]) -> set[tuple[str, ...]]:
     """N-grams from the suspect's own public profile so reciting it never counts as a leak."""
@@ -530,6 +545,9 @@ def validate_style_stage(
 
     if _AI_SPEAK.search(text):
         return "OUT_OF_CHARACTER", "Reply breaks character."
+
+    if _is_placeholder_copy(text):
+        return "EXAMPLE_COPY", "Reply copies the format example instead of answering."
 
     if len(_words(player_question)) >= 3 and (
         _words(text) == _words(player_question)

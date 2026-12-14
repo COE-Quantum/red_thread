@@ -79,7 +79,7 @@ class FactExtractor:
         *,
         strip_unauthorized: bool | None = None,
         strict_schema: bool = True,
-) -> ExtractionResult:
+    ) -> ExtractionResult:
 
         if not isinstance(raw_text, str):
             raise ContractValidationError(
@@ -105,6 +105,19 @@ class FactExtractor:
             raw_clues = tuple(CLUE_ID_PATTERN.findall(cleaned_text))
             strategy = "fallback_regex"
 
+        elif not strict_schema:
+            # Preserve legacy lenient parsing when reply validation is disabled.
+            content = str(parsed.get("content", "")).strip()
+            raw_facts = self._extract_id_sequence(
+                parsed.get("cited_fact_ids", ())
+            )
+            raw_clues = self._extract_id_sequence(
+                parsed.get("cited_clue_ids", ())
+            )
+
+            if not content:
+                content = "..."
+
         else:
             try:
                 validated = DialogueOutputSchema.model_validate(parsed)
@@ -119,7 +132,7 @@ class FactExtractor:
             raw_facts = tuple(validated.cited_fact_ids)
             raw_clues = tuple(validated.cited_clue_ids)
 
-       # Normalize IDs, remove duplicates, and optionally strip unauthorized citations.
+        # Normalize IDs, remove duplicates, and optionally strip unauthorized citations.
         should_strip = (
             self.strip_unauthorized
             if strip_unauthorized is None
@@ -219,3 +232,19 @@ class FactExtractor:
 
         # No fallback_regex: unformatted prose must be rejected.
         return None, "unsupported_or_malformed_json"
+
+    @staticmethod
+    def _extract_id_sequence(value: Any) -> tuple[str, ...]:
+        if isinstance(value, (list, tuple)):
+            items: list[str] = []
+            for item in value:
+                if isinstance(item, str) and item.strip():
+                    items.append(item.strip())
+            return tuple(items)
+
+        if isinstance(value, str):
+            return tuple(
+                re.findall(r"(?:fact|clue)_\d{3}", value, re.IGNORECASE)
+            )
+
+        return ()

@@ -232,6 +232,53 @@ class InterrogationServiceTests(unittest.TestCase):
             )
         )
 
+    def test_malformed_json_is_rejected_when_validation_disabled(self) -> None:
+        malformed_json = (
+            '{"content": "I heard footsteps at 9:40 PM.", '
+            '"cited_fact_ids": ["fact_0'
+        )
+
+        engine = MockEngine()
+        engine.token_events = [
+            {
+                "type": "token",
+                "token": malformed_json,
+            },
+            {
+                "type": "complete",
+                "metrics": {
+                    "eval_count": 25,
+                    "prompt_eval_count": 50,
+                },
+            },
+        ]
+
+        service = InterrogationService(
+            engine=engine,
+            max_attempts=2,
+        )
+
+        response = service.generate_reply(
+            self.request,
+            suspect=self.suspect,
+            knowledge=self.knowledge,
+            revision=1,
+            reply_guard=None,
+        )
+
+        self.assertTrue(response.is_fallback)
+        self.assertEqual(response.attempts, 2)
+        self.assertNotEqual(response.draft.content, malformed_json)
+        self.assertEqual(response.draft.cited_fact_ids, ())
+        self.assertEqual(response.draft.cited_clue_ids, ())
+
+        self.assertTrue(
+            any(
+                reason.startswith("schema:SCHEMA_PARSE_ERROR")
+                for reason in response.rejection_reasons
+            )
+        )
+
     def test_hostile_problems_select_hostile_fallback(self) -> None:
         for reason in (
             "OUT_OF_CHARACTER: Reply breaks character.",
@@ -282,8 +329,9 @@ class InterrogationServiceTests(unittest.TestCase):
         self.assertEqual(len(prompt_calls), 2)
         retry_reasons = prompt_calls[1]["failure_reasons"]
 
-        self.assertIn("UNAUTHORISED_CITATION", retry_reasons)
+        self.assertTrue(
+            any(reason.startswith("UNAUTHORISED_CITATION:") for reason in retry_reasons)
+        )
         self.assertNotIn("fact_999", str(retry_reasons))
-
 if __name__ == "__main__":
     unittest.main()
