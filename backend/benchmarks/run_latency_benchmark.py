@@ -110,7 +110,12 @@ def main() -> None:
         )
 
         # Run extraction & validate against contracts
-        result = extractor.extract(full_text, test_request, metrics)
+        result = extractor.extract(
+            full_text,
+            test_request,
+            metrics,
+            strict_schema=False,
+        )
         record = profiler.record_turn(turn_idx, req_id, "suspect_001", metrics)
 
         status = "PASS" if record.sla_passed else "FAIL"
