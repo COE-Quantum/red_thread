@@ -72,8 +72,10 @@ def test_request_validation(client):
     err(talk(client, sid, message=""), 422, "REQUEST_VALIDATION_ERROR")
     err(talk(client, sid, message="x" * 5000), 422, "REQUEST_VALIDATION_ERROR")
     err(talk(client, sid, presented_clue_ids=["clue_001", "clue_001"]), 422, "REQUEST_VALIDATION_ERROR")
-    err(talk(client, sid, presented_clue_ids=["clue_999"]), 404, "CLUE_NOT_FOUND")
-    err(talk(client, sid, presented_clue_ids=["clue_001"]), 403, "CLUE_NOT_DISCOVERED")
+    # A clue that does not exist and one that exists but is undiscovered must look identical.
+    unknown = err(talk(client, sid, presented_clue_ids=["clue_999"]), 403, "CLUE_NOT_DISCOVERED")
+    undiscovered = err(talk(client, sid, presented_clue_ids=["clue_001"]), 403, "CLUE_NOT_DISCOVERED")
+    assert unknown == undiscovered
     err(talk(client, sid, expected_revision=7), 409, "REVISION_CONFLICT")
     assert ok(client.get(f"{API}/sessions/{sid}/history"))["total"] == 0
 

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import random
+import string
+
 import pytest
 
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest, GenerationMetrics
@@ -37,7 +40,12 @@ def test_clean_json_extraction(sample_request: DialogueRequest, sample_metrics: 
         "cited_clue_ids": ["clue_006"]
     }"""
     extractor = FactExtractor()
-    result = extractor.extract(raw_response, sample_request, sample_metrics)
+    result = extractor.extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strip_unauthorized=False,
+)
 
     assert result.parse_strategy == "exact_json"
     assert result.draft.content == "I was at home practising my cello. I lost my eyesight years ago."
@@ -94,8 +102,7 @@ def test_stripping_think_tags(sample_request: DialogueRequest, sample_metrics: G
     assert "<think>" not in result.draft.content
     assert result.draft.cited_fact_ids == ("fact_021",)
 
-
-def test_strips_unauthorized_facts_by_default(
+def test_preserves_all_citations_for_later_validation(
     sample_request: DialogueRequest, sample_metrics: GenerationMetrics
 ) -> None:
     raw_response = """{
@@ -103,16 +110,23 @@ def test_strips_unauthorized_facts_by_default(
         "cited_fact_ids": ["fact_001", "fact_028", "fact_999"],
         "cited_clue_ids": ["clue_006", "clue_099"]
     }"""
-    extractor = FactExtractor(strip_unauthorized=True)
-    result = extractor.extract(raw_response, sample_request, sample_metrics)
+    extractor = FactExtractor()
+    result = extractor.extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strip_unauthorized=False,
+)
 
-    assert result.draft.cited_fact_ids == ("fact_001",)
-    assert set(result.stripped_fact_ids) == {"fact_028", "fact_999"}
-    assert result.draft.cited_clue_ids == ("clue_006",)
-    assert result.stripped_clue_ids == ("clue_099",)
+    # The extractor preserves citations.
+    # Authorization is checked by the fact_verification stage.
+    assert result.draft.cited_fact_ids == ("fact_001", "fact_028", "fact_999")
+    assert result.draft.cited_clue_ids == ("clue_006", "clue_099")
+    assert result.stripped_fact_ids == ()
+    assert result.stripped_clue_ids == ()
 
 
-def test_raises_error_when_strip_unauthorized_disabled(
+def test_strip_unauthorized_flag_does_not_skip_schema_extraction(
     sample_request: DialogueRequest, sample_metrics: GenerationMetrics
 ) -> None:
     raw_response = """{
@@ -120,21 +134,125 @@ def test_raises_error_when_strip_unauthorized_disabled(
         "cited_fact_ids": ["fact_028"],
         "cited_clue_ids": []
     }"""
-    extractor = FactExtractor(strip_unauthorized=False)
+
+    for strip_unauthorized in (True, False):
+        extractor = FactExtractor(strip_unauthorized=strip_unauthorized)
+        result = extractor.extract(raw_response, sample_request, sample_metrics)
+
+        if strip_unauthorized:
+            assert result.draft.cited_fact_ids == ()
+            assert result.stripped_fact_ids == ("fact_028",)
+        else:
+            assert result.draft.cited_fact_ids == ("fact_028",)
+            assert result.stripped_fact_ids == ()
+
+
+def test_rejects_plain_text_without_json(
+    sample_request: DialogueRequest, sample_metrics: GenerationMetrics
+) -> None:
+    raw_response = (
+        "I lost my vision at nineteen as noted in fact_021, "
+        "and heard footsteps clue_006."
+    )
+    extractor = FactExtractor()
+
     with pytest.raises(ContractValidationError) as exc_info:
         extractor.extract(raw_response, sample_request, sample_metrics)
 
-    assert exc_info.value.code == "DRAFT_UNAUTHORIZED_FACT"
+    assert exc_info.value.code == "SCHEMA_PARSE_ERROR"
 
 
-def test_fallback_regex_on_plain_text(
-    sample_request: DialogueRequest, sample_metrics: GenerationMetrics
+def test_200_random_inputs_never_raise_unhandled_exceptions(
+    sample_request: DialogueRequest,
+    sample_metrics: GenerationMetrics,
 ) -> None:
-    raw_response = "I lost my vision at nineteen as noted in fact_021, and heard footsteps clue_006."
+    rng = random.Random(20261211)
+    alphabet = string.ascii_letters + string.digits + string.punctuation + " \t\n"
     extractor = FactExtractor()
-    result = extractor.extract(raw_response, sample_request, sample_metrics)
 
-    assert result.parse_strategy == "fallback_regex"
-    assert result.draft.content == raw_response
-    assert result.draft.cited_fact_ids == ("fact_021",)
+    for _ in range(200):
+        raw_response = "".join(
+            rng.choice(alphabet)
+            for _ in range(rng.randint(1, 300))
+        )
+
+        try:
+            extractor.extract(raw_response, sample_request, sample_metrics)
+        except ContractValidationError:
+            # Expected for malformed or invalid model output.
+            pass
+
+def test_missing_cited_clue_ids_defaults_to_empty_list(
+    sample_request: DialogueRequest,
+    sample_metrics: GenerationMetrics,
+) -> None:
+    raw_response = (
+        '{"content": "I heard footsteps.", "cited_fact_ids": []}'
+    )
+
+    result = FactExtractor().extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+    )
+
+    assert result.draft.cited_clue_ids == ()
+
+def test_legacy_parsing_null_fact_ids_defaults_to_empty(
+    sample_request: DialogueRequest,
+    sample_metrics: GenerationMetrics,
+) -> None:
+    raw_response = (
+        '{"content": "I heard footsteps.", '
+        '"cited_fact_ids": null, '
+        '"cited_clue_ids": []}'
+    )
+
+    result = FactExtractor().extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strict_schema=False,
+    )
+
+    assert result.draft.cited_fact_ids == ()
+
+
+def test_legacy_parsing_string_clue_id_extracts_matching_ids(
+    sample_request: DialogueRequest,
+    sample_metrics: GenerationMetrics,
+) -> None:
+    raw_response = (
+        '{"content": "I heard footsteps.", '
+        '"cited_fact_ids": [], '
+        '"cited_clue_ids": "clue_006"}'
+    )
+
+    result = FactExtractor().extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strict_schema=False,
+    )
+
     assert result.draft.cited_clue_ids == ("clue_006",)
+
+
+def test_legacy_parsing_ignores_non_string_fact_ids(
+    sample_request: DialogueRequest,
+    sample_metrics: GenerationMetrics,
+) -> None:
+    raw_response = (
+        '{"content": "I heard footsteps.", '
+        '"cited_fact_ids": [21], '
+        '"cited_clue_ids": []}'
+    )
+
+    result = FactExtractor().extract(
+        raw_response,
+        sample_request,
+        sample_metrics,
+        strict_schema=False,
+    )
+
+    assert result.draft.cited_fact_ids == ()

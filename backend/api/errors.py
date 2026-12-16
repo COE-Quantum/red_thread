@@ -28,7 +28,7 @@ from shared.contracts.errors import (
 
 from .envelope import failure
 
-__all__ = ["ApiError", "translate_domain_error", "register_exception_handlers"]
+__all__ = ["ApiError", "revision_conflict", "translate_domain_error", "register_exception_handlers"]
 
 log = logging.getLogger("redthread.api.errors")
 
@@ -44,6 +44,17 @@ class ApiError(Exception):
         self.code = code
         self.message = message
         self.details = tuple(details)
+
+
+def revision_conflict(
+    expected: int,
+    current: int,
+    *,
+    code: str = "REVISION_CONFLICT",
+    message: str = "The game state was changed by another request. Reload the session and try again",
+) -> ApiError:
+    """The one shape every stale-revision 409 uses, so a client parses a single format."""
+    return ApiError(409, code, message, (f"expected revision {expected}, current revision {current}",))
 
 
 @dataclass(frozen=True, slots=True)

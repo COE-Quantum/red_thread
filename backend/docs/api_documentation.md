@@ -82,6 +82,7 @@ Each response carries `request_id` and the `X-Request-ID` header. A client may s
 Every session state carries a `revision`. Mutating calls (`dialogue`, `discover`, `interviews/.../complete`)
 accept an optional `expected_revision`. If it differs from the stored revision the call fails with
 `409 REVISION_CONFLICT` and **nothing is changed** (for dialogue, the LLM is not even called).
+`PUT notes` also takes `expected_revision`, plus its own `expected_notes_revision` (see Notes below).
 
 ### Information boundary
 Responses are built from explicit allow-list models. The API never returns: hidden/secret facts,
@@ -109,7 +110,7 @@ Case authors must gate any spoiler fact (stage, clue link or NPC secret); un-gat
 | 403 | `CLUE_LOCKED`, `CLUE_NOT_DISCOVERED`, `ACCESS_DENIED` (progression rules said no) |
 | 404 | Unknown case/session/NPC/clue/route |
 | 405 / 413 | Wrong method / body too large |
-| 409 | `REVISION_CONFLICT`, `DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `GAME_NOT_ACTIVE` |
+| 409 | `REVISION_CONFLICT`, `NOTES_REVISION_CONFLICT`, `DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `GAME_NOT_ACTIVE` |
 | 422 | `REQUEST_VALIDATION_ERROR` (details list `field: reason`) |
 | 500 | `INTERNAL_ERROR` (no stack traces, paths or internals are ever returned) |
 | 503 | `NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED` |
@@ -118,7 +119,7 @@ Case authors must gate any spoiler fact (stage, clue link or NPC secret); un-gat
 ### Error codes
 `SESSION_NOT_FOUND`, `CASE_NOT_FOUND`, `NPC_NOT_FOUND`, `CLUE_NOT_FOUND`, `ROUTE_NOT_FOUND`,
 `METHOD_NOT_ALLOWED`, `CLUE_LOCKED`, `CLUE_NOT_DISCOVERED`, `ACCESS_DENIED`, `REVISION_CONFLICT`,
-`DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `GAME_NOT_ACTIVE`,
+`NOTES_REVISION_CONFLICT`, `DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `GAME_NOT_ACTIVE`,
 `STATE_CONFLICT`, `INVALID_JSON`, `INVALID_REQUEST`, `REQUEST_VALIDATION_ERROR`, `PAYLOAD_TOO_LARGE`,
 `NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED`, `SESSION_STATE_INVALID`, `INTERNAL_ERROR`.
 
@@ -268,6 +269,40 @@ so `collectable` is exactly what a player may discover now.
 curl -X POST $BASE/sessions/$SID/clues/clue_005/discover
 # 403 {"error":{"code":"CLUE_LOCKED","message":"This clue is not available yet","details":[]}}
 curl -X POST $BASE/sessions/$SID/clues/clue_001/discover
+```
+
+### Notes (the detective's notebook)
+
+One notes document per session. It is kept in memory with the session, deleted with it, and never visible
+from another session.
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/sessions/{id}/notes` | `{session_id,revision,notes_revision,updated_at,suspect_hypotheses,motive_draft,annotations}`; an empty notebook (`notes_revision` 0) if nothing was saved |
+| PUT | `/sessions/{id}/notes` | replaces the whole document; same result as GET |
+
+PUT body: `{expected_revision?, expected_notes_revision?, suspect_hypotheses?, motive_draft?, annotations?}`.
+Fields you leave out are saved as empty.
+
+* `suspect_hypotheses`: up to 10, one per suspect: `{suspect_id, stance, reasoning?}`. `stance` is `prime_suspect`,
+  `suspicious`, `unsure` or `cleared`. `reasoning` is up to 300 characters. An unknown suspect is `404 NPC_NOT_FOUND`.
+* `motive_draft`: plain text, up to 1000 characters.
+* `annotations`: up to 25 of `{clue_id?, text}` with `text` up to 300 characters. A `clue_id` must be a clue the player
+  has already discovered. Any other clue, existing or not, gets the same `403 CLUE_NOT_DISCOVERED`. Leave `clue_id` out
+  for a general comment.
+* Two optional guards, each answering `409` when stale and then saving nothing:
+  * `expected_notes_revision` is the notebook's own revision (`notes_revision` from GET or PUT). It starts at 0 and
+    goes up by 1 on every save. A stale value means the notes were saved elsewhere (another tab or device):
+    `409 NOTES_REVISION_CONFLICT`. Always send it back, so two tabs cannot overwrite each other.
+  * `expected_revision` is the game session revision (`revision` from GET). A stale value means the game has moved on:
+    `409 REVISION_CONFLICT`.
+* Saving notes never changes the game session `revision`.
+* Notes are plain text and are never sent to the LLM. The UI must show them as text, never as HTML.
+
+```bash
+curl $BASE/sessions/$SID/notes
+curl -X PUT $BASE/sessions/$SID/notes -H 'Content-Type: application/json' \
+  -d '{"expected_notes_revision":0,"motive_draft":"Money","annotations":[{"text":"Check the CCTV timing."}]}'
 ```
 
 ### Progression
