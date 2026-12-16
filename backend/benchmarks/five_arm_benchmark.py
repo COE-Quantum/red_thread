@@ -468,7 +468,7 @@ def run_arm(
 
                 try:
                     full_text, metrics = profiler.measure_stream(_tokens(), model_id=model, prompt_tokens=len(prompt.split()))
-                    ext = extractor.extract(full_text, req, metrics)
+                    ext = extractor.extract(full_text, req, metrics, strict_schema=False)
                     rec = profiler.record_turn(turn.turn_id, req.request_id, turn.suspect_id, metrics)
                     prev = tuple(m.content for m in turn.dialogue_history[-6:] if getattr(m, "speaker_type", None) == "suspect")
                     problems = check_reply(ext.draft.content, hidden_statements=hidden_stmts,

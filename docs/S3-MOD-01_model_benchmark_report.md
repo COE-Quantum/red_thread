@@ -86,4 +86,4 @@ Based on the corrected automated metrics:
 - **Jira / Task:** `S3-MOD-01`
 - **Benchmark & Evidence:** `backend/benchmarks/five_arm_benchmark.py`, `backend/benchmarks/results/`
 - **Unit Tests:** `backend/tests/unit/test_five_arm_benchmark.py` (`9 passed`), plus `286` existing regression tests (`295 passed` total excluding 6 pre-existing collection errors from missing `httpx2` / legacy imports)
-- **PR:** *Pending — link PR URL when opened*
+- **PR:** *Pending — link PR URL when open
