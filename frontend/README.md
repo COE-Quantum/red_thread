@@ -52,6 +52,9 @@ npm run preview      # serve the production build locally
 | `src/main.jsx` | Landing screen. Loads the playable case from `GET /cases` and `GET /cases/{id}`, keeps local notes and theory in `localStorage`, and switches to the game |
 | `src/Game.jsx` | Game screens: Dashboard, NPCs (interrogation), Evidence, Timeline, Notes, Solve the case |
 | `src/api.js` | `api()` client: unwraps the `{success, data, error}` envelope, throws `ApiError`, and aborts after a timeout. `streamDialogue()` reads a streamed reply. `getOrCreateSession()` resumes or creates a session |
+| `src/components/` | Evidence board, session notes drawer, accusation form and case report, and the dialog they share |
+| `src/hooks/useTypewriter.js` | Types out a streamed reply; click or press Space / Enter to skip |
+| `src/pins.js` | Cleans saved dossier pins when they are loaded |
 | `src/story.js` | Presentation-only mapping of API data to UI fields (portraits, icons, suggested questions, "thinking" moods) |
 | `public/` | Images: `anaya.png`, `kabir.png`, `nisha.png`, `crime-study.png`, `detective-office.png` |
 
@@ -65,13 +68,16 @@ npm run preview      # serve the production build locally
 | Interrogate | `POST /sessions/{id}/dialogue/stream` (falls back to `POST /sessions/{id}/dialogue` when streaming is switched off); `GET /sessions/{id}/history` to rebuild chats |
 | Finish an interview | `POST /sessions/{id}/interviews/{suspect_id}/complete` |
 | Evidence | `GET /sessions/{id}/evidence`; `POST /sessions/{id}/clues/{clue_id}/discover` |
+| Progress | `GET /sessions/{id}/progression` |
+| Session notes | `GET` and `PUT /sessions/{id}/notes`. A save sends `expected_notes_revision`, so an older tab cannot overwrite newer notes |
+| Final accusation | `GET /cases/{case_id}/motive-options`, `POST /sessions/{id}/accuse`, `GET /sessions/{id}/resolution` |
 
 ### What is stored in the browser
 
 | `localStorage` key | Contents |
 |---|---|
 | `red-thread-session-v1` | The backend `session_id` |
-| `red-thread-local-v3` | The player's notes, connections and current theory (client-only; never sent to the backend) |
+| `red-thread-local-v3` | The Notes screen's journal, clue connections, dossier pins and recorded theory (client-only; never sent to the backend) |
 
 Sessions live in backend memory. If the backend restarts, `GET /sessions/{id}` returns 404 and the app creates a new session automatically.
 
@@ -83,6 +89,6 @@ Sessions live in backend memory. If the backend restarts, `GET /sessions/{id}` r
 
 ## Current limitations
 
-- **"Solve the case" is local only.** It records the player's theory, but the backend has no accusation or grading endpoint yet, so no official culprit is declared.
+- **"Record theory" is local only.** It saves a private working theory in this browser. **Make final accusation** on the same screen is what the backend judges.
 - **The first reply can be slower.** The backend loads the model in the background at startup (12–17 s measured on a laptop GPU with `qwen2.5:7b`); a question asked before that finishes waits for it.
-- **Notes stay on one device.** Notes and theory are saved only in this browser.
+- **The Notes screen stays on one device.** Its journal is saved only in this browser. The Session notes drawer is separate: it is saved with the game session and lost if the backend restarts.

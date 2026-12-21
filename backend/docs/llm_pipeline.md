@@ -27,18 +27,22 @@ backend/
 │   ├── few_shot_examples.py   two JSON-format examples for the prompt
 │   ├── engine_runner.py       LocalLLMEngine (Ollama / llama.cpp, streaming, typed errors)
 │   ├── extractor.py           FactExtractor (parsing + citation stripping)
+│   ├── firewall.py            cleans player questions and blocks prompt-injection attempts
 │   ├── reply_checks.py        check_reply (AI-speak, length, hidden-fact leaks; Sprint 3 ReplyGuard)
 │   └── profiler.py            LatencyProfiler (TTFT, throughput, SLA, CSV export)
 ├── benchmarks/
 │   ├── run_latency_benchmark.py      live 50-turn streaming benchmark against Ollama
+│   ├── run_adversarial_suite.py      live attack and normal questions through the HTTP API, checks on or off
+│   ├── five_arm_benchmark.py         compares five local models on suspect dialogue
 │   ├── engine_latency_probe.py       CLI probe: client TTFT and prompt-prefill timing (writes latency_report.json)
 │   ├── sprint2_benchmark_report.csv  recorded benchmark data
 │   ├── visualize_performance.py      statistics + CLI summary + HTML report
 │   └── benchmark_visualizer.html     generated Chart.js dashboard
 └── tests/
     ├── unit/test_fact_extractor.py, test_interrogation_service.py, test_prompt_assembly.py,
-    │   test_latency_profiler.py, test_telemetry_safety.py, test_engine_timeouts.py, test_reply_copying.py,
-    │   test_reply_guard.py
+    │   test_latency_profiler.py, test_telemetry_safety.py, test_engine_stream.py, test_reply_repetition.py,
+    │   test_reply_guard.py, test_reply_decisions.py, test_prompt_firewall.py, test_false_claims.py
+    ├── adversarial/attacks.json, oracle.py, test_oracle.py
     └── integration/test_pipeline_integration.py, test_benchmark_visualizer.py,
         test_pipeline_ollama_integration.py and test_full_game_flow_ttft.py (live Ollama)
 ```
@@ -66,13 +70,15 @@ backend/
 
 ### 3.2 `check_reply` (`reply_checks.py`)
 
-Returns a list of problems; an empty list means usable. It flags:
+The only reply check. Returns a list of problems; an empty list means usable. Each problem is a constant
+`CODE: hint`, and the hint is what the retry prompt tells the model. It flags:
 - empty replies, and replies over `MAX_REPLY_CHARS = 600`
 - "AI-speak", such as "as an AI…" or "I'm sorry, but"
 - internal IDs (`fact_###`, `clue_###`) appearing in the spoken text
+- replies that echo the question, repeat an earlier reply or copy the prompt's example
 - **leaks**: `LEAK_WINDOW = 5` or more consecutive words copied from the statement of any fact the suspect is not authorized to use
 
-**Sprint 3 reply guard (`API_REPLY_VALIDATION=true`).** The backend builds a `ReplyGuard` per turn
+**Sprint 3 reply guard (`API_REPLY_VALIDATION`, on by default).** The backend builds a `ReplyGuard` per turn
 (`dialogue_service._reply_guard`) and passes it as `check_reply(..., guard=...)`. It adds one reason
 code per rule:
 
@@ -85,12 +91,17 @@ code per rule:
 | `UNAUTHORISED_CITATION` | a cited fact or clue the NPC was not given (the citation is no longer just stripped) |
 | `VALIDATION_ERROR` | the checks could not run. A missing or invalid `guard_terms.json` gives an unusable guard: the model is not called and the turn ends in a fallback line (fail closed) |
 
+With the guard on, the prompt also gets a short note when the detective claims the suspect already said something
+(`deny_false_claims` in `build_prompt`): the suspect never said it and must not go along with it. This lowers false
+admissions but does not stop them all.
+
 The stream (`SafeReplyStream`) runs the same guard on complete words before releasing them, so a
 rejected term is never shown. Guard terms are at most 4 words (the stream's holdback).
 
 ### 3.3 `InterrogationService` (`service.py`)
 
-Runs prompt → engine → extract → check, up to `max_attempts=2` times, with a stricter prompt on the second try.
+Runs firewall → prompt → engine → extract → check, up to `max_attempts=2` times, with a stricter prompt on the second try.
+- A question blocked by the firewall (`inspect_player_input`) gets a fallback line without calling the model.
 - Engine errors are **not** retried; they go straight to the fallback.
 - Output that was cut off, failed to parse, or had problems is retried.
 - It never raises for model problems: the last resort is `fallback_reply` (`is_fallback=True`, no citations).
@@ -181,9 +192,6 @@ cd backend
 python -m pytest tests/unit/test_fact_extractor.py tests/unit/test_latency_profiler.py tests/unit/test_interrogation_service.py tests/integration/test_benchmark_visualizer.py -v
 ```
 
-**Known issue:** `tests/unit/test_engine_timeouts.py` and `tests/unit/test_reply_copying.py` fail at import:
-they use `parse_keep_alive` and `example_replies`, which no longer exist in `src/llm`.
-
 ### Live benchmark
 
 ```powershell
@@ -232,4 +240,3 @@ These figures come from the benchmark's own short prompt (42 tokens). A real int
 | 4. Telemetry dashboard | `visualize_performance.py`, `benchmark_visualizer.html` | Done |
 | 5. Backend integration | `InterrogationService` wired into `POST /sessions/{id}/dialogue` via `DialogueService` | Done |
 | 6. Streaming | `stream_reply` = `generate_reply(on_token=...)` (retry and checks included), served by `POST /sessions/{id}/dialogue/stream` with leak-checked deltas; used by the frontend | Done |
-| Next | Fix the two stale test modules | Open |

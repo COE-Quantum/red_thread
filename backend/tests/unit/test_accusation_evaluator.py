@@ -403,7 +403,7 @@ def test_evaluator_refuses_a_resolution_that_does_not_fit_the_case(case_001_engi
 
 
 def test_real_resolution_matches_the_real_case(resolution, case_001_engine):
-    # Verify: loading already checked every id; spot-check the main ones.
+    # Verify: spot-check the main ids.
     assert resolution.case_id == case_001_engine.case_id
     assert case_001_engine.case.has_suspect(resolution.culprit_suspect_id)
     assert set(resolution.accepted_motive_ids) < {o.motive_id for o in resolution.motive_options}
@@ -485,7 +485,7 @@ def test_resolution_pointing_outside_the_case_is_reported(
     write_resolution(resolution_root, data)
 
     with pytest.raises(ContractValidationError) as caught:
-        load_canonical_resolution(case_001_engine, resolution_root)
+        AccusationEvaluator.from_engine(case_001_engine, resolution_root)
     assert caught.value.code == "CANONICAL_RESOLUTION_INVALID"
 
 

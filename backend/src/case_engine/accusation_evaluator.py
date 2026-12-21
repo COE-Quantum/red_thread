@@ -76,7 +76,10 @@ _MOTIVE_KEYS: frozenset[str] = frozenset({"motive_id", "text"})
 def load_canonical_resolution(
     engine: CaseEngine, data_root: Path | str | None = None
 ) -> CanonicalResolution:
-    """Read ``resolution.json`` for ``engine``'s case and check it against the case."""
+    """Read ``resolution.json`` for ``engine``'s case.
+
+    ``AccusationEvaluator`` checks its IDs against the case.
+    """
     root = Path(data_root) if data_root is not None else DEFAULT_DATA_ROOT
     path = root / engine.case_id / RESOLUTION_FILE
     if not path.is_file():
@@ -93,9 +96,7 @@ def load_canonical_resolution(
             details=(str(exc),),
             code="CANONICAL_RESOLUTION_INVALID",
         ) from exc
-    resolution = resolution_from_dict(raw)
-    _check_against_case(resolution, engine)
-    return resolution
+    return resolution_from_dict(raw)
 
 
 def resolution_from_dict(data: object) -> CanonicalResolution:
