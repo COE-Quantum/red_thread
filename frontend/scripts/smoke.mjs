@@ -29,6 +29,14 @@ try {
   assert.equal(isResolution({ status: "active", explanation: "Keep investigating" }), true);
   assert.equal(isResolution({ status: "failed", verdict: "wrongful_accusation", score: 0, explanation: "Incorrect" }), true);
   assert.equal(isResolution({ verdict: null }), false);
+  const { isServerFailure, scrub } = await server.ssrLoadModule("/src/sentry.js");
+  for (const [error, expected] of [
+    [new TypeError("Failed to fetch"), true], [{ code: "TIMEOUT" }, true], [{ status: 503, code: "LLM_TIMEOUT" }, true],
+    [{ status: 200, code: "LLM_UNAVAILABLE" }, true], [{ status: 200, code: "DIALOGUE_TURN_STALE" }, false],
+    [{ status: 404, code: "SESSION_NOT_FOUND" }, false], [{ status: 409, code: "REVISION_CONFLICT" }, false],
+  ]) assert.equal(isServerFailure(error), expected, `Sentry reporting of ${error.code || error}`);
+  assert.deepEqual(scrub({ a: ["GET http://x/api/v1/sessions/abc123/dialogue?b=1"], n: 1 }),
+    { a: ["GET http://x/api/v1/sessions/[id]/dialogue?b=1"], n: 1 });
   const source = readFileSync(new URL("../src/Game.jsx", import.meta.url), "utf8");
   for (const route of ["/dialogue", "/evidence", "/history", "/complete"]) assert.ok(source.includes(route), `missing API route ${route}`);
   assert.ok(!source.includes("scripted preview"));

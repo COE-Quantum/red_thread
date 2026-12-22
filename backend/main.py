@@ -14,6 +14,7 @@ from pathlib import Path
 
 from api.app import create_app
 from api.config import Settings
+from api.observability import init_sentry
 
 
 def _load_env_file() -> None:
@@ -32,6 +33,7 @@ def _load_env_file() -> None:
 
 
 _load_env_file()
+init_sentry()  # before create_app(), so a case that fails to load is reported
 app = create_app()
 
 if __name__ == "__main__":

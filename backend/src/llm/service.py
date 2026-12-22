@@ -37,6 +37,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterator
 
+import sentry_sdk
+
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest, GenerationMetrics
 from shared.contracts.errors import ContractValidationError
 from shared.contracts.suspect import Suspect
@@ -367,10 +369,24 @@ class InterrogationService:
                 return self.fallback_reply(request, f"prompt synthesis failed: {exc}", prompt)
 
             try:
-                raw_text, metrics, truncated = self._run_engine(
-                    prompt,
-                    None if on_token is None else (lambda tok, n=attempt: on_token(n, tok)),
-                )
+                # Timed for Sentry (a no-op when it is off). Never record the prompt or reply.
+                with sentry_sdk.start_span(
+                    name="suspect reply attempt",
+                    attributes={
+                        "sentry.op": "gen_ai.generate",
+                        "gen_ai.request.model": self._model_id(),
+                        "llm.attempt": attempt,
+                    },
+                ) as span:
+                    raw_text, metrics, truncated = self._run_engine(
+                        prompt,
+                        None if on_token is None else (lambda tok, n=attempt: on_token(n, tok)),
+                    )
+                    span.set_attributes({
+                        "llm.ttft_ms": metrics.time_to_first_token_ms,
+                        "gen_ai.usage.input_tokens": metrics.prompt_tokens,
+                        "gen_ai.usage.output_tokens": metrics.completion_tokens,
+                    })
             except _EngineFailure as exc:
                 # Unavailable server / timeout / runner crash: retrying would only add latency.
                 log.warning("Engine failure (%s) for %s: %s", exc.code, request.request_id, exc)
@@ -570,6 +586,9 @@ class InterrogationService:
         reactions as consumed for it.
         """
         problems = tuple(problems)
+        request_span = sentry_sdk.get_current_span()
+        if request_span is not None:
+            request_span.set_attribute("llm.fallback", True)
         safe_metrics = GenerationMetrics(
             model_id="fallback",
             time_to_first_token_ms=0.0,

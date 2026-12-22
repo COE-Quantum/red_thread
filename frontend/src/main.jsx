@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { initialProgress } from "./story";
-import { api } from "./api";
+import { api, API_BASE } from "./api";
 import Game from "./Game";
 import { cleanDossierPins } from "./pins";
+import { initSentry } from "./sentry";
 import "./styles.css";
 
 const KEY = "red-thread-local-v3";
@@ -54,4 +55,4 @@ function App() {
   return <Game caseInfo={caseInfo} goHome={() => setScreen("landing")} progress={progress} setProgress={setProgress}/>;
 }
 
-createRoot(document.getElementById("root")).render(<App/>);
+createRoot(document.getElementById("root"), initSentry(API_BASE)).render(<App/>);

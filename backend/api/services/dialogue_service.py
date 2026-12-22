@@ -227,6 +227,8 @@ class DialogueService:
                 )
             yield _sse("done", success_body(request_id, self._commit(turn, result)))
         except ApiError as exc:
+            if exc.status_code >= 500:  # sent inside a 200 stream, so nothing else reports it
+                log.error("dialogue stream %s failed: %s", request_id, exc.code)
             yield _sse("error", failure_body(request_id, exc.code, exc.message, exc.details))
         except RedThreadError as exc:
             err = translate_domain_error(exc)

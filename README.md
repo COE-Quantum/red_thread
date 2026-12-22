@@ -146,6 +146,7 @@ All settings are environment variables, read from the shell or `backend/.env` (c
 | `API_INTERVIEW_MIN_TURNS` | `1` | NPC replies needed before an interview can be completed |
 | `API_LLM_WARMUP` | `true` | Load the model at startup and when a game starts |
 | `API_DIALOGUE_STREAMING` | `true` | Streamed dialogue endpoint (SSE); the frontend falls back to `/dialogue` when it is off |
+| `SENTRY_DSN` / `VITE_SENTRY_DSN` | *(empty = off)* | Report backend / frontend errors and performance to Sentry. Player text is never sent. Started manually, the frontend reads its value from `frontend/.env` |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Local model server (only local addresses are accepted) |
 | `OLLAMA_MODEL` | `qwen2.5:3b-instruct-q4_K_M` | Model tag (`start.ps1` sets `qwen2.5:7b`) |
 
