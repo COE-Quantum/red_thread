@@ -348,6 +348,21 @@ class AuthorizationService:
         reactions = self._resolve_reactions(
             state, suspect_id, presented, set(facts.authorized_fact_ids)
         )
+        # Authored statements remain in context on later turns, even when the
+        # triggering clue is no longer presented or has fallen out of chat history.
+        ongoing = []
+        for authored in self._knowledge[suspect_id].evidence_reactions:
+            if not authored.initial_position or authored.clue_id in presented:
+                continue
+            changed = reaction_marker(suspect_id, authored.clue_id) in state.completed_objective_ids
+            ongoing.append(ResolvedReaction(
+                suspect_id=suspect_id, clue_id=authored.clue_id,
+                reaction_type=authored.reaction_type, emotional_response=authored.emotional_response,
+                stated_position=authored.stated_position if changed else authored.initial_position,
+                limits=authored.limits, statement_change="none", alters_alibi=False,
+                repeatable=True, is_repeat=changed, reveal_fact_ids=(), conceal_fact_ids=(),
+            ))
+        reactions = reactions + tuple(ongoing)
         released = {f for r in reactions for f in r.reveal_fact_ids}
         return PreparedDialogueTurn(
             request=request,

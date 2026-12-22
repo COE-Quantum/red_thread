@@ -42,7 +42,7 @@ def test_evidence_and_clue_lists(client):
     assert "clue_001" not in {c["clue_id"] for c in after["collectable"]}
 
     clues = ok(client.get(f"{API}/sessions/{sid}/clues"))
-    assert clues["discovered_count"] == 1 and clues["total_count"] == 23
+    assert clues["discovered_count"] == 1 and clues["total_count"] == 25
 
 
 def test_discovery_unlocks_the_next_stage(client):

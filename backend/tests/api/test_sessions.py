@@ -66,6 +66,6 @@ def test_history_filters_and_pages(client):
 def test_progress_summary(client):
     sid = new_session(client)
     progress = ok(client.get(f"{API}/sessions/{sid}/progress"))
-    assert progress["clues"]["discovered"] == 0 and progress["clues"]["total"] == 23
+    assert progress["clues"]["discovered"] == 0 and progress["clues"]["total"] == 25
     assert progress["interviews_total"] == 3 and progress["conversations"] == []
     assert progress["next_stage"]["requirements_total"] > 0

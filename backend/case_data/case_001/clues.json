@@ -77,7 +77,7 @@
     "clue_id": "clue_006",
     "case_id": "case_001",
     "title": "The Blind Woman's Statement",
-    "description": "Anaya says she heard the victim arguing with someone at 9:40 PM. She says she recognised the other person's footsteps as belonging to someone she knows, but has not said who.",
+    "description": "Anaya says she heard an argument at approximately 9:40 PM as she approached the apartment. She recognised a familiar voice and footsteps, but has not identified the person. Frightened, she left without knocking or entering.",
     "clue_type": "witness_statement",
     "source": "Interview with Anaya Kapoor",
     "related_fact_ids": [
@@ -109,9 +109,9 @@
     "clue_id": "clue_008",
     "case_id": "case_001",
     "title": "The Photograph",
-    "description": "A photograph hidden inside the victim's desk shows Rishabh, Anaya, Dr. Nisha Verma and a man no one has identified, standing together. It was taken seven years ago.",
+    "description": "A photograph found beneath a table at the crime scene shows Rishabh, Anaya, Dr. Nisha Verma and an unidentified man standing together. It was taken seven years ago.",
     "clue_type": "physical_evidence",
-    "source": "Inside the victim's desk",
+    "source": "Beneath a table at the crime scene",
     "related_fact_ids": [
       "fact_035"
     ],
@@ -255,7 +255,7 @@
     "clue_id": "clue_018",
     "case_id": "case_001",
     "title": "The Anonymous Letters",
-    "description": "Anaya says she has been receiving anonymous letters for six months. Who is sending them, and whether they relate to this case, is unknown.",
+    "description": "Anaya says she has received anonymous letters tied with thin red thread for six months. She does not know who sends them. No connection to the thread beneath Rishabh's fingernail has been established.",
     "clue_type": "witness_statement",
     "source": "Interview with Anaya Kapoor",
     "related_fact_ids": [
@@ -269,7 +269,7 @@
     "clue_id": "clue_019",
     "case_id": "case_001",
     "title": "Anaya's Knowledge of the Apartment",
-    "description": "Anaya describes details of the layout of Rishabh's apartment, even though she says she has never been there. How she learned the layout is unknown.",
+    "description": "Anaya describes details of the layout of Rishabh's apartment, even though she says she has never entered it. How she learned the layout is unknown.",
     "clue_type": "circumstantial_evidence",
     "source": "Interview with Anaya Kapoor",
     "related_fact_ids": [
@@ -334,6 +334,36 @@
       "fact_034"
     ],
     "source_entity_id": "suspect_003",
+    "reliability": 0.75,
+    "schema_version": "1.0"
+  },
+  {
+    "clue_id": "clue_024",
+    "case_id": "case_001",
+    "title": "Profiling Research Draft",
+    "description": "A recovered, dated Project Echo research draft credits Nisha Verma with developing behavioural profiling methods intended to predict and influence behaviour. The draft does not establish who later used them or whether she knew of any misuse.",
+    "clue_type": "document",
+    "source": "Recovered research draft",
+    "related_fact_ids": [
+      "fact_016",
+      "fact_018"
+    ],
+    "source_entity_id": null,
+    "reliability": 0.85,
+    "schema_version": "1.0"
+  },
+  {
+    "clue_id": "clue_025",
+    "case_id": "case_001",
+    "title": "Anaya?s Private Voice Memo",
+    "description": "In a private voice memo recorded after her visit, Anaya says the familiar voice belonged to someone she used to date. The memo does not name him or establish that she witnessed the murder.",
+    "clue_type": "digital_evidence",
+    "source": "Anaya?s voice memo, supplied during the investigation",
+    "related_fact_ids": [
+      "fact_019",
+      "fact_020"
+    ],
+    "source_entity_id": "suspect_001",
     "reliability": 0.75,
     "schema_version": "1.0"
   }
