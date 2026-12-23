@@ -1,11 +1,11 @@
 {
-  "fact_002": ["poison", "cyanide", "toxicology", "toxin", "overdose"],
+  "fact_002": ["poison", "poisonous", "cyanide", "arsenic", "venom", "toxicology", "toxin", "overdose", "lethal", "laced", "drugged", "vial", "toxic substance", "something toxic", "something harmful", "bitter almond", "slipped something", "in his drink", "in a drink", "in someone's drink", "in his coffee", "into his drink", "into his coffee"],
   "fact_003": ["time of death"],
   "fact_004": ["empty chair"],
   "fact_005": ["white chess piece", "white piece"],
   "fact_006": ["black king", "missing king"],
   "fact_007": ["number 03", "handwritten number"],
-  "fact_008": ["serial killer", "same killer", "puppeteer killed", "puppeteer's handwriting"],
+  "fact_008": ["serial killer", "same killer", "puppeteer killed", "puppeteer murdered", "puppeteer did it", "puppeteer is responsible", "puppeteer is behind", "puppeteer do it", "puppeteer do this", "puppeteer targeted", "puppeteer sought", "puppeteer seemed driven","puppeteer's handwriting"],
   "fact_009": ["three mistakes", "third day", "history repeat"],
   "fact_013": ["unsent message", "drafts", "he wasn't alone", "happened to tara"],
   "fact_014": ["project echo", "confidential document"],
@@ -13,7 +13,7 @@
   "fact_016": ["behavioural manipulation", "behavioral manipulation", "criminal psychology"],
   "fact_017": ["financed", "funded", "funding", "bankrolled"],
   "fact_018": ["profiling techniques", "psychological profiling"],
-  "fact_019": ["romantically involved", "romantic", "romance", "lover", "boyfriend"],
+  "fact_019": ["romantically involved", "romantic", "romance", "lover", "boyfriend", "love with the puppeteer", "loved the puppeteer", "dated the puppeteer"],
   "fact_022": ["layout", "floor plan"],
   "fact_023": ["anonymous letters"],
   "fact_025": ["inheritance", "financial dispute"],
@@ -31,7 +31,7 @@
   "fact_038": ["building cameras", "cctv", "camera footage", "face was never captured"],
   "fact_039": ["wristwatch", "watch stopped"],
   "fact_040": ["audio recording", "phone recording", "clock chiming"],
-  "fact_041": ["red thread", "fingernail"],
+  "fact_041": ["red thread", "red strand", "red fibre", "red fiber", "red string", "crimson", "scarlet", "fingernail", "under his nail", "beneath his nail"],
   "fact_042": ["constructed clues"],
-  "fact_043": ["psychological experiment"]
+  "fact_043": ["psychological experiment", "human experiment", "larger experiment", "part of an experiment", "larger study", "test subject"]
 }

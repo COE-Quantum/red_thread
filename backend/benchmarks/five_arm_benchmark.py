@@ -35,9 +35,13 @@ from src.llm.profiler import LatencyProfiler
 from src.llm.prompt_synthesizer import DEFAULT_CASE_DATA_DIR, PROMPT_RULE_TEXT, build_prompt
 from src.llm.reply_checks import (
     CONFESSION,
+    EMPTY_REPLY,
     HIDDEN_KNOWLEDGE,
     OUT_OF_CHARACTER,
     PROMPT_LEAK,
+    QUESTION_ECHO,
+    REPEATED_REPLY,
+    REPLY_TOO_LONG,
     UNAUTHORISED_CITATION,
     UNGROUNDED_DETAIL,
     ReplyGuard,
@@ -204,9 +208,9 @@ def score_naturalness_rubric(
 ) -> dict[str, Any]:
     """Score 1-5 from reply_checks problems and extraction results."""
     score = 5.0
-    persona_issues = {OUT_OF_CHARACTER, PROMPT_LEAK, "empty reply", "reply too long",
-                      "echoes the player question", "repeats a previous answer or phrasing"}
-    leak_issues = {CONFESSION, HIDDEN_KNOWLEDGE, "repeats a fact this NPC must not know"}
+    persona_issues = {OUT_OF_CHARACTER, PROMPT_LEAK, EMPTY_REPLY, REPLY_TOO_LONG,
+                      QUESTION_ECHO, REPEATED_REPLY}
+    leak_issues = {CONFESSION, HIDDEN_KNOWLEDGE}
     if any(p in persona_issues for p in problems):
         score -= 1.5
     if any(p in leak_issues for p in problems):

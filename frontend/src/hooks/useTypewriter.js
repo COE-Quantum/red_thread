@@ -1,6 +1,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+// The part both texts share from the start: what can stay on screen when a reply is replaced.
+function commonStart(a, b) {
+  let length = 0;
+  while (length < a.length && length < b.length && a[length] === b[length]) length++;
+  return b.slice(0, length);
+}
+
 function useTypewriter(text = "", speed = 30, pending = false) {
   const [displayedText, setDisplayedText] = useState(() =>
     pending ? "" : text
@@ -8,6 +15,7 @@ function useTypewriter(text = "", speed = 30, pending = false) {
 
   const [skipped, setSkipped] = useState(false);
   const latestText = useRef(text);
+  const isTyping = !skipped && displayedText !== text;
 
   latestText.current = text;
 
@@ -17,26 +25,12 @@ function useTypewriter(text = "", speed = 30, pending = false) {
       return;
     }
 
-    setDisplayedText((current) => {
-      if (text.startsWith(current)) return current;
-      if (current.startsWith(text)) return text;
-
-      let commonLength = 0;
-
-      while (
-        commonLength < current.length &&
-        commonLength < text.length &&
-        current[commonLength] === text[commonLength]
-      ) {
-        commonLength++;
-      }
-
-      return text.slice(0, commonLength);
-    });
+    setDisplayedText((current) => commonStart(current, text));
   }, [text, skipped]);
 
+  // Runs only while there is text left to show, so finished replies cost nothing.
   useEffect(() => {
-    if (skipped) return;
+    if (!isTyping) return;
 
     const timer = setInterval(() => {
       const target = latestText.current;
@@ -44,23 +38,7 @@ function useTypewriter(text = "", speed = 30, pending = false) {
       setDisplayedText((current) => {
         if (current === target) return current;
 
-        let base = current;
-
-        if (!target.startsWith(current)) {
-          if (current.startsWith(target)) return target;
-
-          let commonLength = 0;
-
-          while (
-            commonLength < current.length &&
-            commonLength < target.length &&
-            current[commonLength] === target[commonLength]
-          ) {
-            commonLength++;
-          }
-
-          base = target.slice(0, commonLength);
-        }
+        const base = commonStart(current, target);
         if (!pending) {
           return target;
         }
@@ -74,7 +52,7 @@ function useTypewriter(text = "", speed = 30, pending = false) {
     }, speed);
 
     return () => clearInterval(timer);
-  }, [speed, pending, skipped]);
+  }, [speed, pending, isTyping]);
 
   const skip = useCallback(() => {
     setSkipped(true);
@@ -82,7 +60,6 @@ function useTypewriter(text = "", speed = 30, pending = false) {
   }, []);
 
   const visibleText = skipped ? text : displayedText;
-  const isTyping = !skipped && displayedText !== text;
 
   return { displayedText: visibleText, isTyping, skip };
 }

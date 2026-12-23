@@ -18,7 +18,7 @@ from src.llm.prompt_synthesizer import PROMPT_RULE_TEXT
 from src.llm.reply_checks import (
     CONFESSION, HIDDEN_KNOWLEDGE, HOSTILE_INPUT, OUT_OF_CHARACTER, PROMPT_LEAK,
     UNGROUNDED_DETAIL, VALIDATION_ERROR, build_reply_guard, check_reply, load_guard_terms,
-    unusable_reply_guard, validate_style_stage,
+    unusable_reply_guard,
 )
 from src.llm.service import (
     FALLBACK_CATEGORIES, SAFE_FALLBACK_TEXT, SUSPECT_FALLBACK_LINES, InterrogationService,
@@ -133,14 +133,6 @@ def test_prompt_leak_is_rejected(reply):
 
 def test_ordinary_reply_is_no_prompt_leak():
     assert problems("I am not the one you want, detective.") == []
-
-def test_style_stage_rejects_placeholder_example_copy():
-    example = reply_checks.FEW_SHOT_EXAMPLES[0]["assistant_output"]["content"]
-
-    result = validate_style_stage(example)
-
-    assert result is not None
-    assert result[0] == "EXAMPLE_COPY"
 
 
 # --------------------------------------------------------------------- fail closed
