@@ -64,11 +64,25 @@ def init_sentry(env: Mapping[str, str] | None = None, **overrides: Any) -> bool:
     return True
 
 
-def _scrub_event(event: dict[str, Any], _hint: dict[str, Any]) -> dict[str, Any]:
+def _scrub_event(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
+    if _is_dropped_connection(hint):
+        return None
     for exc in (event.get("exception") or {}).get("values") or ():
-        if exc.get("type") == "ValidationError":  # pydantic quotes the rejected input
+        # Pydantic and FastAPI quote the rejected value in these.
+        if exc.get("type") in ("ValidationError", "ResponseValidationError"):
             exc["value"] = "[Filtered]"
     return _scrub(event)
+
+
+def _is_dropped_connection(hint: dict[str, Any]) -> bool:
+    """Windows only: asyncio logs an error when a client disconnects abruptly (WinError 10054)."""
+    record = hint.get("log_record")
+    return (
+        record is not None
+        and record.name == "asyncio"
+        and isinstance((hint.get("exc_info") or (None, None))[1], ConnectionResetError)
+        and "_call_connection_lost" in record.getMessage()
+    )
 
 
 def _scrub(value: Any) -> Any:

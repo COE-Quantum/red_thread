@@ -147,6 +147,65 @@ def test_no_private_text_in_logs_traces_or_issues(start_sentry, make_client):
         assert private not in sent.text
 
 
+@pytest.mark.parametrize("stream", [False, True], ids=["json", "stream"])
+@pytest.mark.parametrize("raw, code", [
+    (json_reply(facts=["MODELTEXT the butler hid the knife"]), "UNAUTHORISED_CITATION"),
+    (json_reply(clues=["MODELTEXT the butler hid the knife"]), "UNAUTHORISED_CITATION"),
+    ("MODELTEXT the butler hid the knife", None),  # not JSON
+    ('{"content": ["MODELTEXT"], "cited_fact_ids": "MODELTEXT"}', None),  # wrong types
+], ids=["fact", "clue", "not-json", "bad-fields"])
+def test_rejected_replies_are_logged_without_the_models_words(
+    start_sentry, make_client, raw, code, stream
+):
+    sent = start_sentry()
+    client = make_client(FakeLLMEngine(lambda prompt: raw), reply_validation=True)
+    sid = new_session(client)
+    response = ask_stream(client, sid) if stream else talk(client, sid, message=QUESTION)
+    assert response.status_code == 200
+    fallback_logs = [log["body"] for log in sent.logs if "fallback" in log["body"]]
+    assert len(fallback_logs) == 2  # src.llm.service and the dialogue service
+    if code:
+        assert all(code in body for body in fallback_logs)
+    assert "modeltext" not in sent.text.lower()  # the extractor lower-cases cited IDs
+
+
+def log_asyncio_error(callback: str, error: Exception) -> None:
+    """What asyncio's default exception handler logs when a callback raises."""
+    try:
+        raise error
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger("asyncio").error(
+            f"Exception in callback {callback}()\nhandle: <Handle {callback}()>", exc_info=exc
+        )
+
+
+def test_a_dropped_connection_on_windows_is_not_an_issue(start_sentry):
+    lost = "_ProactorBasePipeTransport._call_connection_lost"
+    sent = start_sentry()
+    log_asyncio_error(lost, ConnectionResetError(10054, "forcibly closed by the remote host"))
+    assert sent.events == []
+    # Everything else asyncio reports still arrives.
+    log_asyncio_error(lost, RuntimeError("bug"))
+    log_asyncio_error("App.refresh", ConnectionResetError(10054, "forcibly closed"))
+    assert [e["exception"]["values"][-1]["type"] for e in sent.events] == [
+        "RuntimeError", "ConnectionResetError",
+    ]
+
+
+def test_a_rejected_response_is_reported_without_its_content(start_sentry, make_client):
+    sent = start_sentry()
+    client = make_client()
+
+    @client.app.get("/bad-response", response_model=int)
+    def bad_response():
+        return "PLAYERTEXT"
+
+    assert client.get("/bad-response").status_code == 500
+    [event] = sent.events
+    assert event["exception"]["values"][-1]["type"] == "ResponseValidationError"
+    assert "PLAYERTEXT" not in json.dumps(event["exception"]["values"][-1]["value"])
+
+
 @pytest.mark.parametrize("ask", [lambda c, s: c.post(
     f"{API}/sessions/{s}/dialogue", json={"npc_id": "suspect_001", "message": QUESTION}
 ), ask_stream], ids=["json", "stream"])

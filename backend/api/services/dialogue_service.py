@@ -223,7 +223,7 @@ class DialogueService:
             if result.is_fallback:
                 log.warning(
                     "dialogue %s used fallback after %d attempt(s): %s",
-                    request_id, result.attempts, result.fallback_reason,
+                    request_id, result.attempts, result.reason_codes,
                 )
             yield _sse("done", success_body(request_id, self._commit(turn, result)))
         except ApiError as exc:
@@ -284,7 +284,7 @@ class DialogueService:
         if result.is_fallback and not _engine_down(result):
             log.warning(
                 "dialogue %s used fallback after %d attempt(s): %s",
-                turn.prepared.request.request_id, result.attempts, result.fallback_reason,
+                turn.prepared.request.request_id, result.attempts, result.reason_codes,
             )
         return result
 

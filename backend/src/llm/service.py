@@ -30,6 +30,7 @@ import hashlib
 import json
 import logging
 import queue
+import re
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -224,6 +225,21 @@ class InterrogationResponse:
     problems: tuple[str, ...] = ()
     rejection_reasons: tuple[str, ...] = ()
 
+    @property
+    def reason_codes(self) -> str:
+        """Why this is a fallback, for logs. ``fallback_reason`` can quote the model."""
+        return _reason_codes(self.problems)
+
+
+_REASON_CODE = re.compile(r"[A-Z]+(?:_[A-Z]+)*(?=:)")
+
+
+def _reason_codes(problems: Iterable[str]) -> str:
+    """The code before each ``CODE: detail``. Logs may be sent to Sentry and the detail can
+    quote the model, so a problem without a code is only counted as ``OTHER``."""
+    codes = (_REASON_CODE.match(problem) for problem in problems)
+    return ", ".join(code.group() if code else "OTHER" for code in codes) or "UNSPECIFIED"
+
 
 def _looks_like_broken_json(text: str) -> bool:
     return "{" in text or "}" in text or '"content"' in text or "cited_fact_ids" in text
@@ -394,7 +410,7 @@ class InterrogationService:
                 return self.fallback_reply(request, str(exc), prompt, attempt, problems)
 
             if truncated:
-                problems.append("model output was cut off")
+                problems.append("TRUNCATED_REPLY: model output was cut off")
                 last_problems = ("model output was cut off",)
                 continue
 
@@ -516,7 +532,7 @@ class InterrogationService:
                 rejection_reasons=report.rejection_reasons,
             )
 
-        log.warning("Dialogue fallback for %s: %s", request.request_id, problems)
+        log.warning("Dialogue fallback for %s: %s", request.request_id, _reason_codes(problems))
         return self.fallback_reply(
             request,
             "; ".join(problems) or "no usable reply",
