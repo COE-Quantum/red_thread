@@ -10,6 +10,44 @@ Swagger UI: `/api/v1/docs`
 OpenAPI JSON: `/api/v1/openapi.json`  
 Both documentation routes are disabled with `API_ENABLE_DOCS=false`.
 
+## Running the backend
+
+From the repository's `backend/` directory:
+
+```bash
+pip install -r requirements.txt
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+# Alternatively: python main.py
+```
+
+For a browser frontend running on another origin, configure CORS:
+
+```bash
+API_CORS_ORIGINS=http://localhost:5173 python -m uvicorn main:app --port 8000
+```
+
+NPC dialogue requires the local LLM (Ollama by default; see `backend/docs/llm_pipeline.md`).
+Other API functionality can run without the LLM. `GET /health/ready` reports component readiness.
+
+### Relevant environment variables
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `API_CORS_ORIGINS` | Empty | Comma-separated allowed browser origins; empty disables CORS headers |
+| `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | Host and port used by `python main.py` |
+| `API_DIALOGUE_TIMEOUT_S` | `150` | Hard cap for one non-streamed NPC reply |
+| `API_LLM_CONCURRENCY` | `2` | Simultaneous LLM generations across players |
+| `API_LLM_WARMUP` | `true` | Load the model in the background at startup/session creation |
+| `API_DIALOGUE_STREAMING` | `true` | Enable `POST /sessions/{session_id}/dialogue/stream` |
+| `API_REPLY_VALIDATION` | `true` | Enable Sprint 3 reply checks on regular and streamed dialogue |
+| `API_INTERVIEW_MIN_TURNS` | `1` | NPC replies required before an interview can be completed |
+| `API_MAX_BODY_BYTES` | `16384` | Larger request bodies are rejected with `413` |
+| `API_CASE_IDS` | All cases in `case_data/` | Restrict which cases are loaded |
+| `API_CASE_DATA_ROOT` | `backend/case_data` | Case data directory |
+| `API_ENABLE_DOCS` | `true` | Serve Swagger UI and OpenAPI JSON |
+| `API_LOG_LEVEL` | `INFO` | Python log level |
+
+
 ## 1. Common response format
 
 Every API response uses the same envelope:
@@ -175,20 +213,86 @@ Validation:
 
 The backend checks session and clue access, obtains authorized NPC knowledge from deterministic progression logic, calls the dialogue pipeline, validates the generated reply and records the turn. A safe fallback may be returned if the model reply fails validation.
 
+The session `state` returned when a session is created and by state-changing endpoints includes the current session snapshot. Its shape is:
+
+```json
+{
+  "session_id": "e03d12ca...",
+  "case_id": "case_001",
+  "status": "active",
+  "revision": 0,
+  "stage": {
+    "stage_id": "stage_1",
+    "title": "Initial Investigation",
+    "description": "...",
+    "index": 1
+  },
+  "total_stages": 5,
+  "discovered_clue_ids": [],
+  "interviewed_suspect_ids": [],
+  "current_suspect_id": null
+}
+```
+
+A successful dialogue response's `data` includes `npc_id`, `npc_response`, a `turn` object, `is_fallback`,
+`response_time_ms`, `newly_unlocked_stages`, `newly_collectable_clues`, the updated `revision`, and
+the updated `state`. For example:
+
+```json
+{
+  "npc_id": "suspect_002",
+  "npc_response": "I was at the gallery all evening, detective. Ask anyone.",
+  "turn": {
+    "turn_id": "dlg_suspect_002:1",
+    "turn_number": 1,
+    "conversation_id": "dlg_suspect_002",
+    "player_message_id": "msg_...",
+    "npc_message_id": "msg_..."
+  },
+  "is_fallback": false,
+  "response_time_ms": 5,
+  "newly_unlocked_stages": [],
+  "newly_collectable_clues": [],
+  "revision": 2,
+  "state": {}
+}
+```
+
+`is_fallback: true` means the model could not produce a valid in-character answer (for example, it
+attempted to reveal hidden information), so the pipeline returned a safe deflection line instead.
+The fallback is stored in dialogue history but does not consume a one-time evidence reaction.
+
+**Revision handling is important for clients:** one dialogue turn normally increments the session
+revision by **2** (the player and NPC history messages), or by **3** when a one-time reaction is
+recorded. Always use the `revision` returned in the latest response as the next `expected_revision`.
+Assuming an increment of 1 can cause `409 REVISION_CONFLICT`.
+
+
 A concurrent dialogue turn for the same session is rejected with `409 DIALOGUE_TURN_IN_PROGRESS`. LLM unavailable/timeout conditions may return `503`. Use a generous client timeout.
 
 ### `POST /sessions/{session_id}/dialogue/stream`
 
 Uses the same request body and validation rules. When `API_DIALOGUE_STREAMING=true`, the response is `text/event-stream`.
 
-Events:
-- `start`: identifies the NPC.
-- `delta`: a checked text fragment.
-- `reset`: indicates the current attempt is being discarded and retried.
-- `done`: carries the final response envelope.
-- `error`: carries an error envelope.
+Events and payloads:
 
-The final `done` payload is authoritative; replace streamed text with its final NPC response.
+```text
+event: start   data: {"npc_id":"suspect_001"}
+event: delta   data: {"text":"I was at home all "}
+event: reset   data: {"attempt":2}
+event: done    data: <the same response envelope returned by POST /sessions/{session_id}/dialogue>
+event: error   data: <an error envelope, for example LLM_UNAVAILABLE>
+```
+
+`delta` events repeat as checked text fragments arrive. On `reset`, clear the text shown for the
+discarded attempt because the reply is being retried. The `done` payload is authoritative: replace
+the streamed text with `done.data.npc_response`. The `error` event is sent instead of `done` when
+streaming fails. Errors detected before model generation (such as an unknown NPC, revision conflict
+or a turn already in progress) are returned as ordinary JSON error envelopes with their HTTP status.
+
+Deltas contain reply text only, not JSON or IDs. They are deliberately delayed by the leak-checking
+window; a rejected attempt is reset and retried. The final `done` reply has passed the same checks
+as the non-streaming dialogue endpoint.
 
 ## 8. Clues and evidence
 
@@ -292,14 +396,14 @@ The repository's current `main` branch includes the accusation routes and determ
 
 ### `POST /sessions/{session_id}/accuse`
 
-Submits an accusation for deterministic evaluation.
+Submits an accusation for deterministic evaluation. Obtain valid motive IDs from `GET /cases/{case_id}/motive-options`; for `case_001`, `motive_inheritance_dispute` is an example of a real option.
 
 Request:
 
 ```json
 {
   "suspect_id": "suspect_001",
-  "motive_id": "motive_001",
+  "motive_id": "motive_inheritance_dispute",
   "supporting_clue_ids": ["clue_001", "clue_002"],
   "expected_revision": 5
 }
@@ -307,7 +411,7 @@ Request:
 
 Fields:
 - `suspect_id`: suspect being accused.
-- `motive_id`: motive option identifier.
+- `motive_id`: a valid motive option identifier returned by `GET /cases/{case_id}/motive-options`. Do not hard-code assumed IDs; load the options for the session's case.
 - `supporting_clue_ids`: unique supporting clue IDs.
 - `expected_revision`: optional non-negative session revision.
 
@@ -315,7 +419,11 @@ Only discovered clues can support an accusation. The evaluator returns a resolut
 
 ### `GET /sessions/{session_id}/resolution`
 
-Returns the current resolution information. Before a terminal outcome, the response withholds the final verdict and revealed facts. After a terminal outcome, the response includes the verdict, score, correctness indicators, essential clue information, timeline and revealed facts.
+Returns the report for the latest accusation. **Before the first accusation, this endpoint returns
+`404 RESOURCE_NOT_FOUND`** because no resolution report exists yet. After an accusation while the
+session remains active, the response withholds the final verdict and score and returns the non-terminal
+report. After a terminal outcome, the response includes the verdict, score, correctness indicators,
+essential-clue information, timeline and revealed facts.
 
 The precise response schema is defined by `ResolutionData` in `backend/api/schemas/responses.py`.
 
@@ -337,11 +445,11 @@ Common HTTP status codes:
 | 500 | Internal error |
 | 503 | Backend not ready or LLM unavailable/timeout/not configured |
 
-Error codes used by the backend include `SESSION_NOT_FOUND`, `CASE_NOT_FOUND`, `NPC_NOT_FOUND`, `CLUE_NOT_FOUND`, `CLUE_LOCKED`, `CLUE_NOT_DISCOVERED`, `ACCESS_DENIED`, `REVISION_CONFLICT`, `NOTES_REVISION_CONFLICT`, `DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `GAME_NOT_ACTIVE`, `INVALID_JSON`, `INVALID_REQUEST`, `REQUEST_VALIDATION_ERROR`, `PAYLOAD_TOO_LARGE`, `NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED` and `INTERNAL_ERROR`.
+Error codes used by the backend include `SESSION_NOT_FOUND`, `CASE_NOT_FOUND`, `NPC_NOT_FOUND`, `CLUE_NOT_FOUND`, `RESOURCE_NOT_FOUND`, `CLUE_LOCKED`, `CLUE_NOT_DISCOVERED`, `ACCESS_DENIED`, `REVISION_CONFLICT`, `NOTES_REVISION_CONFLICT`, `DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `GAME_NOT_ACTIVE`, `INVALID_JSON`, `INVALID_REQUEST`, `REQUEST_VALIDATION_ERROR`, `PAYLOAD_TOO_LARGE`, `NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED` and `INTERNAL_ERROR`.
 
 ## 13. Sprint 3 reply validation configuration
 
-Reply validation is controlled by `API_REPLY_VALIDATION` and is disabled by default (`false`) in the repository environment template. Set it to `true` to enable the Sprint 3 reply checks described in `backend/docs/llm_pipeline.md`.
+Reply validation is controlled by `API_REPLY_VALIDATION` and is enabled by default (`true`) in the repository environment template. Set it to `false` only when you intentionally need the basic checks without the Sprint 3 reply-validation layer. The checks are described in `backend/docs/llm_pipeline.md`.
 
 The documented validation concerns include groundedness, stage-aware hidden knowledge, prompt leakage and unauthorized citations. When enabled, invalid replies are rejected by the validation path and fallback behaviour may be used. The feature applies to both regular and streamed dialogue.
 
@@ -381,3 +489,80 @@ This document is based on the current repository implementation, especially:
 - `backend/docs/llm_pipeline.md`
 - `backend/tests/api/`
 
+
+## 16. Frontend integration guide
+
+The frontend should use a small API wrapper that unwraps the common response envelope and throws
+when `success` is `false`. Configure the base URL rather than hard-coding it:
+
+```js
+const BASE = import.meta.env.VITE_API_BASE_URL;
+// Example: http://127.0.0.1:8000/api/v1
+
+async function api(path, { method = "GET", body, timeoutMs = 20000 } = {}) {
+  const response = await fetch(BASE + path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+
+  const envelope = await response.json();
+  if (!envelope.success) {
+    throw Object.assign(new Error(envelope.error.message), envelope.error, {
+      status: response.status,
+      requestId: envelope.request_id,
+    });
+  }
+  return envelope.data;
+}
+```
+
+Recommended integration sequence:
+
+1. Check `GET /health`; optionally check `GET /health/ready`. A `503 NOT_READY` means one or more
+   components are unavailable; inspect `error.details`.
+2. Load `GET /cases`, then load the selected case and its public suspects, clues, facts, timeline and
+   motive options.
+3. Create a session with `POST /sessions`; retain the returned `session_id` securely and use the
+   returned `state` as the initial state.
+4. For dialogue, send the latest `state.revision` as `expected_revision`. Use the returned `state`
+   and `revision` after every successful mutation; do not calculate the next revision yourself.
+5. Handle `409 REVISION_CONFLICT` by refetching the session state. Handle
+   `409 DIALOGUE_TURN_IN_PROGRESS` by disabling duplicate submissions while a request is pending.
+   For `503 LLM_*`, offer a retry; the failed turn is not stored.
+6. Use `/evidence` to display collected and collectable clues. Call the clue discovery endpoint when
+   the player collects an available clue.
+7. Complete an interview through the interview-completion endpoint when the UI ends the interview.
+   The backend enforces the minimum dialogue-turn requirement.
+8. Use `/progress` or `/progression` for HUD/progress information. Mutating responses include the
+   updated session `state` where applicable.
+9. To resume, call `GET /sessions/{session_id}` and rebuild chat from
+   `GET /sessions/{session_id}/history`. If the session returns `404 SESSION_NOT_FOUND` (for example,
+   after a backend restart), clear the stored ID and create a new session.
+10. Populate the accusation motive selector from `GET /cases/{case_id}/motive-options`, then submit
+    the accusation. If the session remains `active`, allow further investigation; otherwise display
+    the resolution report. Before any accusation, `GET /sessions/{session_id}/resolution` returns
+    `404 RESOURCE_NOT_FOUND`.
+
+For browser clients, configure `API_CORS_ORIGINS` with the frontend origin. Use a generous timeout
+for non-streamed dialogue. For streamed dialogue, consume the SSE event types and payloads documented
+in Section 7, clear partial text on `reset`, and replace it with the final `done.data.npc_response`.
+
+## 17. Known limitations
+
+- **In-memory sessions:** sessions are lost when the backend restarts and do not expire automatically.
+  Run a single Uvicorn worker; per-session guards are process-local.
+- **No authentication:** the session ID is the only credential and must be treated as a secret.
+- **No idempotency keys:** retrying a POST dialogue request after losing its response may create a
+  second turn. Clients should avoid blind retries when the outcome is unknown.
+- **Single bundled case:** `case_001` is the currently available case; additional case support depends
+  on supplying and validating additional case data.
+- **No session-aware public facts/timeline:** public case endpoints intentionally expose only public
+  backstory and baseline information to avoid revealing the solution.
+- **`current_suspect_id` is not maintained by the API:** it remains `null`; the frontend tracks the
+  active NPC.
+- **Request-size protection:** the request-size guard relies on `Content-Length`; use a reverse proxy
+  for production deployments that must also constrain chunked uploads.
+- **Timed-out generation:** after `503 LLM_TIMEOUT`, a generation thread may continue occupying an
+  LLM concurrency slot until the model engine's own deadline expires.
