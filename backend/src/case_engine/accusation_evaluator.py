@@ -150,8 +150,10 @@ def _check_against_case(resolution: CanonicalResolution, engine: CaseEngine) -> 
     problems: list[str] = []
     if resolution.case_id != engine.case_id:
         problems.append(f"case_id {resolution.case_id!r} does not match {engine.case_id!r}.")
-    if not case.has_suspect(resolution.culprit_suspect_id):
-        problems.append(f"culprit_suspect_id {resolution.culprit_suspect_id!r} is not a suspect.")
+    # The Puppeteer is an accusation target, not an interviewable NPC.
+    external_targets = {"entity_puppeteer"} if engine.case_id == "case_001" else set()
+    if not case.has_suspect(resolution.culprit_suspect_id) and resolution.culprit_suspect_id not in external_targets:
+        problems.append(f"culprit_suspect_id {resolution.culprit_suspect_id!r} is not an accusation target.")
     for clue_id in resolution.essential_clue_ids:
         if not case.has_clue(clue_id):
             problems.append(f"essential_clue_ids: unknown clue {clue_id!r}.")
@@ -226,7 +228,9 @@ class AccusationEvaluator:
         )
 
     def _check_accusation(self, accusation: Accusation) -> None:
-        self._engine.get_suspect(accusation.suspect_id)
+        # Keep the external target selectable without adding a fourth interview.
+        if not (self._engine.case_id == "case_001" and accusation.suspect_id == "entity_puppeteer"):
+            self._engine.get_suspect(accusation.suspect_id)
         if accusation.motive_id not in {m.motive_id for m in self._resolution.motive_options}:
             raise ResourceNotFoundError(
                 f"Unknown motive id: {accusation.motive_id!r}.",

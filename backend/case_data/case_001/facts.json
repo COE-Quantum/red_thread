@@ -277,7 +277,7 @@
   {
     "fact_id": "fact_023",
     "case_id": "case_001",
-    "statement": "Anaya Kapoor has received anonymous letters for the past six months.",
+    "statement": "Anaya Kapoor has received anonymous letters tied with thin red thread for the past six months. No connection to the thread beneath Rishabh's fingernail has been established.",
     "category": "suspect_conduct",
     "importance": "medium",
     "related_entity_ids": [
@@ -423,7 +423,7 @@
   {
     "fact_id": "fact_035",
     "case_id": "case_001",
-    "statement": "A photograph found inside Rishabh's desk shows Rishabh, Anaya Kapoor, Dr. Nisha Verma, and an unidentified man standing together seven years earlier.",
+    "statement": "A photograph found beneath a table at the crime scene shows Rishabh, Anaya Kapoor, Dr. Nisha Verma, and an unidentified man standing together seven years earlier.",
     "category": "physical_evidence",
     "importance": "high",
     "related_entity_ids": [

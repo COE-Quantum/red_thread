@@ -16,7 +16,7 @@ def seed_discovered_clues(client, session_id):
 
     state = replace(
         stored.state,
-        discovered_clue_ids=("clue_020", "clue_021", "clue_022"),
+        discovered_clue_ids=("clue_011", "clue_012", "clue_013"),
         revision=stored.revision + 1,
     )
 
@@ -33,8 +33,8 @@ def seed_discovered_clues(client, session_id):
 
 def accuse(client, session_id, **overrides):
     body = {
-        "suspect_id": "suspect_003",
-        "motive_id": "motive_hide_profiling_role",
+        "suspect_id": "entity_puppeteer",
+        "motive_id": "motive_challenge_aarav",
         "supporting_clue_ids": [],
         "expected_revision": 0,
     }
@@ -50,19 +50,19 @@ def accuse(client, session_id, **overrides):
     "suspect,motive,verdict,status",
     [
         (
-            "suspect_003",
-            "motive_hide_profiling_role",
+            "entity_puppeteer",
+            "motive_challenge_aarav",
             "perfect_conviction",
             "completed",
         ),
         (
-            "suspect_003",
+            "entity_puppeteer",
             "motive_inheritance_dispute",
             "incomplete_case",
             "active",
         ),
         (
-            "suspect_001",
+            "suspect_003",
             "motive_hide_profiling_role",
             "wrongful_accusation",
             "failed",
@@ -78,7 +78,7 @@ def test_accusation_verdicts(client, suspect, motive, verdict, status):
         session_id,
         suspect_id=suspect,
         motive_id=motive,
-        supporting_clue_ids=["clue_020", "clue_021", "clue_022"],
+        supporting_clue_ids=["clue_011", "clue_012", "clue_013"],
         expected_revision=1,
     )
 
@@ -228,7 +228,7 @@ def test_accusation_after_completed_game_is_rejected(client):
         accuse(
             client,
             session_id,
-            supporting_clue_ids=["clue_020", "clue_021", "clue_022"],
+            supporting_clue_ids=["clue_011", "clue_012", "clue_013"],
             expected_revision=1,
         )
     )
@@ -296,7 +296,7 @@ def test_accusation_uses_the_configured_case_folder(make_client, tmp_path):
             client,
             session_id,
             suspect_id="suspect_001",
-            supporting_clue_ids=["clue_020", "clue_021", "clue_022"],
+            supporting_clue_ids=["clue_011", "clue_012", "clue_013"],
             expected_revision=1,
         )
     )

@@ -405,7 +405,7 @@ def test_evaluator_refuses_a_resolution_that_does_not_fit_the_case(case_001_engi
 def test_real_resolution_matches_the_real_case(resolution, case_001_engine):
     # Verify: spot-check the main ids.
     assert resolution.case_id == case_001_engine.case_id
-    assert case_001_engine.case.has_suspect(resolution.culprit_suspect_id)
+    assert resolution.culprit_suspect_id == "entity_puppeteer"
     assert set(resolution.accepted_motive_ids) < {o.motive_id for o in resolution.motive_options}
     assert all(case_001_engine.case.has_clue(c) for c in resolution.essential_clue_ids)
 
@@ -537,3 +537,8 @@ def test_from_engine_reads_the_resolution_from_the_given_data_root(
 
     # Verify
     assert "motive_extra" in {o.motive_id for o in evaluator.motive_options()}
+
+
+def test_puppeteer_is_the_culprit_not_nisha(evaluator, resolution):
+    assert evaluator.evaluate(accuse(resolution)).culprit_correct
+    assert not evaluator.evaluate(accuse(resolution, suspect_id="suspect_003")).culprit_correct

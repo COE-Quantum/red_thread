@@ -39,6 +39,7 @@ _REACTION_KEYS: frozenset[str] = frozenset(
         "reveals_fact_ids",
         "conceals_fact_ids",
         "stated_position",
+        "initial_position",
         "limits",
         "statement_change",
         "alters_alibi",
@@ -65,6 +66,7 @@ class EvidenceReaction:
     reveals_fact_ids: tuple[str, ...] = ()
     conceals_fact_ids: tuple[str, ...] = ()
     stated_position: str = ""
+    initial_position: str = ""
     limits: str = ""
     statement_change: str = "none"
     alters_alibi: bool = False
@@ -74,7 +76,7 @@ class EvidenceReaction:
     def __post_init__(self) -> None:
         for name in ("clue_id", "reaction_type", "emotional_response"):
             require_string(name, getattr(self, name))
-        for name in ("stated_position", "limits"):
+        for name in ("stated_position", "initial_position", "limits"):
             if not isinstance(getattr(self, name), str):
                 raise TypeError(
                     f"'{name}' must be a str, got {type(getattr(self, name)).__name__}."

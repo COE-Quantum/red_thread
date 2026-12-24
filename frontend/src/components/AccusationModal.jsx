@@ -84,6 +84,7 @@ export default function AccusationModal({ session, suspects, clues, onComplete, 
         <label>Culprit<select required value={suspect} onChange={(e) => setSuspect(e.target.value)}>
           <option value="">Choose a suspect</option>
           {suspects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {session.case_id === "case_001" && <option value="entity_puppeteer">The Puppeteer</option>}
         </select></label>
         <label>Motive<select required value={motive} onChange={(e) => setMotive(e.target.value)}>
           <option value="">Choose a motive</option>

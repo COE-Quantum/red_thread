@@ -1,7 +1,11 @@
 {
   "case_id": "case_001",
-  "culprit_suspect_id": "suspect_003",
+  "culprit_suspect_id": "entity_puppeteer",
   "motive_options": [
+    {
+      "motive_id": "motive_challenge_aarav",
+      "text": "To challenge Aarav Mehra as part of the Puppeteer's continuing game."
+    },
     {
       "motive_id": "motive_hide_profiling_role",
       "text": "To hide her role in developing the psychological profiling techniques the Puppeteer now uses."
@@ -19,15 +23,19 @@
       "text": "To stop the secret financing of the research project from being exposed."
     }
   ],
-  "accepted_motive_ids": ["motive_hide_profiling_role"],
-  "essential_clue_ids": ["clue_020", "clue_021", "clue_022"],
+  "accepted_motive_ids": [
+    "motive_challenge_aarav"
+  ],
+  "essential_clue_ids": [
+    "clue_011",
+    "clue_012",
+    "clue_013"
+  ],
   "revealed_fact_ids": [
-    "fact_016",
-    "fact_018",
-    "fact_031",
-    "fact_032",
-    "fact_033",
-    "fact_034"
+    "fact_008",
+    "fact_009",
+    "fact_012",
+    "fact_013"
   ],
   "schema_version": "1.0"
 }
