@@ -52,26 +52,31 @@ The default model configuration in the repository is:
 - `OLLAMA_BASE_URL=http://127.0.0.1:11434`
 - `OLLAMA_MODEL=qwen2.5:3b-instruct-q4_K_M`
 
-Pull the configured model:
+**Step 1: Start the Ollama server**
 
-```powershell
-ollama pull qwen2.5:3b-instruct-q4_K_M
-```
-
-Start the Ollama service if it is not already running:
+Open the first terminal and run:
 
 ```powershell
 ollama serve
 ```
 
-Check the installed model:
+Keep this terminal running.
+
+**Step 2: Pull the configured model**
+
+Open a second terminal and run:
+
+```powershell
+ollama pull qwen2.5:3b-instruct-q4_K_M
+```
+
+**Step 3: Verify the installed model**
 
 ```powershell
 ollama list
 ```
 
 The backend's LLM engine also supports configurable connection, read, total-deadline and cold-start timeouts. See `backend/.env.example`.
-
 ## 6. Environment configuration
 
 Copy `backend/.env.example` to `backend/.env`. All values are optional; unset values use application defaults.
@@ -87,8 +92,7 @@ Copy `backend/.env.example` to `backend/.env`. All values are optional; unset va
 | `API_LLM_CONCURRENCY` | `2` | Concurrent LLM generations |
 | `API_LLM_WARMUP` | `true` | Starts model warmup in the background |
 | `API_DIALOGUE_STREAMING` | `true` | Registers the streamed dialogue endpoint |
-| `API_REPLY_VALIDATION` | `false` | Enables Sprint 3 reply validation and fallback behaviour |
-| `API_INTERVIEW_MIN_TURNS` | `1` | Minimum NPC replies before interview completion |
+| `API_REPLY_VALIDATION` | `true` | Enables Sprint 3 reply validation and fallback behaviour || `API_INTERVIEW_MIN_TURNS` | `1` | Minimum NPC replies before interview completion |
 | `API_MAX_BODY_BYTES` | `16384` | Maximum accepted request body size |
 | `API_CASE_IDS` | All discovered cases | Optional comma-separated case allow-list |
 | `API_CASE_DATA_ROOT` | Backend case-data directory | Optional case-data directory override |
@@ -219,7 +223,7 @@ The API test suite uses a scripted fake LLM and does not require a live model se
 |---|---|
 | `ollama` command not found | Install Ollama, reopen the terminal and verify `ollama --version`. |
 | Model unavailable | Run `ollama list`; pull the exact `OLLAMA_MODEL` tag configured in `.env`. |
-| `/health/ready` returns `503` | Inspect `data.components` and the error details to identify unavailable case data, progression, session store or LLM. |
+| `/health/ready` returns `503` | Inspect `error.details` to identify unavailable case data, progression, session store or LLM. The `data` field is null when readiness fails. |
 | Browser CORS error | Add the exact frontend origin to `API_CORS_ORIGINS`, restart the backend and reload the frontend. |
 | Frontend cannot reach API | Confirm backend is running, check `VITE_API_BASE_URL`, host and port. |
 | Swagger UI is unavailable | Check `API_ENABLE_DOCS`; it must be true. |
