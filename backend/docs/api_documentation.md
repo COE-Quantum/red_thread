@@ -41,6 +41,11 @@ Everything except dialogue works without it. `GET /health/ready` reports the LLM
 | `API_CASE_DATA_ROOT` | `backend/case_data` | Case data directory |
 | `API_ENABLE_DOCS` | `true` | Serve `/api/v1/docs` |
 | `API_LOG_LEVEL` | `INFO` | Python log level |
+| `SENTRY_DSN` | *(empty = off)* | Send errors, logs and traces to Sentry (`api/observability.py`). Player questions, prompts, replies and session IDs are never sent |
+| `SENTRY_ENVIRONMENT` | `development` | Environment name shown in Sentry |
+| `SENTRY_TRACES_SAMPLE_RATE` | `1.0` | Share of requests traced (0 to 1); `0` turns tracing off. For requests from a traced browser page, `VITE_SENTRY_TRACES_SAMPLE_RATE` decides instead unless this is `0` |
+
+Every Sentry issue, request log and trace carries the response's `request_id`, so an error a player reports can be looked up by it.
 
 ### Running the tests
 

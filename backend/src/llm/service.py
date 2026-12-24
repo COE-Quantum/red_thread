@@ -18,12 +18,15 @@ import hashlib
 import json
 import logging
 import queue
+import re
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterator
+
+import sentry_sdk
 
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest, GenerationMetrics
 from shared.contracts.errors import ContractValidationError
@@ -184,6 +187,21 @@ class InterrogationResponse:
     attempts: int = 1
     problems: tuple[str, ...] = ()
 
+    @property
+    def reason_codes(self) -> str:
+        """Why this is a fallback, for logs. ``fallback_reason`` can quote the model."""
+        return _reason_codes(self.problems)
+
+
+_REASON_CODE = re.compile(r"[A-Z]+(?:_[A-Z]+)*(?=:)")
+
+
+def _reason_codes(problems: Iterable[str]) -> str:
+    """The code before each ``CODE: detail``. Logs may be sent to Sentry and the detail can
+    quote the model, so a problem without a code is only counted as ``OTHER``."""
+    codes = (_REASON_CODE.match(problem) for problem in problems)
+    return ", ".join(code.group() if code else "OTHER" for code in codes) or "UNSPECIFIED"
+
 
 def _looks_like_broken_json(text: str) -> bool:
     return "{" in text or "}" in text or '"content"' in text or "cited_fact_ids" in text
@@ -333,10 +351,24 @@ class InterrogationService:
                 return self.fallback_reply(request, f"prompt synthesis failed: {exc}", prompt)
 
             try:
-                raw_text, metrics, truncated = self._run_engine(
-                    prompt,
-                    None if on_token is None else (lambda tok, n=attempt: on_token(n, tok)),
-                )
+                # Timed for Sentry (a no-op when it is off). Never record the prompt or reply.
+                with sentry_sdk.start_span(
+                    name="suspect reply attempt",
+                    attributes={
+                        "sentry.op": "gen_ai.generate",
+                        "gen_ai.request.model": self._model_id(),
+                        "llm.attempt": attempt,
+                    },
+                ) as span:
+                    raw_text, metrics, truncated = self._run_engine(
+                        prompt,
+                        None if on_token is None else (lambda tok, n=attempt: on_token(n, tok)),
+                    )
+                    span.set_attributes({
+                        "llm.ttft_ms": metrics.time_to_first_token_ms,
+                        "gen_ai.usage.input_tokens": metrics.prompt_tokens,
+                        "gen_ai.usage.output_tokens": metrics.completion_tokens,
+                    })
             except _EngineFailure as exc:
                 # Unavailable server / timeout / runner crash: retrying would only add latency.
                 log.warning("Engine failure (%s) for %s: %s", exc.code, request.request_id, exc)
@@ -344,7 +376,7 @@ class InterrogationService:
                 return self.fallback_reply(request, str(exc), prompt, attempt, problems)
 
             if truncated:
-                problems.append("model output was cut off")
+                problems.append("TRUNCATED_REPLY: model output was cut off")
                 last_problems = ("model output was cut off",)
                 continue
 
@@ -393,7 +425,7 @@ class InterrogationService:
                 problems=tuple(problems),
             )
 
-        log.warning("Dialogue fallback for %s: %s", request.request_id, problems)
+        log.warning("Dialogue fallback for %s: %s", request.request_id, _reason_codes(problems))
         return self.fallback_reply(
             request,
             "; ".join(problems) or "no usable reply",
@@ -461,6 +493,9 @@ class InterrogationService:
         reactions as consumed for it.
         """
         problems = tuple(problems)
+        request_span = sentry_sdk.get_current_span()
+        if request_span is not None:
+            request_span.set_attribute("llm.fallback", True)
         safe_metrics = GenerationMetrics(
             model_id="fallback",
             time_to_first_token_ms=0.0,

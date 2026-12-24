@@ -1,6 +1,8 @@
+import { reportApiError } from "./sentry";
+
 // Base URL for every backend request. Override it per environment with
 // VITE_API_BASE_URL (for example, http://127.0.0.1:8000/api/v1).
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1").replace(/\/$/, "");
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1").replace(/\/$/, "");
 
 export class ApiError extends Error {
   constructor(message, details = {}) { super(message); Object.assign(this, details); }
@@ -25,9 +27,17 @@ export async function api(path, { method = "GET", body, timeoutMs = 20000 } = {}
     if (!response.ok || !envelope?.success) throw envelopeError(response.status, envelope);
     return envelope.data;
   } catch (error) {
-    if (error.name === "AbortError") throw new ApiError("The backend took too long to respond.", { code: "TIMEOUT" });
-    throw error;
+    throw reported(error);
   } finally { clearTimeout(timer); }
+}
+
+/** The error to throw for a failed request, after telling Sentry about it (if it is on). */
+function reported(error) {
+  const failure = error.name === "AbortError"
+    ? new ApiError("The backend took too long to respond.", { code: "TIMEOUT" })
+    : error;
+  reportApiError(failure);
+  return failure;
 }
 
 function envelopeError(status, envelope) {
@@ -79,8 +89,7 @@ export async function streamDialogue(path, body, onText, { timeoutMs = 180000 } 
     }
     throw new ApiError("The reply stream ended unexpectedly.", { code: "STREAM_ENDED" });
   } catch (error) {
-    if (error.name === "AbortError") throw new ApiError("The backend took too long to respond.", { code: "TIMEOUT" });
-    throw error;
+    throw reported(error);
   } finally { clearTimeout(timer); }
 }
 
