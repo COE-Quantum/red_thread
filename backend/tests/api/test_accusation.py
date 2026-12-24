@@ -296,7 +296,7 @@ def test_accusation_uses_the_configured_case_folder(make_client, tmp_path):
             client,
             session_id,
             suspect_id="suspect_001",
-            supporting_clue_ids=["clue_020", "clue_021", "clue_022"],
+            supporting_clue_ids=["clue_011", "clue_012", "clue_013"],
             expected_revision=1,
         )
     )
