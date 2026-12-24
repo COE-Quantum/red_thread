@@ -1,0 +1,45 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="CIB Director's Office"
+config/description="Standalone production scene of the CIB Director's Office with dynamic lighting, collisions, and interactive props."
+run/main_scene="res://scenes/director_office.tscn"
+config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+
+[autoload]
+
+RoomTransition="*res://scripts/core/RoomTransition.cs"
+
+[display]
+
+window/size/viewport_width=1114
+window/size/viewport_height=835
+window/stretch/mode="canvas_items"
+
+[dotnet]
+
+project/assembly_name="CibOffice"
+
+[layer_names]
+
+2d_physics/layer_1="WorldWalls"
+2d_physics/layer_2="Player"
+2d_physics/layer_3="Furniture"
+2d_physics/layer_4="Interactables"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_vertices_to_pixel=true

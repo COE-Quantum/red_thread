@@ -1,0 +1,1654 @@
+[gd_scene format=3 uid="uid://c3a85avht6613"]
+
+[ext_resource type="PackedScene" path="res://scenes/corridor.tscn" id="55_hdcpd"]
+[ext_resource type="SpriteFrames" path="res://resources/arnav_sprite_frames.tres" id="frames_arnav"]
+[ext_resource type="SpriteFrames" path="res://resources/door_swing_frames.tres" id="frames_door"]
+[ext_resource type="Script" path="res://scripts/core/ArnavController.cs" id="script_arnav"]
+[ext_resource type="Script" path="res://scripts/core/OfficeInteractable.cs" id="script_interactable"]
+[ext_resource type="Script" path="res://scripts/rooms/DirectorOffice.cs" id="script_office"]
+[ext_resource type="Texture2D" uid="uid://1sxigymitv2o" path="res://assets/rooms/director_office/sprites/armchair_left.png" id="tex_armchair_left"]
+[ext_resource type="Texture2D" uid="uid://df175oa7kydof" path="res://assets/rooms/director_office/sprites/armchair_left_front_arm.png" id="tex_armchair_left_front_arm"]
+[ext_resource type="Texture2D" uid="uid://cv4eouncvgl2n" path="res://assets/rooms/director_office/sprites/armchair_reading.png" id="tex_armchair_reading"]
+[ext_resource type="Texture2D" uid="uid://do54c234cbapw" path="res://assets/rooms/director_office/sprites/armchair_reading_front_arm.png" id="tex_armchair_reading_front_arm"]
+[ext_resource type="Texture2D" uid="uid://bd6fg2omwd2fm" path="res://assets/characters/arnav/arnav_shadow.png" id="tex_arnav_shadow"]
+[ext_resource type="Texture2D" uid="uid://b2fib4m5eritm" path="res://assets/rooms/director_office/sprites/bookcase_low.png" id="tex_bookcase_low"]
+[ext_resource type="Texture2D" uid="uid://bwluqfj0jxe0n" path="res://assets/rooms/director_office/sprites/bookcase_plant.png" id="tex_bookcase_plant"]
+[ext_resource type="Texture2D" uid="uid://igp5ybk68m18" path="res://assets/rooms/director_office/sprites/cabinet_printer.png" id="tex_cabinet_printer"]
+[ext_resource type="Texture2D" uid="uid://c3460kybyrwgb" path="res://assets/rooms/director_office/sprites/cabinet_right.png" id="tex_cabinet_right"]
+[ext_resource type="Texture2D" uid="uid://bw8odavo8hwkl" path="res://assets/rooms/director_office/sprites/cabinet_small.png" id="tex_cabinet_small"]
+[ext_resource type="Texture2D" uid="uid://b5324jopd8mw6" path="res://assets/rooms/director_office/sprites/cabinet_trophy.png" id="tex_cabinet_trophy"]
+[ext_resource type="Texture2D" uid="uid://bhf0vf4tw1h5v" path="res://assets/rooms/director_office/sprites/certificate_a.png" id="tex_certificate_a"]
+[ext_resource type="Texture2D" uid="uid://d0f3kktv5p7id" path="res://assets/rooms/director_office/sprites/certificate_b.png" id="tex_certificate_b"]
+[ext_resource type="Texture2D" uid="uid://bxqafgvu0taap" path="res://assets/rooms/director_office/sprites/certificate_c.png" id="tex_certificate_c"]
+[ext_resource type="Texture2D" uid="uid://cnftdksaf0ck4" path="res://assets/rooms/director_office/sprites/chair_boss.png" id="tex_chair_boss"]
+[ext_resource type="Texture2D" uid="uid://doqyxc8phd3xm" path="res://assets/rooms/director_office/sprites/chair_guest.png" id="tex_chair_guest"]
+[ext_resource type="Texture2D" uid="uid://s1cu7vtpwjat" path="res://assets/rooms/director_office/sprites/chair_guest_backrest_fg.png" id="tex_chair_guest_backrest_fg"]
+[ext_resource type="Texture2D" uid="uid://dgvyvd0x3co17" path="res://assets/rooms/director_office/sprites/clock_wall.png" id="tex_clock_wall"]
+[ext_resource type="Texture2D" uid="uid://biao8low8muux" path="res://assets/rooms/director_office/sprites/desk_director.png" id="tex_desk_director"]
+[ext_resource type="Texture2D" uid="uid://853yt4jtdygv" path="res://assets/rooms/director_office/sprites/desk_side.png" id="tex_desk_side"]
+[ext_resource type="Texture2D" uid="uid://bt3epr4aosdy" path="res://assets/rooms/director_office/sprites/door_frame.png" id="tex_door_frame"]
+[ext_resource type="Texture2D" uid="uid://csfjos8h8tivn" path="res://assets/rooms/director_office/sprites/door_recess.png" id="tex_door_recess"]
+[ext_resource type="Texture2D" uid="uid://dr1ko2blruoqh" path="res://assets/rooms/director_office/sprites/flag.png" id="tex_flag"]
+[ext_resource type="Texture2D" uid="uid://h3x2rkd3bxvo" path="res://assets/rooms/director_office/room/floor.png" id="tex_floor"]
+[ext_resource type="Texture2D" uid="uid://cg3a7beigd7pj" path="res://assets/rooms/director_office/sprites/frame_group.png" id="tex_frame_group"]
+[ext_resource type="Texture2D" uid="uid://cpxydf7txum0i" path="res://assets/rooms/director_office/sprites/frame_group_news.png" id="tex_frame_group_news"]
+[ext_resource type="Texture2D" uid="uid://dqfb36hq0t6nx" path="res://assets/rooms/director_office/sprites/frame_small.png" id="tex_frame_small"]
+[ext_resource type="Texture2D" uid="uid://s0n4m3xe8cbb" path="res://assets/rooms/director_office/sprites/keypad.png" id="tex_keypad"]
+[ext_resource type="Texture2D" uid="uid://cqfu7j7p6777j" path="res://assets/rooms/director_office/sprites/lamp_floor.png" id="tex_lamp_floor"]
+[ext_resource type="Texture2D" uid="uid://rrdrc6t2pkia" path="res://assets/rooms/director_office/sprites/lamp_wall.png" id="tex_lamp_wall"]
+[ext_resource type="Texture2D" uid="uid://4n51nfrr7tt7" path="res://assets/rooms/director_office/sprites/lamp_wall_center.png" id="tex_lamp_wall_center"]
+[ext_resource type="Texture2D" uid="uid://pou7ibnqc2eh" path="res://assets/rooms/director_office/sprites/lamp_warm.png" id="tex_lamp_warm"]
+[ext_resource type="Texture2D" uid="uid://bfvkfkmrwyc5j" path="res://assets/rooms/director_office/sprites/map_city.png" id="tex_map_city"]
+[ext_resource type="Texture2D" uid="uid://b6ihmvojovax3" path="res://assets/rooms/director_office/sprites/nameplate_director.png" id="tex_nameplate_director"]
+[ext_resource type="Texture2D" uid="uid://vpvq63p74ghv" path="res://assets/rooms/director_office/sprites/plant_lounge.png" id="tex_plant_lounge"]
+[ext_resource type="Texture2D" uid="uid://xjbockeypb5f" path="res://assets/rooms/director_office/sprites/plant_lower_left.png" id="tex_plant_lower_left"]
+[ext_resource type="Texture2D" uid="uid://b1dxarm3l7eb1" path="res://assets/rooms/director_office/sprites/plant_lower_right.png" id="tex_plant_lower_right"]
+[ext_resource type="Texture2D" uid="uid://b4nyfa1x0f7lp" path="res://assets/rooms/director_office/sprites/plant_upper_right.png" id="tex_plant_upper_right"]
+[ext_resource type="Texture2D" uid="uid://6i26y2xryyhn" path="res://assets/rooms/director_office/sprites/rug_beige.png" id="tex_rug_beige"]
+[ext_resource type="Texture2D" uid="uid://diht00n8cpu2l" path="res://assets/rooms/director_office/sprites/rug_red.png" id="tex_rug_red"]
+[ext_resource type="Texture2D" uid="uid://8y0677im1r6s" path="res://assets/rooms/director_office/sprites/rug_round.png" id="tex_rug_round"]
+[ext_resource type="Texture2D" uid="uid://cwdhgjdh5w5fy" path="res://assets/rooms/director_office/sprites/side_table.png" id="tex_side_table"]
+[ext_resource type="Texture2D" uid="uid://dfvuhv025cmip" path="res://assets/rooms/director_office/sprites/sign_cib.png" id="tex_sign_cib"]
+[ext_resource type="Texture2D" uid="uid://o74tmf761hrm" path="res://assets/rooms/director_office/sprites/sofa_side.png" id="tex_sofa_side"]
+[ext_resource type="Texture2D" uid="uid://btqqub6c5klyn" path="res://assets/rooms/director_office/sprites/sofa_side_front_arm.png" id="tex_sofa_side_front_arm"]
+[ext_resource type="Texture2D" uid="uid://cyc26gbapa6s4" path="res://assets/rooms/director_office/sprites/table_coffee.png" id="tex_table_coffee"]
+[ext_resource type="Texture2D" uid="uid://dsmkchsgu3bqm" path="res://assets/rooms/director_office/sprites/table_lamp.png" id="tex_table_lamp"]
+[ext_resource type="Texture2D" uid="uid://bnuwjmbq44l3e" path="res://assets/rooms/director_office/sprites/vent.png" id="tex_vent"]
+[ext_resource type="Texture2D" uid="uid://cdjsbndw4keei" path="res://assets/rooms/director_office/room/walls.png" id="tex_walls"]
+
+[sub_resource type="RectangleShape2D" id="Rect_DoorSwingSensor"]
+size = Vector2(92, 136)
+
+[sub_resource type="RectangleShape2D" id="Rect_CorridorExit"]
+size = Vector2(54, 24)
+
+[sub_resource type="CircleShape2D" id="Circle_ArnavFoot"]
+radius = 9.0
+
+[sub_resource type="CircleShape2D" id="Circle_InteractionSensor"]
+radius = 58.0
+
+[sub_resource type="RectangleShape2D" id="Rect_TopWall"]
+size = Vector2(1114, 195)
+
+[sub_resource type="RectangleShape2D" id="Rect_LeftWall"]
+size = Vector2(58, 835)
+
+[sub_resource type="RectangleShape2D" id="Rect_RightWall"]
+size = Vector2(66, 835)
+
+[sub_resource type="RectangleShape2D" id="Rect_BottomWallLeft"]
+size = Vector2(520, 139)
+
+[sub_resource type="RectangleShape2D" id="Rect_BottomWallRight"]
+size = Vector2(526, 139)
+
+[sub_resource type="RectangleShape2D" id="Rect_CorridorOuterStop"]
+size = Vector2(110, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_DoorBlocker"]
+size = Vector2(72, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_BookcasePlant"]
+size = Vector2(98, 184)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_BookcaseLow"]
+size = Vector2(104, 158)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_CabinetTrophy"]
+size = Vector2(156, 52)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_CabinetSmall"]
+size = Vector2(34, 44)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_ChairBoss"]
+size = Vector2(70, 48)
+
+[sub_resource type="CircleShape2D" id="Circ_Col_Flag"]
+radius = 14.0
+
+[sub_resource type="CircleShape2D" id="Circ_Col_PlantUpperRight"]
+radius = 17.0
+
+[sub_resource type="CircleShape2D" id="Circ_Col_PlantLowerLeft"]
+radius = 16.0
+
+[sub_resource type="CircleShape2D" id="Circ_Col_LampFloor"]
+radius = 12.0
+
+[sub_resource type="CircleShape2D" id="Circ_Col_SideTable"]
+radius = 19.0
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_ChairGuestLeft"]
+size = Vector2(54, 44)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_ChairGuestRight"]
+size = Vector2(54, 44)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_CabinetPrinter"]
+size = Vector2(58, 188)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_DeskSide"]
+size = Vector2(90, 160)
+
+[sub_resource type="CircleShape2D" id="Circ_Col_PlantLowerRight"]
+radius = 17.0
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_ArmchairLoungeTop"]
+size = Vector2(68, 76)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_ArmchairLoungeBottom"]
+size = Vector2(68, 76)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_TableCoffee"]
+size = Vector2(135, 114)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_SofaSide"]
+size = Vector2(74, 168)
+
+[sub_resource type="RectangleShape2D" id="Rect_Col_TableLamp"]
+size = Vector2(37, 88)
+
+[sub_resource type="CircleShape2D" id="Circ_Col_PlantLounge"]
+radius = 15.0
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_DoorWood"]
+size = Vector2(88, 126)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_Keypad"]
+size = Vector2(34, 54)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SeatBossChair"]
+size = Vector2(83, 88)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SeatReadingArmchair"]
+size = Vector2(96, 114)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SeatGuestLeft"]
+size = Vector2(66, 74)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SeatGuestRight"]
+size = Vector2(66, 74)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SeatLoungeTop"]
+size = Vector2(77, 94)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SeatLoungeBottom"]
+size = Vector2(77, 96)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SeatSofaTop"]
+size = Vector2(80, 56)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SeatSofaMid"]
+size = Vector2(80, 52)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SeatSofaBot"]
+size = Vector2(80, 68)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_LampFloor"]
+size = Vector2(36, 100)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_TableLamp"]
+size = Vector2(44, 86)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_BankerLamp"]
+size = Vector2(52, 56)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_LampWallTopLeft"]
+size = Vector2(94, 22)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_LampWallTopCenter"]
+size = Vector2(132, 22)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_LampWallTopRight"]
+size = Vector2(94, 22)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_LampWallBottomLeft"]
+size = Vector2(118, 34)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_LampWallBottomRight"]
+size = Vector2(118, 34)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SignCIB"]
+size = Vector2(86, 88)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_CabinetTrophy"]
+size = Vector2(158, 167)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_CertificateA"]
+size = Vector2(65, 41)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_CertificateB"]
+size = Vector2(66, 42)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_CertificateC"]
+size = Vector2(45, 41)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_FrameSmall"]
+size = Vector2(29, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_FrameGroupNews"]
+size = Vector2(106, 50)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_FrameGroup"]
+size = Vector2(90, 65)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_MapCity"]
+size = Vector2(145, 85)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_ClockWall"]
+size = Vector2(48, 45)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_Flag"]
+size = Vector2(44, 145)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_DeskDirector"]
+size = Vector2(336, 94)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_BookcasePlant"]
+size = Vector2(105, 320)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_BookcaseLow"]
+size = Vector2(107, 150)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_SideTable"]
+size = Vector2(46, 57)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_CabinetPrinter"]
+size = Vector2(59, 224)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_DeskSide"]
+size = Vector2(93, 193)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_CabinetRight"]
+size = Vector2(82, 321)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_TableCoffee"]
+size = Vector2(139, 141)
+
+[sub_resource type="RectangleShape2D" id="Rect_IA_CabinetSmall"]
+size = Vector2(35, 70)
+
+[sub_resource type="Gradient" id="Gradient_radial_light"]
+offsets = PackedFloat32Array(0, 0.35, 0.72, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.44, 1, 1, 1, 0.08, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_radial_light"]
+gradient = SubResource("Gradient_radial_light")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
+bg_color = Color(0.06, 0.07, 0.1, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.86, 0.68, 0.38, 0.68)
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_right = 13
+corner_radius_bottom_left = 13
+shadow_color = Color(0, 0, 0, 0.32)
+shadow_size = 5
+
+[node name="DirectorOffice" type="Node2D" unique_id=1292392366]
+script = ExtResource("script_office")
+
+[node name="SceneCamera" type="Camera2D" parent="." unique_id=445664950]
+position = Vector2(557, 417.5)
+
+[node name="EntranceSpawnMarker" type="Marker2D" parent="." unique_id=1134989885]
+position = Vector2(554, 650)
+
+[node name="Floor" type="Sprite2D" parent="." unique_id=97535225]
+texture = ExtResource("tex_floor")
+centered = false
+
+[node name="Rugs" type="Node2D" parent="." unique_id=335052655]
+z_index = 1
+
+[node name="RugRound" type="Sprite2D" parent="Rugs" unique_id=565243880]
+position = Vector2(186, 335)
+scale = Vector2(0.9712, 0.8)
+texture = ExtResource("tex_rug_round")
+centered = false
+
+[node name="RugBeige" type="Sprite2D" parent="Rugs" unique_id=113902633]
+position = Vector2(460, 263)
+texture = ExtResource("tex_rug_beige")
+centered = false
+
+[node name="RugRed" type="Sprite2D" parent="Rugs" unique_id=477262212]
+position = Vector2(364, 477)
+texture = ExtResource("tex_rug_red")
+centered = false
+
+[node name="Walls" type="Sprite2D" parent="." unique_id=1753770243]
+z_index = 2
+texture = ExtResource("tex_walls")
+centered = false
+
+[node name="WallFixtures" type="Node2D" parent="." unique_id=539943413]
+z_index = 3
+
+[node name="SignCIB" type="Sprite2D" parent="WallFixtures" unique_id=1468453367]
+position = Vector2(205, 71)
+texture = ExtResource("tex_sign_cib")
+centered = false
+
+[node name="LampWallTopLeft" type="Sprite2D" parent="WallFixtures" unique_id=993235639]
+position = Vector2(335, 62)
+texture = ExtResource("tex_lamp_wall")
+centered = false
+
+[node name="LampWallTopCenter" type="Sprite2D" parent="WallFixtures" unique_id=1662614825]
+position = Vector2(505, 53)
+texture = ExtResource("tex_lamp_wall_center")
+centered = false
+
+[node name="LampWallTopRight" type="Sprite2D" parent="WallFixtures" unique_id=1011176839]
+position = Vector2(770, 62)
+texture = ExtResource("tex_lamp_wall")
+centered = false
+
+[node name="CertificateA" type="Sprite2D" parent="WallFixtures" unique_id=2006208137]
+position = Vector2(486, 84)
+texture = ExtResource("tex_certificate_a")
+centered = false
+
+[node name="CertificateB" type="Sprite2D" parent="WallFixtures" unique_id=691393607]
+position = Vector2(564, 85)
+texture = ExtResource("tex_certificate_b")
+centered = false
+
+[node name="FrameSmall" type="Sprite2D" parent="WallFixtures" unique_id=1890935627]
+position = Vector2(479, 134)
+texture = ExtResource("tex_frame_small")
+centered = false
+
+[node name="FrameGroupNews" type="Sprite2D" parent="WallFixtures" unique_id=1446832598]
+position = Vector2(519, 133)
+texture = ExtResource("tex_frame_group_news")
+centered = false
+
+[node name="FrameGroup" type="Sprite2D" parent="WallFixtures" unique_id=1477005562]
+position = Vector2(640, 81)
+texture = ExtResource("tex_frame_group")
+centered = false
+
+[node name="MapCity" type="Sprite2D" parent="WallFixtures" unique_id=865162657]
+position = Vector2(746, 85)
+texture = ExtResource("tex_map_city")
+centered = false
+
+[node name="ClockWall" type="Sprite2D" parent="WallFixtures" unique_id=1275318119]
+position = Vector2(923, 63)
+texture = ExtResource("tex_clock_wall")
+centered = false
+
+[node name="CertificateC" type="Sprite2D" parent="WallFixtures" unique_id=1190092298]
+position = Vector2(992, 84)
+texture = ExtResource("tex_certificate_c")
+centered = false
+
+[node name="Vent1" type="Sprite2D" parent="WallFixtures" unique_id=1702327573]
+position = Vector2(88, 745)
+texture = ExtResource("tex_vent")
+centered = false
+
+[node name="Vent2" type="Sprite2D" parent="WallFixtures" unique_id=123422134]
+position = Vector2(378, 745)
+texture = ExtResource("tex_vent")
+centered = false
+
+[node name="Vent3" type="Sprite2D" parent="WallFixtures" unique_id=525008715]
+position = Vector2(658, 745)
+texture = ExtResource("tex_vent")
+centered = false
+
+[node name="Vent4" type="Sprite2D" parent="WallFixtures" unique_id=1037113052]
+position = Vector2(950, 745)
+texture = ExtResource("tex_vent")
+centered = false
+
+[node name="LampWallBottomLeft" type="Sprite2D" parent="WallFixtures" unique_id=1406836836]
+position = Vector2(212, 740)
+texture = ExtResource("tex_lamp_warm")
+centered = false
+
+[node name="LampWallBottomRight" type="Sprite2D" parent="WallFixtures" unique_id=731115283]
+position = Vector2(786, 740)
+texture = ExtResource("tex_lamp_warm")
+centered = false
+
+[node name="DoorRecess" type="Sprite2D" parent="WallFixtures" unique_id=1839649824]
+position = Vector2(523, 700)
+texture = ExtResource("tex_door_recess")
+centered = false
+
+[node name="DoorFrame" type="Sprite2D" parent="WallFixtures" unique_id=2111140659]
+position = Vector2(510, 677)
+texture = ExtResource("tex_door_frame")
+centered = false
+
+[node name="Keypad" type="Sprite2D" parent="WallFixtures" unique_id=1538060805]
+position = Vector2(604, 737)
+texture = ExtResource("tex_keypad")
+centered = false
+
+[node name="DoorHinge" type="Node2D" parent="WallFixtures" unique_id=340443632]
+z_index = 3
+z_as_relative = false
+position = Vector2(523, 700)
+
+[node name="DoorLeafAnim" type="AnimatedSprite2D" parent="WallFixtures/DoorHinge" unique_id=1122383062]
+position = Vector2(-18, -36)
+sprite_frames = ExtResource("frames_door")
+animation = &"closed"
+centered = false
+
+[node name="DoorSwingSensor" type="Area2D" parent="WallFixtures/DoorHinge" unique_id=799857607]
+position = Vector2(18, 48)
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="WallFixtures/DoorHinge/DoorSwingSensor" unique_id=1802173729]
+shape = SubResource("Rect_DoorSwingSensor")
+
+[node name="CorridorExitTrigger" type="Area2D" parent="WallFixtures/DoorHinge" unique_id=1569146028]
+position = Vector2(31, 82)
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="WallFixtures/DoorHinge/CorridorExitTrigger" unique_id=530231133]
+shape = SubResource("Rect_CorridorExit")
+
+[node name="Furniture" type="Node2D" parent="." unique_id=1998286200]
+z_index = 4
+y_sort_enabled = true
+
+[node name="PlantUpperRight" type="Sprite2D" parent="Furniture" unique_id=1559781138]
+position = Vector2(961, 227)
+texture = ExtResource("tex_plant_upper_right")
+centered = false
+offset = Vector2(0, -106)
+
+[node name="CabinetSmall" type="Sprite2D" parent="Furniture" unique_id=1712874289]
+position = Vector2(474, 240)
+texture = ExtResource("tex_cabinet_small")
+centered = false
+offset = Vector2(0, -70)
+
+[node name="CabinetTrophy" type="Sprite2D" parent="Furniture" unique_id=517319145]
+position = Vector2(308, 248)
+texture = ExtResource("tex_cabinet_trophy")
+centered = false
+offset = Vector2(0, -167)
+
+[node name="Flag" type="Sprite2D" parent="Furniture" unique_id=1414467274]
+position = Vector2(905, 260)
+texture = ExtResource("tex_flag")
+centered = false
+offset = Vector2(0, -145)
+
+[node name="ChairBoss" type="Sprite2D" parent="Furniture" unique_id=1985215653]
+position = Vector2(640, 266)
+texture = ExtResource("tex_chair_boss")
+centered = false
+offset = Vector2(0, -107)
+
+[node name="BookcaseLow" type="Sprite2D" parent="Furniture" unique_id=1053238045]
+position = Vector2(170, 362)
+texture = ExtResource("tex_bookcase_low")
+centered = false
+offset = Vector2(0, -209)
+
+[node name="ArmchairReading" type="Sprite2D" parent="Furniture" unique_id=1737029793]
+position = Vector2(214, 368)
+texture = ExtResource("tex_armchair_reading")
+centered = false
+offset = Vector2(0, -86)
+
+[node name="BookcasePlant" type="Sprite2D" parent="Furniture" unique_id=88850968]
+position = Vector2(65, 383)
+texture = ExtResource("tex_bookcase_plant")
+centered = false
+offset = Vector2(0, -320)
+
+[node name="LampFloor" type="Sprite2D" parent="Furniture" unique_id=732291725]
+position = Vector2(189, 392)
+texture = ExtResource("tex_lamp_floor")
+centered = false
+offset = Vector2(0, -125)
+
+[node name="DeskDirector" type="Sprite2D" parent="Furniture" unique_id=581732078]
+position = Vector2(502, 392)
+texture = ExtResource("tex_desk_director")
+centered = false
+offset = Vector2(0, -174)
+
+[node name="NameplateDirector" type="Sprite2D" parent="Furniture" unique_id=347788148]
+position = Vector2(638, 394)
+texture = ExtResource("tex_nameplate_director")
+centered = false
+offset = Vector2(0, -89)
+
+[node name="ChairGuestLeft" type="Sprite2D" parent="Furniture" unique_id=1021117512]
+position = Vector2(581, 396)
+texture = ExtResource("tex_chair_guest")
+centered = false
+offset = Vector2(0, -37)
+
+[node name="ChairGuestRight" type="Sprite2D" parent="Furniture" unique_id=101647206]
+position = Vector2(708, 396)
+texture = ExtResource("tex_chair_guest")
+centered = false
+offset = Vector2(0, -37)
+
+[node name="ArmchairReadingFrontArm" type="Sprite2D" parent="Furniture" unique_id=1723356483]
+position = Vector2(214, 410)
+texture = ExtResource("tex_armchair_reading_front_arm")
+centered = false
+offset = Vector2(0, -128)
+
+[node name="SideTable" type="Sprite2D" parent="Furniture" unique_id=1102896504]
+position = Vector2(214, 412)
+texture = ExtResource("tex_side_table")
+centered = false
+offset = Vector2(0, -57)
+
+[node name="ChairGuestLeftBackrestFG" type="Sprite2D" parent="Furniture" unique_id=1703907160]
+position = Vector2(581, 436)
+texture = ExtResource("tex_chair_guest_backrest_fg")
+centered = false
+offset = Vector2(0, -77)
+
+[node name="ChairGuestRightBackrestFG" type="Sprite2D" parent="Furniture" unique_id=458161867]
+position = Vector2(708, 436)
+texture = ExtResource("tex_chair_guest_backrest_fg")
+centered = false
+offset = Vector2(0, -77)
+
+[node name="ArmchairLoungeTop" type="Sprite2D" parent="Furniture" unique_id=324769319]
+position = Vector2(407, 502)
+texture = ExtResource("tex_armchair_left")
+centered = false
+offset = Vector2(0, -51)
+
+[node name="SofaSide" type="Sprite2D" parent="Furniture" unique_id=59953823]
+position = Vector2(734, 515)
+texture = ExtResource("tex_sofa_side")
+centered = false
+offset = Vector2(0, -57)
+
+[node name="CabinetRight" type="Sprite2D" parent="Furniture" unique_id=1902453507]
+position = Vector2(974, 548)
+texture = ExtResource("tex_cabinet_right")
+centered = false
+offset = Vector2(0, -321)
+
+[node name="ArmchairLoungeTopFrontArm" type="Sprite2D" parent="Furniture" unique_id=300153231]
+position = Vector2(407, 552)
+texture = ExtResource("tex_armchair_left_front_arm")
+centered = false
+offset = Vector2(0, -101)
+
+[node name="TableLamp" type="Sprite2D" parent="Furniture" unique_id=1557094130]
+position = Vector2(816, 588)
+texture = ExtResource("tex_table_lamp")
+centered = false
+offset = Vector2(0, -142)
+
+[node name="ArmchairLoungeBottom" type="Sprite2D" parent="Furniture" unique_id=1891484745]
+position = Vector2(408, 595)
+texture = ExtResource("tex_armchair_left")
+centered = false
+offset = Vector2(0, -51)
+
+[node name="TableCoffee" type="Sprite2D" parent="Furniture" unique_id=642295677]
+position = Vector2(530, 628)
+texture = ExtResource("tex_table_coffee")
+centered = false
+offset = Vector2(0, -141)
+
+[node name="ArmchairLoungeBottomFrontArm" type="Sprite2D" parent="Furniture" unique_id=863279263]
+position = Vector2(408, 645)
+texture = ExtResource("tex_armchair_left_front_arm")
+centered = false
+offset = Vector2(0, -101)
+
+[node name="SofaSideFrontArm" type="Sprite2D" parent="Furniture" unique_id=909084014]
+position = Vector2(734, 652)
+texture = ExtResource("tex_sofa_side_front_arm")
+centered = false
+offset = Vector2(0, -194)
+
+[node name="PlantLounge" type="Sprite2D" parent="Furniture" unique_id=1743175548]
+position = Vector2(812, 654)
+texture = ExtResource("tex_plant_lounge")
+centered = false
+offset = Vector2(0, -79)
+
+[node name="DeskSide" type="Sprite2D" parent="Furniture" unique_id=490022937]
+position = Vector2(143, 662)
+texture = ExtResource("tex_desk_side")
+centered = false
+offset = Vector2(0, -193)
+
+[node name="PlantLowerRight" type="Sprite2D" parent="Furniture" unique_id=1857045296]
+position = Vector2(981, 679)
+texture = ExtResource("tex_plant_lower_right")
+centered = false
+offset = Vector2(0, -105)
+
+[node name="CabinetPrinter" type="Sprite2D" parent="Furniture" unique_id=1581147107]
+position = Vector2(83, 687)
+texture = ExtResource("tex_cabinet_printer")
+centered = false
+offset = Vector2(0, -224)
+
+[node name="PlantLowerLeft" type="Sprite2D" parent="Furniture" unique_id=1977283124]
+position = Vector2(75, 688)
+texture = ExtResource("tex_plant_lower_left")
+centered = false
+offset = Vector2(0, -290)
+
+[node name="Arnav" type="CharacterBody2D" parent="Furniture" unique_id=806368117]
+position = Vector2(554, 650)
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("script_arnav")
+
+[node name="Shadow" type="Sprite2D" parent="Furniture/Arnav" unique_id=1363530749]
+texture_filter = 2
+position = Vector2(0, -2)
+scale = Vector2(0.78, 0.78)
+texture = ExtResource("tex_arnav_shadow")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Furniture/Arnav" unique_id=639477044]
+texture_filter = 4
+position = Vector2(-48.5, -120.7)
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("frames_arnav")
+animation = &"idle_up"
+autoplay = "idle_up"
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Furniture/Arnav" unique_id=482022867]
+position = Vector2(0, -4)
+shape = SubResource("Circle_ArnavFoot")
+
+[node name="InteractionSensor" type="Area2D" parent="Furniture/Arnav" unique_id=1530105309]
+collision_layer = 0
+collision_mask = 8
+
+[node name="SensorShape" type="CollisionShape2D" parent="Furniture/Arnav/InteractionSensor" unique_id=1205062664]
+shape = SubResource("Circle_InteractionSensor")
+
+[node name="Collisions" type="Node2D" parent="." unique_id=666464447]
+
+[node name="WorldWalls" type="StaticBody2D" parent="Collisions" unique_id=835785294]
+collision_mask = 0
+
+[node name="TopWall" type="CollisionShape2D" parent="Collisions/WorldWalls" unique_id=1196151630]
+position = Vector2(557, 97.5)
+shape = SubResource("Rect_TopWall")
+
+[node name="LeftWall" type="CollisionShape2D" parent="Collisions/WorldWalls" unique_id=560821932]
+position = Vector2(29, 417.5)
+shape = SubResource("Rect_LeftWall")
+
+[node name="RightWall" type="CollisionShape2D" parent="Collisions/WorldWalls" unique_id=190876510]
+position = Vector2(1081, 417.5)
+shape = SubResource("Rect_RightWall")
+
+[node name="BottomWallLeft" type="CollisionShape2D" parent="Collisions/WorldWalls" unique_id=253544284]
+position = Vector2(260, 765.5)
+shape = SubResource("Rect_BottomWallLeft")
+
+[node name="BottomWallRight" type="CollisionShape2D" parent="Collisions/WorldWalls" unique_id=382490663]
+position = Vector2(851, 765.5)
+shape = SubResource("Rect_BottomWallRight")
+
+[node name="CorridorOuterStop" type="CollisionShape2D" parent="Collisions/WorldWalls" unique_id=1741298203]
+position = Vector2(555, 828)
+shape = SubResource("Rect_CorridorOuterStop")
+
+[node name="DoorBlocker" type="StaticBody2D" parent="Collisions" unique_id=1593271517]
+collision_mask = 0
+
+[node name="DoorShape" type="CollisionShape2D" parent="Collisions/DoorBlocker" unique_id=1442424280]
+position = Vector2(554, 712)
+shape = SubResource("Rect_DoorBlocker")
+
+[node name="FurnitureBodies" type="StaticBody2D" parent="Collisions" unique_id=863071790]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Col_BookcasePlant" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=1489598001]
+position = Vector2(117.5, 288)
+shape = SubResource("Rect_Col_BookcasePlant")
+
+[node name="Col_BookcaseLow" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=1168371548]
+position = Vector2(223, 274)
+shape = SubResource("Rect_Col_BookcaseLow")
+
+[node name="Col_CabinetTrophy" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=987198602]
+position = Vector2(386.5, 221)
+shape = SubResource("Rect_Col_CabinetTrophy")
+
+[node name="Col_CabinetSmall" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=1028651693]
+position = Vector2(491, 217)
+shape = SubResource("Rect_Col_CabinetSmall")
+
+[node name="Col_ChairBoss" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=57628624]
+position = Vector2(681, 232)
+shape = SubResource("Rect_Col_ChairBoss")
+
+[node name="Col_Flag" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=647218252]
+position = Vector2(925, 246)
+shape = SubResource("Circ_Col_Flag")
+
+[node name="Col_PlantUpperRight" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=336348659]
+position = Vector2(994, 217)
+shape = SubResource("Circ_Col_PlantUpperRight")
+
+[node name="Col_PlantLowerLeft" type="CollisionShape2D" parent="Collisions/FurnitureBodies"]
+position = Vector2(106, 464)
+shape = SubResource("Circ_Col_PlantLowerLeft")
+
+[node name="Col_LampFloor" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=711678596]
+position = Vector2(207, 378)
+shape = SubResource("Circ_Col_LampFloor")
+
+[node name="Col_ArmchairReading" type="CollisionPolygon2D" parent="Collisions/FurnitureBodies" unique_id=1670302884]
+polygon = PackedVector2Array(244, 304, 286, 304, 312, 336, 312, 376, 272, 402, 232, 386, 222, 344)
+
+[node name="Col_SideTable" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=44961778]
+position = Vector2(236, 392)
+shape = SubResource("Circ_Col_SideTable")
+
+[node name="Col_DeskDirector" type="CollisionPolygon2D" parent="Collisions/FurnitureBodies" unique_id=1840915836]
+polygon = PackedVector2Array(510, 260, 838, 260, 845, 268, 845, 368, 838, 376, 510, 376, 503, 368, 503, 268)
+
+[node name="Col_ChairGuestLeft" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=177159832]
+position = Vector2(613.5, 402)
+shape = SubResource("Rect_Col_ChairGuestLeft")
+
+[node name="Col_ChairGuestRight" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=886034046]
+position = Vector2(740.5, 402)
+shape = SubResource("Rect_Col_ChairGuestRight")
+
+[node name="Col_CabinetPrinter" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=6443960]
+position = Vector2(112, 588)
+shape = SubResource("Rect_Col_CabinetPrinter")
+
+[node name="Col_DeskSide" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=93061857]
+position = Vector2(189, 580)
+shape = SubResource("Rect_Col_DeskSide")
+
+[node name="Col_CabinetRight" type="CollisionPolygon2D" parent="Collisions/FurnitureBodies" unique_id=537033840]
+polygon = PackedVector2Array(988, 256, 1048, 256, 1048, 545, 976, 545, 976, 412, 988, 412)
+
+[node name="Col_PlantLowerRight" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=1975288761]
+position = Vector2(1014, 660)
+shape = SubResource("Circ_Col_PlantLowerRight")
+
+[node name="Col_ArmchairLoungeTop" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=1598354226]
+position = Vector2(447, 508)
+shape = SubResource("Rect_Col_ArmchairLoungeTop")
+
+[node name="Col_ArmchairLoungeBottom" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=1745687226]
+position = Vector2(448, 601)
+shape = SubResource("Rect_Col_ArmchairLoungeBottom")
+
+[node name="Col_TableCoffee" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=621076212]
+position = Vector2(599.5, 567)
+shape = SubResource("Rect_Col_TableCoffee")
+
+[node name="Col_SofaSide" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=902773131]
+position = Vector2(773, 562)
+shape = SubResource("Rect_Col_SofaSide")
+
+[node name="Col_TableLamp" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=2060523027]
+position = Vector2(836.5, 543)
+shape = SubResource("Rect_Col_TableLamp")
+
+[node name="Col_PlantLounge" type="CollisionShape2D" parent="Collisions/FurnitureBodies" unique_id=1530087698]
+position = Vector2(836, 636)
+shape = SubResource("Circ_Col_PlantLounge")
+
+[node name="Interactables" type="Node2D" parent="." unique_id=243310731]
+
+[node name="IA_DoorWood" type="Area2D" parent="Interactables" unique_id=1799076522]
+position = Vector2(554, 740)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "door_wood"
+display_name = "Entry Door"
+interaction_kind = 1
+prompt_verb = "Open Door"
+approach_point = Vector2(554, 650)
+entry_point = Vector2(554, 650)
+exit_point = Vector2(554, 650)
+face_dir = "down"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_DoorWood" unique_id=1413105744]
+shape = SubResource("Rect_IA_DoorWood")
+
+[node name="IA_Keypad" type="Area2D" parent="Interactables" unique_id=637001276]
+position = Vector2(617, 757)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "keypad"
+display_name = "Keypad"
+interaction_kind = 2
+prompt_verb = "Lock Door"
+approach_point = Vector2(614, 664)
+entry_point = Vector2(614, 664)
+exit_point = Vector2(614, 664)
+face_dir = "down"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_Keypad" unique_id=1740037782]
+shape = SubResource("Rect_IA_Keypad")
+
+[node name="IA_SeatBossChair" type="Area2D" parent="Interactables" unique_id=905067445]
+position = Vector2(681.5, 204)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "seat_boss_chair"
+display_name = "Executive Chair"
+interaction_kind = 4
+prompt_verb = "Sit at Desk"
+approach_point = Vector2(736, 232)
+entry_point = Vector2(736, 232)
+exit_point = Vector2(736, 232)
+seat_anchor = Vector2(682, 276)
+use_desk_work_pose = true
+foreground_overlay_path = NodePath("../../Furniture/DeskDirector")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SeatBossChair" unique_id=1838078585]
+shape = SubResource("Rect_IA_SeatBossChair")
+
+[node name="IA_SeatReadingArmchair" type="Area2D" parent="Interactables" unique_id=1763271865]
+position = Vector2(266, 343)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "seat_reading_armchair"
+display_name = "Reading Armchair"
+interaction_kind = 4
+prompt_verb = "Sit & Read"
+approach_point = Vector2(324, 384)
+entry_point = Vector2(324, 384)
+exit_point = Vector2(324, 384)
+seat_anchor = Vector2(262, 392)
+seat_orientation = "right"
+seat_default_reading = true
+foreground_overlay_path = NodePath("../../Furniture/ArmchairReadingFrontArm")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SeatReadingArmchair" unique_id=89414344]
+shape = SubResource("Rect_IA_SeatReadingArmchair")
+
+[node name="IA_SeatGuestLeft" type="Area2D" parent="Interactables" unique_id=369379753]
+position = Vector2(614, 396)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "seat_guest_left"
+display_name = "West Visitor Chair"
+interaction_kind = 4
+prompt_verb = "Sit"
+approach_point = Vector2(614, 444)
+entry_point = Vector2(614, 444)
+exit_point = Vector2(614, 444)
+seat_anchor = Vector2(614, 420)
+seat_orientation = "up"
+foreground_overlay_path = NodePath("../../Furniture/ChairGuestLeftBackrestFG")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SeatGuestLeft" unique_id=1202895178]
+shape = SubResource("Rect_IA_SeatGuestLeft")
+
+[node name="IA_SeatGuestRight" type="Area2D" parent="Interactables" unique_id=1686996302]
+position = Vector2(741, 396)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "seat_guest_right"
+display_name = "East Visitor Chair"
+interaction_kind = 4
+prompt_verb = "Sit"
+approach_point = Vector2(741, 444)
+entry_point = Vector2(741, 444)
+exit_point = Vector2(741, 444)
+seat_anchor = Vector2(741, 420)
+seat_orientation = "up"
+foreground_overlay_path = NodePath("../../Furniture/ChairGuestRightBackrestFG")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SeatGuestRight" unique_id=259982466]
+shape = SubResource("Rect_IA_SeatGuestRight")
+
+[node name="IA_SeatLoungeTop" type="Area2D" parent="Interactables" unique_id=2085309197]
+position = Vector2(445.5, 498)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "seat_lounge_top"
+display_name = "North Club Armchair"
+interaction_kind = 4
+prompt_verb = "Sit"
+approach_point = Vector2(508, 514)
+entry_point = Vector2(508, 514)
+exit_point = Vector2(508, 514)
+seat_anchor = Vector2(451, 524)
+seat_orientation = "right"
+foreground_overlay_path = NodePath("../../Furniture/ArmchairLoungeTopFrontArm")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SeatLoungeTop" unique_id=1906620957]
+shape = SubResource("Rect_IA_SeatLoungeTop")
+
+[node name="IA_SeatLoungeBottom" type="Area2D" parent="Interactables" unique_id=1396078308]
+position = Vector2(446.5, 592)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "seat_lounge_bottom"
+display_name = "South Club Armchair"
+interaction_kind = 4
+prompt_verb = "Sit"
+approach_point = Vector2(508, 608)
+entry_point = Vector2(508, 608)
+exit_point = Vector2(508, 608)
+seat_anchor = Vector2(452, 617)
+seat_orientation = "right"
+seat_default_reading = true
+foreground_overlay_path = NodePath("../../Furniture/ArmchairLoungeBottomFrontArm")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SeatLoungeBottom" unique_id=234153050]
+shape = SubResource("Rect_IA_SeatLoungeBottom")
+
+[node name="IA_SeatSofaTop" type="Area2D" parent="Interactables" unique_id=1209470676]
+position = Vector2(774, 494)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "seat_sofa_top"
+display_name = "Sofa (North Cushion)"
+interaction_kind = 4
+prompt_verb = "Sit on Sofa"
+approach_point = Vector2(700, 524)
+entry_point = Vector2(700, 524)
+exit_point = Vector2(700, 524)
+seat_anchor = Vector2(763, 532)
+seat_orientation = "left"
+foreground_overlay_path = NodePath("../../Furniture/SofaSideFrontArm")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SeatSofaTop" unique_id=1537667658]
+shape = SubResource("Rect_IA_SeatSofaTop")
+
+[node name="IA_SeatSofaMid" type="Area2D" parent="Interactables" unique_id=1004772445]
+position = Vector2(774, 550)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "seat_sofa_mid"
+display_name = "Sofa (Centre Cushion)"
+interaction_kind = 4
+prompt_verb = "Sit on Sofa"
+approach_point = Vector2(700, 568)
+entry_point = Vector2(700, 568)
+exit_point = Vector2(700, 568)
+seat_anchor = Vector2(763, 574)
+seat_orientation = "left"
+seat_default_reading = true
+foreground_overlay_path = NodePath("../../Furniture/SofaSideFrontArm")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SeatSofaMid" unique_id=1405368676]
+shape = SubResource("Rect_IA_SeatSofaMid")
+
+[node name="IA_SeatSofaBot" type="Area2D" parent="Interactables" unique_id=1142286298]
+position = Vector2(774, 612)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "seat_sofa_bot"
+display_name = "Sofa (South Cushion)"
+interaction_kind = 4
+prompt_verb = "Sit on Sofa"
+approach_point = Vector2(700, 610)
+entry_point = Vector2(700, 610)
+exit_point = Vector2(700, 610)
+seat_anchor = Vector2(763, 604)
+seat_orientation = "left"
+foreground_overlay_path = NodePath("../../Furniture/SofaSideFrontArm")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SeatSofaBot" unique_id=1013326583]
+shape = SubResource("Rect_IA_SeatSofaBot")
+
+[node name="IA_LampFloor" type="Area2D" parent="Interactables" unique_id=2028088969]
+position = Vector2(204, 315)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "lamp_floor"
+display_name = "Floor Lamp"
+interaction_kind = 3
+prompt_verb = "Toggle Lamp"
+approach_point = Vector2(285, 422)
+entry_point = Vector2(285, 422)
+exit_point = Vector2(285, 422)
+face_dir = "up"
+anim_style = "touch"
+target_light_path = NodePath("../../Lighting/Lights/LightFloorLamp")
+target_sprite_path = NodePath("../../Furniture/LampFloor")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_LampFloor" unique_id=1328393457]
+shape = SubResource("Rect_IA_LampFloor")
+
+[node name="IA_TableLamp" type="Area2D" parent="Interactables" unique_id=297816153]
+position = Vector2(836, 487)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "table_lamp"
+display_name = "Table Lamp"
+interaction_kind = 3
+prompt_verb = "Toggle Lamp"
+approach_point = Vector2(878, 520)
+entry_point = Vector2(878, 520)
+exit_point = Vector2(878, 520)
+face_dir = "left"
+anim_style = "touch"
+target_light_path = NodePath("../../Lighting/Lights/LightTableLamp")
+target_sprite_path = NodePath("../../Furniture/TableLamp")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_TableLamp" unique_id=1204326904]
+shape = SubResource("Rect_IA_TableLamp")
+
+[node name="IA_BankerLamp" type="Area2D" parent="Interactables" unique_id=1867259052]
+position = Vector2(574, 242)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "banker_lamp"
+display_name = "Desk Lamp"
+interaction_kind = 3
+prompt_verb = "Toggle Lamp"
+approach_point = Vector2(488, 268)
+entry_point = Vector2(488, 268)
+exit_point = Vector2(488, 268)
+face_dir = "right"
+anim_style = "touch"
+target_light_path = NodePath("../../Lighting/Lights/LightBankerLamp")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_BankerLamp" unique_id=421746779]
+shape = SubResource("Rect_IA_BankerLamp")
+
+[node name="IA_LampWallTopLeft" type="Area2D" parent="Interactables" unique_id=1995929491]
+position = Vector2(382, 71)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "lamp_wall_left"
+display_name = "Wall Light"
+interaction_kind = 3
+prompt_verb = "Toggle Light"
+approach_point = Vector2(382, 262)
+entry_point = Vector2(382, 262)
+exit_point = Vector2(382, 262)
+face_dir = "up"
+anim_style = "touch"
+target_light_path = NodePath("../../Lighting/Lights/LightWallTopLeft")
+target_sprite_path = NodePath("../../WallFixtures/LampWallTopLeft")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_LampWallTopLeft" unique_id=1714779227]
+shape = SubResource("Rect_IA_LampWallTopLeft")
+
+[node name="IA_LampWallTopCenter" type="Area2D" parent="Interactables" unique_id=781310294]
+position = Vector2(571, 62)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "lamp_wall_center"
+display_name = "Wall Light"
+interaction_kind = 3
+prompt_verb = "Toggle Light"
+approach_point = Vector2(570, 234)
+entry_point = Vector2(570, 234)
+exit_point = Vector2(570, 234)
+face_dir = "up"
+anim_style = "touch"
+target_light_path = NodePath("../../Lighting/Lights/LightWallTopCenter")
+target_sprite_path = NodePath("../../WallFixtures/LampWallTopCenter")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_LampWallTopCenter" unique_id=1432164793]
+shape = SubResource("Rect_IA_LampWallTopCenter")
+
+[node name="IA_LampWallTopRight" type="Area2D" parent="Interactables" unique_id=803576737]
+position = Vector2(817, 71)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "lamp_wall_right"
+display_name = "Wall Light"
+interaction_kind = 3
+prompt_verb = "Toggle Light"
+approach_point = Vector2(817, 216)
+entry_point = Vector2(817, 216)
+exit_point = Vector2(817, 216)
+face_dir = "up"
+anim_style = "touch"
+target_light_path = NodePath("../../Lighting/Lights/LightWallTopRight")
+target_sprite_path = NodePath("../../WallFixtures/LampWallTopRight")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_LampWallTopRight" unique_id=1687114681]
+shape = SubResource("Rect_IA_LampWallTopRight")
+
+[node name="IA_LampWallBottomLeft" type="Area2D" parent="Interactables" unique_id=1547947500]
+position = Vector2(271, 755)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "lamp_warm_left"
+display_name = "Corridor Light"
+interaction_kind = 3
+prompt_verb = "Toggle Light"
+approach_point = Vector2(271, 674)
+entry_point = Vector2(271, 674)
+exit_point = Vector2(271, 674)
+face_dir = "down"
+anim_style = "touch"
+target_light_path = NodePath("../../Lighting/Lights/LightWallBottomLeft")
+target_sprite_path = NodePath("../../WallFixtures/LampWallBottomLeft")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_LampWallBottomLeft" unique_id=294917886]
+shape = SubResource("Rect_IA_LampWallBottomLeft")
+
+[node name="IA_LampWallBottomRight" type="Area2D" parent="Interactables" unique_id=1812408731]
+position = Vector2(845, 755)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "lamp_warm_right"
+display_name = "Corridor Light"
+interaction_kind = 3
+prompt_verb = "Toggle Light"
+approach_point = Vector2(845, 674)
+entry_point = Vector2(845, 674)
+exit_point = Vector2(845, 674)
+face_dir = "down"
+anim_style = "touch"
+target_light_path = NodePath("../../Lighting/Lights/LightWallBottomRight")
+target_sprite_path = NodePath("../../WallFixtures/LampWallBottomRight")
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_LampWallBottomRight" unique_id=58935967]
+shape = SubResource("Rect_IA_LampWallBottomRight")
+
+[node name="IA_SignCIB" type="Area2D" parent="Interactables" unique_id=504772471]
+position = Vector2(248, 115)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "sign_cib"
+display_name = "CIB Crest"
+prompt_verb = "Examine Crest"
+approach_point = Vector2(292, 260)
+entry_point = Vector2(292, 260)
+exit_point = Vector2(292, 260)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SignCIB" unique_id=484133229]
+shape = SubResource("Rect_IA_SignCIB")
+
+[node name="IA_CabinetTrophy" type="Area2D" parent="Interactables" unique_id=115608300]
+position = Vector2(387, 164.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "cabinet_trophy"
+display_name = "Trophy Case"
+prompt_verb = "Examine Trophies"
+approach_point = Vector2(386, 264)
+entry_point = Vector2(386, 264)
+exit_point = Vector2(386, 264)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_CabinetTrophy" unique_id=1866646011]
+shape = SubResource("Rect_IA_CabinetTrophy")
+
+[node name="IA_CertificateA" type="Area2D" parent="Interactables" unique_id=985436635]
+position = Vector2(518.5, 104.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "certificate_a"
+display_name = "Citation"
+prompt_verb = "Read Citation"
+approach_point = Vector2(522, 232)
+entry_point = Vector2(522, 232)
+exit_point = Vector2(522, 232)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_CertificateA" unique_id=543901169]
+shape = SubResource("Rect_IA_CertificateA")
+
+[node name="IA_CertificateB" type="Area2D" parent="Interactables" unique_id=784528614]
+position = Vector2(597, 106)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "certificate_b"
+display_name = "Medal Scroll"
+prompt_verb = "Read Scroll"
+approach_point = Vector2(596, 232)
+entry_point = Vector2(596, 232)
+exit_point = Vector2(596, 232)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_CertificateB" unique_id=1995091426]
+shape = SubResource("Rect_IA_CertificateB")
+
+[node name="IA_CertificateC" type="Area2D" parent="Interactables" unique_id=566745619]
+position = Vector2(1014.5, 104.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "certificate_c"
+display_name = "Charter"
+prompt_verb = "Read Charter"
+approach_point = Vector2(952, 218)
+entry_point = Vector2(952, 218)
+exit_point = Vector2(952, 218)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_CertificateC" unique_id=2110880112]
+shape = SubResource("Rect_IA_CertificateC")
+
+[node name="IA_FrameSmall" type="Area2D" parent="Interactables" unique_id=1804479599]
+position = Vector2(493.5, 150)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "frame_small"
+display_name = "Oath Frame"
+prompt_verb = "Examine Frame"
+approach_point = Vector2(516, 234)
+entry_point = Vector2(516, 234)
+exit_point = Vector2(516, 234)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_FrameSmall" unique_id=1790181016]
+shape = SubResource("Rect_IA_FrameSmall")
+
+[node name="IA_FrameGroupNews" type="Area2D" parent="Interactables" unique_id=902009359]
+position = Vector2(572, 158)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "frame_group_news"
+display_name = "Press Clipping"
+prompt_verb = "Read Clipping"
+approach_point = Vector2(572, 232)
+entry_point = Vector2(572, 232)
+exit_point = Vector2(572, 232)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_FrameGroupNews" unique_id=1267772233]
+shape = SubResource("Rect_IA_FrameGroupNews")
+
+[node name="IA_FrameGroup" type="Area2D" parent="Interactables" unique_id=869467263]
+position = Vector2(685, 113.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "frame_group"
+display_name = "Group Portrait"
+prompt_verb = "Study Portrait"
+approach_point = Vector2(736, 226)
+entry_point = Vector2(736, 226)
+exit_point = Vector2(736, 226)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_FrameGroup" unique_id=1859048177]
+shape = SubResource("Rect_IA_FrameGroup")
+
+[node name="IA_MapCity" type="Area2D" parent="Interactables" unique_id=1262976592]
+position = Vector2(818.5, 127.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "map_city"
+display_name = "Case Map"
+prompt_verb = "Study Map"
+approach_point = Vector2(818, 216)
+entry_point = Vector2(818, 216)
+exit_point = Vector2(818, 216)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_MapCity" unique_id=99492489]
+shape = SubResource("Rect_IA_MapCity")
+
+[node name="IA_ClockWall" type="Area2D" parent="Interactables" unique_id=45755833]
+position = Vector2(947, 85.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "clock_wall"
+display_name = "Wall Clock"
+prompt_verb = "Check Clock"
+approach_point = Vector2(890, 224)
+entry_point = Vector2(890, 224)
+exit_point = Vector2(890, 224)
+face_dir = "up"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_ClockWall" unique_id=2091279792]
+shape = SubResource("Rect_IA_ClockWall")
+
+[node name="IA_Flag" type="Area2D" parent="Interactables" unique_id=1627451914]
+position = Vector2(927, 187.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "flag"
+display_name = "National Flag"
+prompt_verb = "Inspect Flag"
+approach_point = Vector2(884, 250)
+entry_point = Vector2(884, 250)
+exit_point = Vector2(884, 250)
+face_dir = "right"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_Flag" unique_id=897032030]
+shape = SubResource("Rect_IA_Flag")
+
+[node name="IA_DeskDirector" type="Area2D" parent="Interactables" unique_id=1606018062]
+position = Vector2(674, 307)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "desk_director"
+display_name = "Director's Desk"
+prompt_verb = "Check Files"
+approach_point = Vector2(675, 440)
+entry_point = Vector2(675, 440)
+exit_point = Vector2(675, 440)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_DeskDirector" unique_id=1260498675]
+shape = SubResource("Rect_IA_DeskDirector")
+
+[node name="IA_BookcasePlant" type="Area2D" parent="Interactables" unique_id=797650392]
+position = Vector2(117.5, 223)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "bookcase_plant"
+display_name = "Archive Shelves"
+prompt_verb = "Browse Ledgers"
+approach_point = Vector2(150, 412)
+entry_point = Vector2(150, 412)
+exit_point = Vector2(150, 412)
+face_dir = "up"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_BookcasePlant" unique_id=1294358895]
+shape = SubResource("Rect_IA_BookcasePlant")
+
+[node name="IA_BookcaseLow" type="Area2D" parent="Interactables" unique_id=546719093]
+position = Vector2(223.5, 228)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "bookcase_low"
+display_name = "Credenza"
+prompt_verb = "Browse Books"
+approach_point = Vector2(325, 290)
+entry_point = Vector2(325, 290)
+exit_point = Vector2(325, 290)
+face_dir = "left"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_BookcaseLow" unique_id=1326021806]
+shape = SubResource("Rect_IA_BookcaseLow")
+
+[node name="IA_SideTable" type="Area2D" parent="Interactables" unique_id=1797064038]
+position = Vector2(237, 383.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "side_table"
+display_name = "Tea Table"
+prompt_verb = "Check Tea"
+approach_point = Vector2(278, 424)
+entry_point = Vector2(278, 424)
+exit_point = Vector2(278, 424)
+face_dir = "up"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_SideTable" unique_id=1383873258]
+shape = SubResource("Rect_IA_SideTable")
+
+[node name="IA_CabinetPrinter" type="Area2D" parent="Interactables" unique_id=2129415278]
+position = Vector2(112.5, 575)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "cabinet_printer"
+display_name = "Printer Cabinet"
+prompt_verb = "Check Printer"
+approach_point = Vector2(180, 675)
+entry_point = Vector2(180, 675)
+exit_point = Vector2(180, 675)
+face_dir = "left"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_CabinetPrinter" unique_id=1283927652]
+shape = SubResource("Rect_IA_CabinetPrinter")
+
+[node name="IA_DeskSide" type="Area2D" parent="Interactables" unique_id=21462755]
+position = Vector2(189.5, 565.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "desk_side"
+display_name = "Casework Desk"
+prompt_verb = "Examine Packet"
+approach_point = Vector2(256, 575)
+entry_point = Vector2(256, 575)
+exit_point = Vector2(256, 575)
+face_dir = "left"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_DeskSide" unique_id=1254277553]
+shape = SubResource("Rect_IA_DeskSide")
+
+[node name="IA_CabinetRight" type="Area2D" parent="Interactables" unique_id=1311915238]
+position = Vector2(1015, 387.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "cabinet_right"
+display_name = "Filing Station"
+prompt_verb = "Search Drawers"
+approach_point = Vector2(950, 410)
+entry_point = Vector2(950, 410)
+exit_point = Vector2(950, 410)
+face_dir = "right"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_CabinetRight" unique_id=1911938218]
+shape = SubResource("Rect_IA_CabinetRight")
+
+[node name="IA_TableCoffee" type="Area2D" parent="Interactables" unique_id=1952928285]
+position = Vector2(599.5, 557.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "table_coffee"
+display_name = "Coffee Table"
+prompt_verb = "Check Table"
+approach_point = Vector2(598, 656)
+entry_point = Vector2(598, 656)
+exit_point = Vector2(598, 656)
+face_dir = "up"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_TableCoffee" unique_id=1505285826]
+shape = SubResource("Rect_IA_TableCoffee")
+
+[node name="IA_CabinetSmall" type="Area2D" parent="Interactables" unique_id=1374189699]
+position = Vector2(491.5, 205)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "cabinet_small"
+display_name = "Index Drawers"
+prompt_verb = "Open Drawer"
+approach_point = Vector2(488, 258)
+entry_point = Vector2(488, 258)
+exit_point = Vector2(488, 258)
+face_dir = "up"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_CabinetSmall" unique_id=1890036843]
+shape = SubResource("Rect_IA_CabinetSmall")
+
+[node name="Lighting" type="Node2D" parent="." unique_id=1978492177]
+z_index = 10
+
+[node name="AmbientModulate" type="CanvasModulate" parent="Lighting" unique_id=577779927]
+color = Color(0.945, 0.945, 0.97, 1)
+
+[node name="Lights" type="Node2D" parent="Lighting" unique_id=1417372692]
+
+[node name="LightWallLeft" type="PointLight2D" parent="Lighting/Lights" unique_id=558193036]
+position = Vector2(56, 332)
+color = Color(1, 0.74, 0.36, 1)
+energy = 0.16
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.25
+
+[node name="LightWallTopLeft" type="PointLight2D" parent="Lighting/Lights" unique_id=1130565791]
+position = Vector2(382, 72)
+color = Color(1, 0.78, 0.42, 1)
+energy = 0.18
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.45
+
+[node name="LightWallTopCenter" type="PointLight2D" parent="Lighting/Lights" unique_id=2086936681]
+position = Vector2(571, 62)
+color = Color(1, 0.78, 0.42, 1)
+energy = 0.22
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.7
+
+[node name="LightWallTopRight" type="PointLight2D" parent="Lighting/Lights" unique_id=394527865]
+position = Vector2(817, 72)
+color = Color(1, 0.78, 0.42, 1)
+energy = 0.18
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.45
+
+[node name="LightWallBottomLeft" type="PointLight2D" parent="Lighting/Lights" unique_id=926236766]
+position = Vector2(271, 756)
+color = Color(1, 0.72, 0.34, 1)
+energy = 0.18
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.45
+
+[node name="LightWallBottomRight" type="PointLight2D" parent="Lighting/Lights" unique_id=519233122]
+position = Vector2(845, 756)
+color = Color(1, 0.72, 0.34, 1)
+energy = 0.18
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.45
+
+[node name="LightFloorLamp" type="PointLight2D" parent="Lighting/Lights" unique_id=588268904]
+position = Vector2(207, 294)
+color = Color(1, 0.8, 0.45, 1)
+energy = 0.24
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.65
+
+[node name="LightBankerLamp" type="PointLight2D" parent="Lighting/Lights" unique_id=450589535]
+position = Vector2(572, 244)
+color = Color(0.9, 0.95, 0.54, 1)
+energy = 0.22
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.25
+
+[node name="LightTableLamp" type="PointLight2D" parent="Lighting/Lights" unique_id=646139473]
+position = Vector2(836, 472)
+color = Color(1, 0.78, 0.42, 1)
+energy = 0.24
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.55
+
+[node name="LightSunUpper" type="PointLight2D" parent="Lighting/Lights" unique_id=1352605691]
+position = Vector2(928, 345)
+color = Color(1, 0.86, 0.62, 1)
+energy = 0.14
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.45
+
+[node name="LightSunLower" type="PointLight2D" parent="Lighting/Lights" unique_id=1309191685]
+position = Vector2(928, 515)
+color = Color(1, 0.86, 0.62, 1)
+energy = 0.14
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.45
+
+[node name="LightKeypadStatus" type="PointLight2D" parent="Lighting/Lights" unique_id=101562427]
+position = Vector2(617, 756)
+color = Color(0.32, 1, 0.46, 1)
+energy = 0.22
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 0.22
+
+[node name="LightDoorwayCorridor" type="PointLight2D" parent="Lighting/Lights" unique_id=1489049313]
+position = Vector2(554, 724)
+enabled = false
+color = Color(1, 0.76, 0.42, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.1
+
+[node name="HudLayer" type="CanvasLayer" parent="." unique_id=1997837751]
+layer = 20
+
+[node name="PromptPill" type="PanelContainer" parent="HudLayer" unique_id=412074]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -140.0
+offset_top = 12.0
+offset_right = 140.0
+offset_bottom = 38.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
+
+[node name="PromptMargin" type="MarginContainer" parent="HudLayer/PromptPill" unique_id=117885612]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 4
+
+[node name="PromptLabel" type="Label" parent="HudLayer/PromptPill/PromptMargin" unique_id=637294910]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.9, 0.76, 1)
+theme_override_font_sizes/font_size = 12
+text = "[E] Sit"
+horizontal_alignment = 1
+
+[node name="Corridor" parent="." unique_id=1610258310 instance=ExtResource("55_hdcpd")]
+position = Vector2(-124, 905)

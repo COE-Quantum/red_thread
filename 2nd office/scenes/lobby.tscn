@@ -1,0 +1,767 @@
+[gd_scene load_steps=75 format=3]
+
+[ext_resource type="Script" path="res://scripts/rooms/Lobby.cs" id="script_lobby"]
+[ext_resource type="Script" path="res://scripts/core/OfficeInteractable.cs" id="script_interactable"]
+[ext_resource type="Script" path="res://scripts/core/ArnavController.cs" id="script_arnav"]
+[ext_resource type="SpriteFrames" path="res://resources/arnav_sprite_frames.tres" id="frames_arnav"]
+[ext_resource type="SpriteFrames" path="res://resources/lobby_north_glass_frames.tres" id="frames_north_glass"]
+[ext_resource type="Texture2D" path="res://assets/characters/arnav/arnav_shadow.png" id="tex_arnav_shadow"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/room/background.png" id="tex_bg"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/room/floor.png" id="tex_floor"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/room/walls.png" id="tex_walls"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/door_glass_north_frame.png" id="tex_north_glass_frame"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/door_glass_north_recess.png" id="tex_north_glass_recess"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/sofa_rug.png" id="tex_sofa_rug"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/sofa_furniture.png" id="tex_sofa_furniture"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/barrier_left.png" id="tex_barrier_left"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/barrier_mid.png" id="tex_barrier_mid"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/barrier_right.png" id="tex_barrier_right"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/barrier_scan.png" id="tex_barrier_scan"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/booth_reception.png" id="tex_booth_reception"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/cabinet_frame.png" id="tex_cabinet_frame"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/cctv_left.png" id="tex_cctv_left"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/cctv_right.png" id="tex_cctv_right"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/desk_security.png" id="tex_desk_security"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/flag.png" id="tex_flag"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/kiosk_map.png" id="tex_kiosk_map"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/lamp_top.png" id="tex_lamp_top"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/lamp_top_small.png" id="tex_lamp_top_small"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/photo_officers.png" id="tex_photo_officers"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/picture_building.png" id="tex_picture_building"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/plant_low_left.png" id="tex_plant_low_left"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/plant_low_right.png" id="tex_plant_low_right"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/plant_mid_right.png" id="tex_plant_mid_right"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/plant_north_left.png" id="tex_plant_north_left"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/plant_north_right.png" id="tex_plant_north_right"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/plant_sec_left.png" id="tex_plant_sec_left"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/plant_sec_right.png" id="tex_plant_sec_right"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/planter.png" id="tex_planter"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/rack_brochure.png" id="tex_rack_brochure"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/rug_emblem.png" id="tex_rug_emblem"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/rug_scanner_mat.png" id="tex_rug_scanner_mat"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/scanner_arch.png" id="tex_scanner_arch"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/scanner_xray.png" id="tex_scanner_xray"]
+[ext_resource type="Texture2D" path="res://assets/rooms/lobby/sprites/sign_corridor.png" id="tex_sign_corridor"]
+
+[sub_resource type="Gradient" id="Gradient_radial_light"]
+colors = PackedColorArray(1, 1, 1, 0.85, 1, 1, 1, 0)
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_radial_light"]
+gradient = SubResource("Gradient_radial_light")
+width = 160
+height = 160
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+[sub_resource type="CapsuleShape2D" id="Capsule_Arnav"]
+radius = 8.5
+height = 19.0
+[sub_resource type="CircleShape2D" id="Circle_Sensor"]
+radius = 52.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
+bg_color = Color(0.08, 0.07, 0.06, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.84, 0.68, 0.36, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+[sub_resource type="RectangleShape2D" id="Rect_DoorCorridorBlocker"]
+size = Vector2(99.0, 24.0)
+[sub_resource type="RectangleShape2D" id="Rect_CorridorExitTrigger"]
+size = Vector2(91.0, 28.0)
+[sub_resource type="RectangleShape2D" id="Rect_IA_DoorCorridor"]
+size = Vector2(120, 112)
+[sub_resource type="CircleShape2D" id="Circ_Col_Flag"]
+radius = 13.0
+[sub_resource type="CircleShape2D" id="Circ_Col_PlantNorthLeft"]
+radius = 17.0
+[sub_resource type="CircleShape2D" id="Circ_Col_PlantNorthRight"]
+radius = 17.0
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallWest"]
+size = Vector2(46.0, 1024.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallEast"]
+size = Vector2(46.0, 1024.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallNorthLeft"]
+size = Vector2(333.0, 118.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallNorthRight"]
+size = Vector2(1104.0, 118.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_NorthWallFrames"]
+size = Vector2(278.0, 82.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallSouthLeft"]
+size = Vector2(316.0, 262.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallSouthCenter"]
+size = Vector2(904.0, 238.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallSouthRight"]
+size = Vector2(316.0, 262.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_ArchLeft"]
+size = Vector2(13.0, 56.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_ArchRight"]
+size = Vector2(13.0, 56.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_BarrierLeft"]
+size = Vector2(37.0, 40.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_BarrierMid"]
+size = Vector2(70.0, 40.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_BarrierScan"]
+size = Vector2(75.0, 40.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_BarrierRight"]
+size = Vector2(79.0, 40.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_RackBrochure"]
+size = Vector2(101.0, 59.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_Planter"]
+size = Vector2(54.0, 40.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_PlantMidRight"]
+size = Vector2(47.0, 43.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_PlantLowLeft"]
+size = Vector2(55.0, 45.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_PlantLowRight"]
+size = Vector2(62.0, 47.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_PlantSecLeft"]
+size = Vector2(57.0, 42.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_PlantSecRight"]
+size = Vector2(60.0, 42.0)
+
+[node name="Lobby" type="Node2D"]
+script = ExtResource("script_lobby")
+
+[node name="SceneCamera" type="Camera2D" parent="."]
+position = Vector2(560, 420)
+zoom = Vector2(0.95, 0.95)
+limit_left = 0
+limit_top = 0
+limit_right = 1536
+limit_bottom = 1024
+enabled = true
+
+[node name="SpawnFromCorridor" type="Marker2D" parent="."]
+position = Vector2(382.5, 152.0)
+
+[node name="SpawnMainEntrance" type="Marker2D" parent="."]
+position = Vector2(708.0, 742.0)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("tex_bg")
+centered = false
+
+[node name="Floor" type="Sprite2D" parent="."]
+z_index = 1
+texture = ExtResource("tex_floor")
+centered = false
+
+[node name="FloorDecals" type="Node2D" parent="."]
+z_index = 2
+
+[node name="RugEmblem" type="Sprite2D" parent="FloorDecals"]
+position = Vector2(640.0, 378.0)
+texture = ExtResource("tex_rug_emblem")
+centered = false
+
+[node name="RugScannerMat" type="Sprite2D" parent="FloorDecals"]
+position = Vector2(656.0, 766.0)
+texture = ExtResource("tex_rug_scanner_mat")
+centered = false
+
+[node name="SofaRug_1" type="Sprite2D" parent="FloorDecals"]
+position = Vector2(359.0, 385.0)
+texture = ExtResource("tex_sofa_rug")
+centered = false
+
+[node name="SofaRug_2" type="Sprite2D" parent="FloorDecals"]
+position = Vector2(977.0, 385.0)
+texture = ExtResource("tex_sofa_rug")
+centered = false
+
+[node name="Walls" type="Sprite2D" parent="."]
+z_index = 3
+texture = ExtResource("tex_walls")
+centered = false
+
+[node name="WallFixtures" type="Node2D" parent="."]
+z_index = 3
+
+[node name="DoorGlassRecess" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(333.0, 20.0)
+texture = ExtResource("tex_north_glass_recess")
+centered = false
+
+[node name="DoorGlassFrame" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(323.0, 14.0)
+texture = ExtResource("tex_north_glass_frame")
+centered = false
+
+[node name="DoorGlassAnim" type="AnimatedSprite2D" parent="WallFixtures"]
+position = Vector2(333.0, 20.0)
+sprite_frames = ExtResource("frames_north_glass")
+animation = &"closed"
+centered = false
+
+[node name="CorridorExitTrigger" type="Area2D" parent="WallFixtures"]
+position = Vector2(382.5, 106.0)
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="WallFixtures/CorridorExitTrigger"]
+shape = SubResource("Rect_CorridorExitTrigger")
+
+[node name="CabinetFrame" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(607.0, 134.0)
+texture = ExtResource("tex_cabinet_frame")
+centered = false
+
+[node name="CctvLeft" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(78.0, 50.0)
+texture = ExtResource("tex_cctv_left")
+centered = false
+
+[node name="CctvRight" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(1440.0, 63.0)
+texture = ExtResource("tex_cctv_right")
+centered = false
+
+[node name="LampTop_1" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(174.0, 40.0)
+texture = ExtResource("tex_lamp_top")
+centered = false
+
+[node name="LampTop_2" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(516.0, 40.0)
+texture = ExtResource("tex_lamp_top")
+centered = false
+
+[node name="LampTopSmall" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(1011.0, 40.0)
+texture = ExtResource("tex_lamp_top_small")
+centered = false
+
+[node name="PhotoOfficers" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(651.0, 135.0)
+texture = ExtResource("tex_photo_officers")
+centered = false
+
+[node name="PictureBuilding" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(485.0, 135.0)
+texture = ExtResource("tex_picture_building")
+centered = false
+
+[node name="SignCorridor" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(654.0, 48.0)
+texture = ExtResource("tex_sign_corridor")
+centered = false
+
+[node name="Furniture" type="Node2D" parent="."]
+z_index = 4
+y_sort_enabled = true
+
+[node name="BarrierLeft" type="Sprite2D" parent="Furniture"]
+position = Vector2(392.0, 761.0)
+texture = ExtResource("tex_barrier_left")
+centered = false
+offset = Vector2(0, -103.0)
+
+[node name="BarrierMid" type="Sprite2D" parent="Furniture"]
+position = Vector2(602.0, 761.0)
+texture = ExtResource("tex_barrier_mid")
+centered = false
+offset = Vector2(0, -103.0)
+
+[node name="BarrierRight" type="Sprite2D" parent="Furniture"]
+position = Vector2(1073.0, 761.0)
+texture = ExtResource("tex_barrier_right")
+centered = false
+offset = Vector2(0, -103.0)
+
+[node name="BarrierScan" type="Sprite2D" parent="Furniture"]
+position = Vector2(766.0, 761.0)
+texture = ExtResource("tex_barrier_scan")
+centered = false
+offset = Vector2(0, -103.0)
+
+[node name="BoothReception" type="Sprite2D" parent="Furniture"]
+position = Vector2(813.0, 375.0)
+texture = ExtResource("tex_booth_reception")
+centered = false
+offset = Vector2(0, -320.0)
+
+[node name="DeskSecurity" type="Sprite2D" parent="Furniture"]
+position = Vector2(423.0, 780.0)
+texture = ExtResource("tex_desk_security")
+centered = false
+offset = Vector2(0, -137.0)
+
+[node name="Flag" type="Sprite2D" parent="Furniture"]
+position = Vector2(296.0, 330.0)
+texture = ExtResource("tex_flag")
+centered = false
+offset = Vector2(0, -203.0)
+
+[node name="KioskMap" type="Sprite2D" parent="Furniture"]
+position = Vector2(136.0, 752.0)
+texture = ExtResource("tex_kiosk_map")
+centered = false
+offset = Vector2(0, -158.0)
+
+[node name="PlantLowLeft" type="Sprite2D" parent="Furniture"]
+position = Vector2(53.0, 667.0)
+texture = ExtResource("tex_plant_low_left")
+centered = false
+offset = Vector2(0, -128.0)
+
+[node name="PlantLowRight" type="Sprite2D" parent="Furniture"]
+position = Vector2(1399.0, 675.0)
+texture = ExtResource("tex_plant_low_right")
+centered = false
+offset = Vector2(0, -125.0)
+
+[node name="PlantMidRight" type="Sprite2D" parent="Furniture"]
+position = Vector2(1392.0, 511.0)
+texture = ExtResource("tex_plant_mid_right")
+centered = false
+offset = Vector2(0, -117.0)
+
+[node name="PlantNorthLeft" type="Sprite2D" parent="Furniture"]
+position = Vector2(431.0, 257.0)
+texture = ExtResource("tex_plant_north_left")
+centered = false
+offset = Vector2(0, -97.0)
+
+[node name="PlantNorthRight" type="Sprite2D" parent="Furniture"]
+position = Vector2(767.0, 275.0)
+texture = ExtResource("tex_plant_north_right")
+centered = false
+offset = Vector2(0, -132.0)
+
+[node name="PlantSecLeft" type="Sprite2D" parent="Furniture"]
+position = Vector2(327.0, 792.0)
+texture = ExtResource("tex_plant_sec_left")
+centered = false
+offset = Vector2(0, -105.0)
+
+[node name="PlantSecRight" type="Sprite2D" parent="Furniture"]
+position = Vector2(1146.0, 792.0)
+texture = ExtResource("tex_plant_sec_right")
+centered = false
+offset = Vector2(0, -104.0)
+
+[node name="Planter" type="Sprite2D" parent="Furniture"]
+position = Vector2(103.0, 506.0)
+texture = ExtResource("tex_planter")
+centered = false
+offset = Vector2(0, -113.0)
+
+[node name="RackBrochure" type="Sprite2D" parent="Furniture"]
+position = Vector2(172.0, 507.0)
+texture = ExtResource("tex_rack_brochure")
+centered = false
+offset = Vector2(0, -109.0)
+
+[node name="ScannerArch" type="Sprite2D" parent="Furniture"]
+position = Vector2(666.0, 775.0)
+texture = ExtResource("tex_scanner_arch")
+centered = false
+offset = Vector2(0, -157.0)
+
+[node name="ScannerXray" type="Sprite2D" parent="Furniture"]
+position = Vector2(825.0, 789.0)
+texture = ExtResource("tex_scanner_xray")
+centered = false
+offset = Vector2(0, -153.0)
+
+[node name="SofaGroup_1" type="Sprite2D" parent="Furniture"]
+position = Vector2(359.0, 607.0)
+texture = ExtResource("tex_sofa_furniture")
+centered = false
+offset = Vector2(0, -222.0)
+
+[node name="SofaGroup_2" type="Sprite2D" parent="Furniture"]
+position = Vector2(977.0, 607.0)
+texture = ExtResource("tex_sofa_furniture")
+centered = false
+offset = Vector2(0, -222.0)
+
+[node name="Arnav" type="CharacterBody2D" parent="Furniture"]
+position = Vector2(382.5, 152.0)
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("script_arnav")
+move_speed = 160.0
+room_size = Vector2(1536, 1024)
+nav_bounds = Rect2(48, 120, 1440, 662)
+
+[node name="Shadow" type="Sprite2D" parent="Furniture/Arnav"]
+modulate = Color(1, 1, 1, 0.76)
+position = Vector2(0, 1)
+scale = Vector2(0.92, 0.92)
+texture = ExtResource("tex_arnav_shadow")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Furniture/Arnav"]
+position = Vector2(-44.6, -111.0)
+scale = Vector2(0.46, 0.46)
+sprite_frames = ExtResource("frames_arnav")
+animation = &"idle_down"
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Furniture/Arnav"]
+position = Vector2(0, -4)
+rotation = 1.5708
+shape = SubResource("Capsule_Arnav")
+
+[node name="InteractionSensor" type="Area2D" parent="Furniture/Arnav"]
+position = Vector2(0, -4)
+collision_layer = 0
+collision_mask = 8
+
+[node name="Shape" type="CollisionShape2D" parent="Furniture/Arnav/InteractionSensor"]
+shape = SubResource("Circle_Sensor")
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="DoorCorridorBlocker" type="StaticBody2D" parent="Collisions"]
+position = Vector2(382.5, 110.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/DoorCorridorBlocker"]
+shape = SubResource("Rect_DoorCorridorBlocker")
+
+[node name="Col_BoothReception" type="StaticBody2D" parent="Collisions"]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Poly" type="CollisionPolygon2D" parent="Collisions/Col_BoothReception"]
+polygon = PackedVector2Array(814, 110, 814, 296, 892, 374, 1316, 374, 1394, 296, 1394, 110)
+
+[node name="Col_SofaGroup_1" type="StaticBody2D" parent="Collisions"]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Poly" type="CollisionPolygon2D" parent="Collisions/Col_SofaGroup_1"]
+polygon = PackedVector2Array(394, 420, 530, 420, 530, 553, 517, 553, 517, 603, 408, 603, 408, 553, 394, 553)
+
+[node name="Col_SofaGroup_2" type="StaticBody2D" parent="Collisions"]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Poly" type="CollisionPolygon2D" parent="Collisions/Col_SofaGroup_2"]
+polygon = PackedVector2Array(1012, 420, 1148, 420, 1148, 553, 1135, 553, 1135, 603, 1026, 603, 1026, 553, 1012, 553)
+
+[node name="Col_DeskSecurity" type="StaticBody2D" parent="Collisions"]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Poly" type="CollisionPolygon2D" parent="Collisions/Col_DeskSecurity"]
+polygon = PackedVector2Array(478, 656, 544, 656, 544, 688, 597, 688, 597, 777, 425, 777, 425, 688, 478, 688)
+
+[node name="Col_ScannerXray" type="StaticBody2D" parent="Collisions"]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Poly" type="CollisionPolygon2D" parent="Collisions/Col_ScannerXray"]
+polygon = PackedVector2Array(860, 658, 994, 658, 994, 704, 1068, 704, 1068, 780, 1002, 780, 1002, 786, 860, 786, 860, 778, 826, 778, 826, 706, 860, 706)
+
+[node name="Col_KioskMap" type="StaticBody2D" parent="Collisions"]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Poly" type="CollisionPolygon2D" parent="Collisions/Col_KioskMap"]
+polygon = PackedVector2Array(144, 636, 256, 636, 262, 704, 252, 749, 156, 749, 146, 696)
+
+[node name="Col_Flag" type="StaticBody2D" parent="Collisions"]
+position = Vector2(317.0, 315.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_Flag"]
+shape = SubResource("Circ_Col_Flag")
+
+[node name="Col_PlantNorthLeft" type="StaticBody2D" parent="Collisions"]
+position = Vector2(455.0, 240.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_PlantNorthLeft"]
+shape = SubResource("Circ_Col_PlantNorthLeft")
+
+[node name="Col_PlantNorthRight" type="StaticBody2D" parent="Collisions"]
+position = Vector2(790.0, 256.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_PlantNorthRight"]
+shape = SubResource("Circ_Col_PlantNorthRight")
+
+[node name="Col_WallWest" type="StaticBody2D" parent="Collisions"]
+position = Vector2(23.0, 512.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallWest"]
+shape = SubResource("Rect_Col_WallWest")
+
+[node name="Col_WallEast" type="StaticBody2D" parent="Collisions"]
+position = Vector2(1513.0, 512.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallEast"]
+shape = SubResource("Rect_Col_WallEast")
+
+[node name="Col_WallNorthLeft" type="StaticBody2D" parent="Collisions"]
+position = Vector2(166.5, 59.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallNorthLeft"]
+shape = SubResource("Rect_Col_WallNorthLeft")
+
+[node name="Col_WallNorthRight" type="StaticBody2D" parent="Collisions"]
+position = Vector2(984.0, 59.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallNorthRight"]
+shape = SubResource("Rect_Col_WallNorthRight")
+
+[node name="Col_NorthWallFrames" type="StaticBody2D" parent="Collisions"]
+position = Vector2(624.0, 159.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_NorthWallFrames"]
+shape = SubResource("Rect_Col_NorthWallFrames")
+
+[node name="Col_WallSouthLeft" type="StaticBody2D" parent="Collisions"]
+position = Vector2(158.0, 893.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallSouthLeft"]
+shape = SubResource("Rect_Col_WallSouthLeft")
+
+[node name="Col_WallSouthCenter" type="StaticBody2D" parent="Collisions"]
+position = Vector2(768.0, 905.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallSouthCenter"]
+shape = SubResource("Rect_Col_WallSouthCenter")
+
+[node name="Col_WallSouthRight" type="StaticBody2D" parent="Collisions"]
+position = Vector2(1378.0, 893.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallSouthRight"]
+shape = SubResource("Rect_Col_WallSouthRight")
+
+[node name="Col_ArchLeft" type="StaticBody2D" parent="Collisions"]
+position = Vector2(673.5, 742.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_ArchLeft"]
+shape = SubResource("Rect_Col_ArchLeft")
+
+[node name="Col_ArchRight" type="StaticBody2D" parent="Collisions"]
+position = Vector2(744.5, 742.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_ArchRight"]
+shape = SubResource("Rect_Col_ArchRight")
+
+[node name="Col_BarrierLeft" type="StaticBody2D" parent="Collisions"]
+position = Vector2(406.5, 740.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_BarrierLeft"]
+shape = SubResource("Rect_Col_BarrierLeft")
+
+[node name="Col_BarrierMid" type="StaticBody2D" parent="Collisions"]
+position = Vector2(632.0, 740.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_BarrierMid"]
+shape = SubResource("Rect_Col_BarrierMid")
+
+[node name="Col_BarrierScan" type="StaticBody2D" parent="Collisions"]
+position = Vector2(788.5, 740.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_BarrierScan"]
+shape = SubResource("Rect_Col_BarrierScan")
+
+[node name="Col_BarrierRight" type="StaticBody2D" parent="Collisions"]
+position = Vector2(1107.5, 740.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_BarrierRight"]
+shape = SubResource("Rect_Col_BarrierRight")
+
+[node name="Col_RackBrochure" type="StaticBody2D" parent="Collisions"]
+position = Vector2(226.5, 475.5)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_RackBrochure"]
+shape = SubResource("Rect_Col_RackBrochure")
+
+[node name="Col_Planter" type="StaticBody2D" parent="Collisions"]
+position = Vector2(133.0, 484.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_Planter"]
+shape = SubResource("Rect_Col_Planter")
+
+[node name="Col_PlantMidRight" type="StaticBody2D" parent="Collisions"]
+position = Vector2(1417.5, 487.5)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_PlantMidRight"]
+shape = SubResource("Rect_Col_PlantMidRight")
+
+[node name="Col_PlantLowLeft" type="StaticBody2D" parent="Collisions"]
+position = Vector2(85.5, 642.5)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_PlantLowLeft"]
+shape = SubResource("Rect_Col_PlantLowLeft")
+
+[node name="Col_PlantLowRight" type="StaticBody2D" parent="Collisions"]
+position = Vector2(1431.0, 649.5)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_PlantLowRight"]
+shape = SubResource("Rect_Col_PlantLowRight")
+
+[node name="Col_PlantSecLeft" type="StaticBody2D" parent="Collisions"]
+position = Vector2(358.5, 767.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_PlantSecLeft"]
+shape = SubResource("Rect_Col_PlantSecLeft")
+
+[node name="Col_PlantSecRight" type="StaticBody2D" parent="Collisions"]
+position = Vector2(1178.0, 767.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_PlantSecRight"]
+shape = SubResource("Rect_Col_PlantSecRight")
+
+[node name="Interactables" type="Node2D" parent="."]
+
+[node name="IA_DoorCorridor" type="Area2D" parent="Interactables"]
+position = Vector2(382.5, 68.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "door_corridor"
+display_name = "Main Corridor"
+interaction_kind = 1
+prompt_verb = "Enter Main Corridor"
+approach_point = Vector2(382.5, 152.0)
+entry_point = Vector2(382.5, 152.0)
+exit_point = Vector2(382.5, 152.0)
+face_dir = "up"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_DoorCorridor"]
+shape = SubResource("Rect_IA_DoorCorridor")
+
+[node name="Lighting" type="Node2D" parent="."]
+z_index = 10
+
+[node name="AmbientModulate" type="CanvasModulate" parent="Lighting"]
+color = Color(0.98, 0.98, 0.99, 1)
+
+[node name="Lights" type="Node2D" parent="Lighting"]
+
+[node name="LightCorridorSpill" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(382.5, 131.0)
+enabled = false
+color = Color(1.0, 0.80, 0.44, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.65
+
+[node name="LightNorthGlass" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(382.5, 74.0)
+color = Color(0.40, 0.74, 1.0, 1)
+energy = 0.22
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.6
+
+[node name="LightReceptionGlow" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(1105.0, 340.0)
+color = Color(1.0, 0.78, 0.38, 1)
+energy = 0.24
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 2.6
+
+[node name="LightMainEntranceBlue" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(768.0, 860.0)
+color = Color(0.38, 0.72, 1.0, 1)
+energy = 0.20
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 2.2
+
+[node name="LightXrayBlue" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(945.0, 678.0)
+color = Color(0.34, 0.76, 1.0, 1)
+energy = 0.18
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.15
+
+[node name="LightCenterEmblem" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(764.0, 488.0)
+color = Color(1.0, 0.82, 0.46, 1)
+energy = 0.14
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 2.4
+
+[node name="LightSconceWest1" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(60.0, 445.0)
+color = Color(1.0, 0.74, 0.36, 1)
+energy = 0.18
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.4
+
+[node name="LightSconceEast1" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(1476.0, 445.0)
+color = Color(1.0, 0.74, 0.36, 1)
+energy = 0.18
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.4
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="PromptPill" type="PanelContainer" parent="HudLayer"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -145.0
+offset_top = 12.0
+offset_right = 145.0
+offset_bottom = 38.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
+
+[node name="PromptMargin" type="MarginContainer" parent="HudLayer/PromptPill"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 4
+
+[node name="PromptLabel" type="Label" parent="HudLayer/PromptPill/PromptMargin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.90, 0.76, 1)
+theme_override_font_sizes/font_size = 12
+text = "Press E to Enter Main Corridor"
+horizontal_alignment = 1

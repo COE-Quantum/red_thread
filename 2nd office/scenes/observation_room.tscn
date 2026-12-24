@@ -1,0 +1,531 @@
+[gd_scene load_steps=52 format=3]
+
+[ext_resource type="Script" path="res://scripts/rooms/ObservationRoom.cs" id="script_obs"]
+[ext_resource type="Script" path="res://scripts/core/OfficeInteractable.cs" id="script_interactable"]
+[ext_resource type="Script" path="res://scripts/core/ArnavController.cs" id="script_arnav"]
+[ext_resource type="SpriteFrames" path="res://resources/arnav_sprite_frames.tres" id="frames_arnav"]
+[ext_resource type="SpriteFrames" path="res://resources/observation_door_frames.tres" id="frames_obs_door"]
+[ext_resource type="Texture2D" path="res://assets/characters/arnav/arnav_shadow.png" id="tex_arnav_shadow"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/room/background.png" id="tex_bg"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/room/floor.png" id="tex_floor"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/room/walls.png" id="tex_walls"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/door_obs_frame.png" id="tex_obs_frame"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/door_obs_recess.png" id="tex_obs_recess"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/cabinet_printer.png" id="tex_cabinet_printer"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/cctv.png" id="tex_cctv"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/chair_console_1.png" id="tex_chair_console_1"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/chair_console_2.png" id="tex_chair_console_2"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/chair_desk.png" id="tex_chair_desk"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/clock_wall.png" id="tex_clock_wall"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/console_long.png" id="tex_console_long"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/desk_monitors.png" id="tex_desk_monitors"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/fire_ext_obs.png" id="tex_fire_ext_obs"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/keypad.png" id="tex_keypad"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/lamp_warm.png" id="tex_lamp_warm"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/plant_obs_1.png" id="tex_plant_obs_1"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/rack_audio.png" id="tex_rack_audio"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/sign_cib.png" id="tex_sign_cib"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/sign_observation.png" id="tex_sign_observation"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/speaker.png" id="tex_speaker"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/vent.png" id="tex_vent"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/vent_top.png" id="tex_vent_top"]
+
+[sub_resource type="Gradient" id="Gradient_radial_light"]
+colors = PackedColorArray(1, 1, 1, 0.85, 1, 1, 1, 0)
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_radial_light"]
+gradient = SubResource("Gradient_radial_light")
+width = 160
+height = 160
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+[sub_resource type="CapsuleShape2D" id="Capsule_Arnav"]
+radius = 9.0
+height = 20.0
+[sub_resource type="CircleShape2D" id="Circle_Sensor"]
+radius = 52.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
+bg_color = Color(0.08, 0.07, 0.06, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.84, 0.68, 0.36, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+[sub_resource type="RectangleShape2D" id="Rect_ObsDoorBlocker"]
+size = Vector2(56.0, 26.0)
+[sub_resource type="RectangleShape2D" id="Rect_ObsExitTrigger"]
+size = Vector2(52.0, 24.0)
+[sub_resource type="RectangleShape2D" id="Rect_IA_Door"]
+size = Vector2(76, 145)
+[sub_resource type="RectangleShape2D" id="Rect_IA_Keypad"]
+size = Vector2(28, 36)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallNorthLeft"]
+size = Vector2(347.0, 150.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallNorthRight"]
+size = Vector2(156.0, 150.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallSouth"]
+size = Vector2(559.0, 86.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallWest"]
+size = Vector2(34.0, 744.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_WallEast"]
+size = Vector2(38.0, 744.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_ConsoleLong"]
+size = Vector2(54.0, 385.0)
+[sub_resource type="CapsuleShape2D" id="Cap_Col_ChairConsole1"]
+radius = 23.0
+height = 62.0
+[sub_resource type="CapsuleShape2D" id="Cap_Col_ChairConsole2"]
+radius = 23.0
+height = 64.0
+[sub_resource type="RectangleShape2D" id="Rect_Col_RackAudio"]
+size = Vector2(163.0, 72.0)
+[sub_resource type="RectangleShape2D" id="Rect_Col_DeskMonitors"]
+size = Vector2(185.0, 98.0)
+[sub_resource type="CircleShape2D" id="Circ_Col_ChairDesk"]
+radius = 22.0
+[sub_resource type="RectangleShape2D" id="Rect_Col_CabinetPrinter"]
+size = Vector2(139.0, 90.0)
+[sub_resource type="CircleShape2D" id="Circ_Col_PlantObs1"]
+radius = 15.0
+
+[node name="ObservationRoom" type="Node2D"]
+script = ExtResource("script_obs")
+
+[node name="SceneCamera" type="Camera2D" parent="."]
+position = Vector2(279.5, 372)
+zoom = Vector2(1.1, 1.1)
+enabled = true
+
+[node name="SpawnFromCorridor" type="Marker2D" parent="."]
+position = Vector2(377.0, 176.0)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("tex_bg")
+centered = false
+
+[node name="Floor" type="Sprite2D" parent="."]
+z_index = 1
+texture = ExtResource("tex_floor")
+centered = false
+
+[node name="Walls" type="Sprite2D" parent="."]
+z_index = 2
+texture = ExtResource("tex_walls")
+centered = false
+
+[node name="WallFixtures" type="Node2D" parent="."]
+z_index = 3
+
+[node name="DoorObsRecess" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(347.0, 18.0)
+texture = ExtResource("tex_obs_recess")
+centered = false
+
+[node name="DoorObsFrame" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(339.0, 5.0)
+texture = ExtResource("tex_obs_frame")
+centered = false
+
+[node name="DoorObsHinge" type="Node2D" parent="WallFixtures"]
+z_index = 3
+z_as_relative = false
+position = Vector2(347.0, 18.0)
+
+[node name="DoorObsAnim" type="AnimatedSprite2D" parent="WallFixtures/DoorObsHinge"]
+position = Vector2(-14.0, -28.0)
+sprite_frames = ExtResource("frames_obs_door")
+animation = &"closed"
+centered = false
+
+[node name="CorridorExitTrigger" type="Area2D" parent="WallFixtures/DoorObsHinge"]
+position = Vector2(28.0, 109.0)
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="WallFixtures/DoorObsHinge/CorridorExitTrigger"]
+shape = SubResource("Rect_ObsExitTrigger")
+
+[node name="Cctv" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(39.0, 40.0)
+texture = ExtResource("tex_cctv")
+centered = false
+
+[node name="ClockWall" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(256.0, 81.0)
+texture = ExtResource("tex_clock_wall")
+centered = false
+
+[node name="FireExtObs" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(489.0, 68.0)
+texture = ExtResource("tex_fire_ext_obs")
+centered = false
+
+[node name="Keypad" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(316.0, 85.0)
+texture = ExtResource("tex_keypad")
+centered = false
+
+[node name="LampWarm_1" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(187.0, 45.0)
+texture = ExtResource("tex_lamp_warm")
+centered = false
+
+[node name="LampWarm_2" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(235.0, 689.0)
+texture = ExtResource("tex_lamp_warm")
+centered = false
+
+[node name="SignCib" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(164.0, 85.0)
+texture = ExtResource("tex_sign_cib")
+centered = false
+
+[node name="SignObservation" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(235.0, 124.0)
+texture = ExtResource("tex_sign_observation")
+centered = false
+
+[node name="Speaker" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(120.0, 91.0)
+texture = ExtResource("tex_speaker")
+centered = false
+
+[node name="Vent" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(121.0, 692.0)
+texture = ExtResource("tex_vent")
+centered = false
+
+[node name="VentTop" type="Sprite2D" parent="WallFixtures"]
+position = Vector2(121.0, 43.0)
+texture = ExtResource("tex_vent_top")
+centered = false
+
+[node name="Furniture" type="Node2D" parent="."]
+z_index = 4
+y_sort_enabled = true
+
+[node name="CabinetPrinter" type="Sprite2D" parent="Furniture"]
+position = Vector2(379.0, 646.0)
+texture = ExtResource("tex_cabinet_printer")
+centered = false
+offset = Vector2(0, -130.0)
+
+[node name="ChairConsole1" type="Sprite2D" parent="Furniture"]
+position = Vector2(167.0, 361.0)
+texture = ExtResource("tex_chair_console_1")
+centered = false
+offset = Vector2(0, -100.0)
+
+[node name="ChairConsole2" type="Sprite2D" parent="Furniture"]
+position = Vector2(167.0, 501.0)
+texture = ExtResource("tex_chair_console_2")
+centered = false
+offset = Vector2(0, -104.0)
+
+[node name="ChairDesk" type="Sprite2D" parent="Furniture"]
+position = Vector2(379.0, 540.0)
+texture = ExtResource("tex_chair_desk")
+centered = false
+offset = Vector2(0, -74.0)
+
+[node name="ConsoleLong" type="Sprite2D" parent="Furniture"]
+position = Vector2(114.0, 587.0)
+texture = ExtResource("tex_console_long")
+centered = false
+offset = Vector2(0, -404.0)
+
+[node name="DeskMonitors" type="Sprite2D" parent="Furniture"]
+position = Vector2(329.0, 520.0)
+texture = ExtResource("tex_desk_monitors")
+centered = false
+offset = Vector2(0, -152.0)
+
+[node name="PlantObs1" type="Sprite2D" parent="Furniture"]
+position = Vector2(321.0, 645.0)
+texture = ExtResource("tex_plant_obs_1")
+centered = false
+offset = Vector2(0, -89.0)
+
+[node name="RackAudio" type="Sprite2D" parent="Furniture"]
+position = Vector2(356.0, 364.0)
+texture = ExtResource("tex_rack_audio")
+centered = false
+offset = Vector2(0, -117.0)
+
+[node name="Arnav" type="CharacterBody2D" parent="Furniture"]
+position = Vector2(377.0, 176.0)
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("script_arnav")
+move_speed = 148.0
+room_size = Vector2(559, 744)
+nav_bounds = Rect2(36, 150, 484, 506)
+
+[node name="Shadow" type="Sprite2D" parent="Furniture/Arnav"]
+modulate = Color(1, 1, 1, 0.78)
+position = Vector2(0, 1)
+texture = ExtResource("tex_arnav_shadow")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Furniture/Arnav"]
+position = Vector2(-48.5, -120.7)
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("frames_arnav")
+animation = &"idle_down"
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Furniture/Arnav"]
+position = Vector2(0, -4)
+rotation = 1.5708
+shape = SubResource("Capsule_Arnav")
+
+[node name="InteractionSensor" type="Area2D" parent="Furniture/Arnav"]
+position = Vector2(0, -4)
+collision_layer = 0
+collision_mask = 8
+
+[node name="Shape" type="CollisionShape2D" parent="Furniture/Arnav/InteractionSensor"]
+shape = SubResource("Circle_Sensor")
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="DoorObsBlocker" type="StaticBody2D" parent="Collisions"]
+position = Vector2(375.0, 133.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/DoorObsBlocker"]
+shape = SubResource("Rect_ObsDoorBlocker")
+
+[node name="Col_ObservationGlass" type="StaticBody2D" parent="Collisions"]
+collision_mask = 0
+
+[node name="Poly" type="CollisionPolygon2D" parent="Collisions/Col_ObservationGlass"]
+polygon = PackedVector2Array(34, 158, 98, 104, 110, 104, 110, 560, 34, 642)
+
+[node name="Col_WallNorthLeft" type="StaticBody2D" parent="Collisions"]
+position = Vector2(173.5, 75.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallNorthLeft"]
+shape = SubResource("Rect_Col_WallNorthLeft")
+
+[node name="Col_WallNorthRight" type="StaticBody2D" parent="Collisions"]
+position = Vector2(481.0, 75.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallNorthRight"]
+shape = SubResource("Rect_Col_WallNorthRight")
+
+[node name="Col_WallSouth" type="StaticBody2D" parent="Collisions"]
+position = Vector2(279.5, 701.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallSouth"]
+shape = SubResource("Rect_Col_WallSouth")
+
+[node name="Col_WallWest" type="StaticBody2D" parent="Collisions"]
+position = Vector2(17.0, 372.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallWest"]
+shape = SubResource("Rect_Col_WallWest")
+
+[node name="Col_WallEast" type="StaticBody2D" parent="Collisions"]
+position = Vector2(540.0, 372.0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_WallEast"]
+shape = SubResource("Rect_Col_WallEast")
+
+[node name="Col_ConsoleLong" type="StaticBody2D" parent="Collisions"]
+position = Vector2(141.0, 392.5)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_ConsoleLong"]
+shape = SubResource("Rect_Col_ConsoleLong")
+
+[node name="Col_ChairConsole1" type="StaticBody2D" parent="Collisions"]
+position = Vector2(195.0, 323.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_ChairConsole1"]
+shape = SubResource("Cap_Col_ChairConsole1")
+
+[node name="Col_ChairConsole2" type="StaticBody2D" parent="Collisions"]
+position = Vector2(195.0, 460.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_ChairConsole2"]
+shape = SubResource("Cap_Col_ChairConsole2")
+
+[node name="Col_RackAudio" type="StaticBody2D" parent="Collisions"]
+position = Vector2(439.5, 326.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_RackAudio"]
+shape = SubResource("Rect_Col_RackAudio")
+
+[node name="Col_DeskMonitors" type="StaticBody2D" parent="Collisions"]
+position = Vector2(428.5, 465.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_DeskMonitors"]
+shape = SubResource("Rect_Col_DeskMonitors")
+
+[node name="Col_ChairDesk" type="StaticBody2D" parent="Collisions"]
+position = Vector2(408.0, 518.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_ChairDesk"]
+shape = SubResource("Circ_Col_ChairDesk")
+
+[node name="Col_CabinetPrinter" type="StaticBody2D" parent="Collisions"]
+position = Vector2(451.5, 611.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_CabinetPrinter"]
+shape = SubResource("Rect_Col_CabinetPrinter")
+
+[node name="Col_PlantObs1" type="StaticBody2D" parent="Collisions"]
+position = Vector2(349.0, 628.0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Col_PlantObs1"]
+shape = SubResource("Circ_Col_PlantObs1")
+
+[node name="Interactables" type="Node2D" parent="."]
+
+[node name="IA_DoorObservationExit" type="Area2D" parent="Interactables"]
+position = Vector2(377.0, 77.5)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "door_observation_exit"
+display_name = "Corridor Door (R-302)"
+interaction_kind = 1
+prompt_verb = "Return to Corridor"
+approach_point = Vector2(377.0, 176.0)
+entry_point = Vector2(377.0, 176.0)
+exit_point = Vector2(377.0, 176.0)
+face_dir = "up"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_DoorObservationExit"]
+shape = SubResource("Rect_IA_Door")
+
+[node name="IA_KeypadObservation" type="Area2D" parent="Interactables"]
+position = Vector2(326.0, 99.0)
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("script_interactable")
+object_id = "keypad_observation"
+display_name = "R-302 Keypad"
+interaction_kind = 2
+prompt_verb = "Lock Door"
+approach_point = Vector2(326.0, 176.0)
+entry_point = Vector2(326.0, 176.0)
+exit_point = Vector2(326.0, 176.0)
+face_dir = "up"
+anim_style = "touch"
+
+[node name="Shape" type="CollisionShape2D" parent="Interactables/IA_KeypadObservation"]
+shape = SubResource("Rect_IA_Keypad")
+
+[node name="Lighting" type="Node2D" parent="."]
+z_index = 10
+
+[node name="AmbientModulate" type="CanvasModulate" parent="Lighting"]
+color = Color(0.98, 0.99, 1.0, 1)
+
+[node name="Lights" type="Node2D" parent="Lighting"]
+
+[node name="LightKeypadObs" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(326.0, 99.0)
+color = Color(0.32, 1.0, 0.46, 1)
+energy = 0.20
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 0.22
+
+[node name="LightDoorSpill" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(377.0, 164.0)
+enabled = false
+color = Color(1.0, 0.78, 0.44, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.15
+
+[node name="LightMonitors_1" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(422.5, 410.0)
+color = Color(0.38, 0.74, 1.0, 1)
+energy = 0.20
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.35
+
+[node name="LightRack_1" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(435.5, 323.1)
+color = Color(0.28, 0.88, 0.72, 1)
+energy = 0.14
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 0.95
+
+[node name="LightWarm_1" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(231.5, 63.0)
+color = Color(1.0, 0.80, 0.44, 1)
+energy = 0.22
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.5
+
+[node name="LightWarm_2" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(279.5, 707.0)
+color = Color(1.0, 0.80, 0.44, 1)
+energy = 0.22
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.5
+
+[node name="LightConsole_1" type="PointLight2D" parent="Lighting/Lights"]
+position = Vector2(138.0, 385.0)
+color = Color(0.45, 0.75, 1.0, 1)
+energy = 0.14
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 1.4
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="PromptPill" type="PanelContainer" parent="HudLayer"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -145.0
+offset_top = 12.0
+offset_right = 145.0
+offset_bottom = 38.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
+
+[node name="PromptMargin" type="MarginContainer" parent="HudLayer/PromptPill"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 4
+
+[node name="PromptLabel" type="Label" parent="HudLayer/PromptPill/PromptMargin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.90, 0.76, 1)
+theme_override_font_sizes/font_size = 12
+text = "Press E to Return to Corridor"
+horizontal_alignment = 1
