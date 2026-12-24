@@ -42,7 +42,6 @@ from shared.contracts.accusation import (
     Accusation,
     AccusationVerdict,
 )
-from src.case_engine.accusation_evaluator import AccusationEvaluator
 
 __all__ = ["GameService"]
 
@@ -304,9 +303,7 @@ class GameService:
                     "Only discovered clues can support an accusation",
                 )
 
-            evaluator = AccusationEvaluator.from_engine(runtime.engine)
-
-            debrief = evaluator.evaluate(
+            debrief = runtime.require_evaluator().evaluate(
                 Accusation(
                     suspect_id,
                     motive_id,

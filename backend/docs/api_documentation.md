@@ -34,7 +34,7 @@ Everything except dialogue works without it. `GET /health/ready` reports the LLM
 | `API_LLM_CONCURRENCY` | `2` | Simultaneous LLM generations across all players (JSON and streamed turns together) |
 | `API_LLM_WARMUP` | `true` | Load the model in the background at startup and when a session is created, so the first question is not a cold start |
 | `API_DIALOGUE_STREAMING` | `true` | Serve `POST /sessions/{id}/dialogue/stream` (SSE) |
-| `API_REPLY_VALIDATION` | `false` | Sprint 3 reply checks (grounding, hidden knowledge by stage, confessions, prompt leaks; unauthorized citations reject the reply) on both dialogue endpoints, and per-character fallback lines from `case_data/<case>/fallback_lines.json`. Off: replies and prompts are exactly as before. See `docs/llm_pipeline.md` §3.2 |
+| `API_REPLY_VALIDATION` | `true` | Sprint 3 reply checks (grounding, hidden knowledge by stage, confessions, prompt leaks; unauthorized citations reject the reply) on both dialogue endpoints, and per-character fallback lines from `case_data/<case>/fallback_lines.json`. `false`: only the basic checks run, unauthorized citations are stripped and the built-in fallback lines are used. See `docs/llm_pipeline.md` §3.2 |
 | `API_INTERVIEW_MIN_TURNS` | `1` | NPC replies required before an interview can be completed |
 | `API_MAX_BODY_BYTES` | `16384` | Larger request bodies get `413` |
 | `API_CASE_IDS` | all cases in `case_data/` | Restrict which cases load |
@@ -84,7 +84,7 @@ Each response carries `request_id` and the `X-Request-ID` header. A client may s
 * Sessions are isolated from each other (separate state, history and progress).
 
 ### Optimistic concurrency
-Every session state carries a `revision`. Mutating calls (`dialogue`, `discover`, `interviews/.../complete`)
+Every session state carries a `revision`. Mutating calls (`dialogue`, `discover`, `interviews/.../complete`, `accuse`)
 accept an optional `expected_revision`. If it differs from the stored revision the call fails with
 `409 REVISION_CONFLICT` and **nothing is changed** (for dialogue, the LLM is not even called).
 `PUT notes` also takes `expected_revision`, plus its own `expected_notes_revision` (see Notes below).
@@ -92,7 +92,8 @@ accept an optional `expected_revision`. If it differs from the stored revision t
 ### Information boundary
 Responses are built from explicit allow-list models. The API never returns: hidden/secret facts,
 NPC knowledge, unrevealed clue text, clue `reliability`, `related_fact_ids`, prompts, LLM metrics,
-progression markers or the solution. Details of what is public:
+progression markers or the solution. The one exception is the accusation report once the game is over
+(see Accusation and resolution). Details of what is public:
 
 | Endpoint | What is returned |
 |---|---|
@@ -117,16 +118,17 @@ Case authors must gate any spoiler fact (stage, clue link or NPC secret); un-gat
 | 405 / 413 | Wrong method / body too large |
 | 409 | `REVISION_CONFLICT`, `NOTES_REVISION_CONFLICT`, `DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `GAME_NOT_ACTIVE` |
 | 422 | `REQUEST_VALIDATION_ERROR` (details list `field: reason`) |
-| 500 | `INTERNAL_ERROR` (no stack traces, paths or internals are ever returned) |
+| 500 | `RESOLUTION_UNAVAILABLE` (the case's `resolution.json` is missing or invalid), `SESSION_STATE_INVALID`, `INTERNAL_ERROR` (no stack traces, paths or internals are ever returned) |
 | 503 | `NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED` |
 
 
 ### Error codes
-`SESSION_NOT_FOUND`, `CASE_NOT_FOUND`, `NPC_NOT_FOUND`, `CLUE_NOT_FOUND`, `ROUTE_NOT_FOUND`,
+`SESSION_NOT_FOUND`, `CASE_NOT_FOUND`, `NPC_NOT_FOUND`, `CLUE_NOT_FOUND`, `RESOURCE_NOT_FOUND`, `ROUTE_NOT_FOUND`,
 `METHOD_NOT_ALLOWED`, `CLUE_LOCKED`, `CLUE_NOT_DISCOVERED`, `ACCESS_DENIED`, `REVISION_CONFLICT`,
 `NOTES_REVISION_CONFLICT`, `DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `GAME_NOT_ACTIVE`,
 `STATE_CONFLICT`, `INVALID_JSON`, `INVALID_REQUEST`, `REQUEST_VALIDATION_ERROR`, `PAYLOAD_TOO_LARGE`,
-`NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED`, `SESSION_STATE_INVALID`, `INTERNAL_ERROR`.
+`NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED`, `RESOLUTION_UNAVAILABLE`,
+`SESSION_STATE_INVALID`, `INTERNAL_ERROR`.
 
 ---
 
@@ -160,6 +162,7 @@ curl $BASE/health/ready
 | GET | `/cases/{case_id}/clues` | `{items:[{clue_id,title,clue_type,source}],count}`: start-of-case clues, no descriptions |
 | GET | `/cases/{case_id}/facts` | `{items:[{fact_id,statement,category}],count}`: public background only |
 | GET | `/cases/{case_id}/timeline` | `{items:[{event_id,time_text,certainty,description,involved_suspect_ids}],count}`: backstory only; declared order, **not** a verified chronology |
+| GET | `/cases/{case_id}/motive-options` | `{items:[{motive_id,text}],count}`: motives to choose from in an accusation; does not say which are right |
 
 ```bash
 curl $BASE/cases/case_001
@@ -325,6 +328,43 @@ discoveries and interviews.
 `API_INTERVIEW_MIN_TURNS` times in this session, otherwise `409 INTERVIEW_NOT_READY`. Stage 3 and the
 witness-statement clues depend on completed interviews.
 
+### Accusation and resolution
+
+| Method | Path | Result |
+|---|---|---|
+| POST | `/sessions/{id}/accuse` | evaluates an accusation and returns the report |
+| GET | `/sessions/{id}/resolution` | the report of the latest accusation; `404 RESOURCE_NOT_FOUND` before the first one |
+
+POST body: `{suspect_id, motive_id, supporting_clue_ids, expected_revision?}`. `motive_id` comes from
+`GET /cases/{case_id}/motive-options`. The clues must already be discovered and listed once each. An accusation can be
+made at any stage.
+
+The verdict comes only from the case's `resolution.json`; the LLM is not involved.
+
+| Verdict | When | Score | Session `status` |
+|---|---|---|---|
+| `perfect_conviction` | right suspect, accepted motive, every essential clue | 100 | `completed` |
+| `incomplete_case` | right suspect, but the motive is wrong or essential clues are missing | 40, plus 30 for the motive and up to 30 for the essential clues | `active`; `failed` on the third attempt |
+| `wrongful_accusation` | wrong suspect | 0 | `failed` |
+
+* While the session stays `active`, the report has only `explanation` ("Your case isn't strong enough yet."), `status`,
+  `revision` and empty `timeline` and `revealed_facts`; the verdict and score fields are left out. The player can keep
+  investigating and accuse again.
+* When the session ends, the report has everything: `verdict`, `score`, `max_score`, `culprit_correct`, `motive_correct`,
+  `submitted_essential_clue_ids`, `missing_essential_clue_ids`, `explanation`, the full `timeline` and `revealed_facts`.
+* After the end, dialogue, discoveries and further accusations answer `409 GAME_NOT_ACTIVE`. Reading the session, its
+  history and resolution still works, and notes can still be saved.
+* A counted accusation raises the session `revision` by 1. A refused one changes nothing and uses no attempt.
+* Errors: unknown suspect or motive `404 RESOURCE_NOT_FOUND`, undiscovered clue `403 CLUE_NOT_DISCOVERED`, repeated clue
+  `422 REQUEST_VALIDATION_ERROR`, stale revision `409 REVISION_CONFLICT`.
+
+```bash
+curl $BASE/cases/case_001/motive-options
+curl -X POST $BASE/sessions/$SID/accuse -H 'Content-Type: application/json' \
+  -d '{"suspect_id":"suspect_001","motive_id":"motive_inheritance_dispute","supporting_clue_ids":["clue_001"]}'
+curl $BASE/sessions/$SID/resolution
+```
+
 ---
 
 ## 4. Frontend integration guide
@@ -368,6 +408,9 @@ async function api(path, { method = "GET", body, timeoutMs = 20000 } = {}) {
    or `/progression` for HUD data.
 9. **Resume**: on load, read the stored `session_id`; `GET /sessions/{id}`. On `404 SESSION_NOT_FOUND` (deleted or backend restarted)
    clear it and go to step 4. Rebuild chat from `GET /sessions/{id}/history`.
+10. **Accuse**: fill the motive list from `GET /cases/{case_id}/motive-options`, then `POST /sessions/{id}/accuse`. If `status` is still
+    `active`, let the player continue; otherwise show the report. On resume with `status` `completed` or `failed`, load it from
+    `GET /sessions/{id}/resolution`.
 
 CORS: start the backend with `API_CORS_ORIGINS=<your frontend origin>`. The `X-Request-ID` response header is exposed to the browser.
 
@@ -385,7 +428,6 @@ See `architecture.md` for the module layout, game rules and the dialogue turn in
 * **One case exists** (`case_001`). Several cases are supported (each gets its own store) but untested with real data.
 * **No session-aware timeline or facts.** The data has no notion of "facts the player knows" (unlocked facts are what an NPC
   *may* say, including secrets), so exposing them would leak the solution. Only public backstory is returned.
-* **No accusation / game-over endpoint**: no such logic exists in the backend. Sessions are never marked `completed`.
 * **No idempotency keys**: retrying a POST dialogue after a lost response may create a second turn.
 * Request-size guard relies on `Content-Length`; put a reverse proxy in front for chunked uploads in production.
 * `current_suspect_id` is never updated by the API (always `null`); the client tracks the active NPC.

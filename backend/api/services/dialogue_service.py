@@ -84,7 +84,7 @@ class DialogueService:
         engine: Any | None,
         timeout_s: float,
         concurrency: int = 2,
-        reply_validation: bool = False,
+        reply_validation: bool = True,
     ) -> None:
         self._registry = registry
         self._guards = guards
@@ -380,7 +380,7 @@ def _reply_guard(
     unlocked = set(runtime.authorization.unlocked_fact_ids(state))
     hidden = {f.fact_id for f in facts if f.fact_id not in unlocked} | set(prepared.concealed_fact_ids)
     try:
-        terms = load_guard_terms(runtime.case_id, known_fact_ids=case.fact_ids)
+        terms = load_guard_terms(runtime.case_id, case.fact_ids, runtime.data_root)
     except ContractValidationError as exc:
         log.error("Guard terms for %s unusable: %s", runtime.case_id, exc)
         return unusable_reply_guard(f"guard terms unusable: {exc}")
@@ -411,6 +411,7 @@ def _reply_guard(
         critical_statements=tuple(
             f.statement for f in facts if f.fact_id in hidden and f.importance == "critical"
         ),
+        player_question=request.player_message,
     )
 
 

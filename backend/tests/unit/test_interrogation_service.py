@@ -6,7 +6,9 @@ import unittest
 from typing import Any, Iterator
 from unittest.mock import patch
 
-from src.llm.reply_checks import build_reply_guard
+from src.llm.reply_checks import (
+    INVALID_JSON, OUT_OF_CHARACTER, PROMPT_LEAK, UNAUTHORISED_CITATION, build_reply_guard,
+)
 
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest
 from shared.contracts.suspect import Suspect
@@ -156,12 +158,7 @@ class InterrogationServiceTests(unittest.TestCase):
 )
 
         self.assertTrue(response.is_fallback)
-        self.assertTrue(
-            any(
-                reason.startswith("fact_verification:UNAUTHORISED_CITATION")
-                for reason in response.rejection_reasons
-            )
-        )
+        self.assertIn(UNAUTHORISED_CITATION, response.problems)
 
     def test_unauthorized_citations_are_stripped_when_validation_disabled(self) -> None:
         engine = MockEngine()
@@ -225,12 +222,7 @@ class InterrogationServiceTests(unittest.TestCase):
 )
 
         self.assertTrue(response.is_fallback)
-        self.assertTrue(
-            any(
-                reason.startswith("schema:SCHEMA_PARSE_ERROR")
-                for reason in response.rejection_reasons
-            )
-        )
+        self.assertIn(INVALID_JSON, response.problems)
 
     def test_malformed_json_is_rejected_when_validation_disabled(self) -> None:
         malformed_json = (
@@ -272,18 +264,10 @@ class InterrogationServiceTests(unittest.TestCase):
         self.assertEqual(response.draft.cited_fact_ids, ())
         self.assertEqual(response.draft.cited_clue_ids, ())
 
-        self.assertTrue(
-            any(
-                reason.startswith("schema:SCHEMA_PARSE_ERROR")
-                for reason in response.rejection_reasons
-            )
-        )
+        self.assertIn(INVALID_JSON, response.problems)
 
     def test_hostile_problems_select_hostile_fallback(self) -> None:
-        for reason in (
-            "OUT_OF_CHARACTER: Reply breaks character.",
-            "PROMPT_LEAK: Reply exposes internal instructions.",
-        ):
+        for reason in (OUT_OF_CHARACTER, PROMPT_LEAK):
             with self.subTest(reason=reason):
                 self.assertEqual(
                     _fallback_category([reason]),
