@@ -339,6 +339,10 @@ POST body: `{suspect_id, motive_id, supporting_clue_ids, expected_revision?}`. `
 `GET /cases/{case_id}/motive-options`. The clues must already be discovered and listed once each. An accusation can be
 made at any stage.
 
+For `case_001`, `/sessions/{id}/accuse` also accepts `entity_puppeteer` as `suspect_id`.
+The Puppeteer is an accusation target, not an interviewable NPC: `GET /cases/{case_id}/suspects`
+does not list him, and `entity_puppeteer` cannot be used as `npc_id` in either dialogue endpoint.
+
 The verdict comes only from the case's `resolution.json`; the LLM is not involved.
 
 | Verdict | When | Score | Session `status` |

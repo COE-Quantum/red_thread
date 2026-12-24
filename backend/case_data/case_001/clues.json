@@ -355,10 +355,10 @@
   {
     "clue_id": "clue_025",
     "case_id": "case_001",
-    "title": "Anaya?s Private Voice Memo",
+    "title": "Anaya's Private Voice Memo",
     "description": "In a private voice memo recorded after her visit, Anaya says the familiar voice belonged to someone she used to date. The memo does not name him or establish that she witnessed the murder.",
     "clue_type": "digital_evidence",
-    "source": "Anaya?s voice memo, supplied during the investigation",
+    "source": "Anaya's voice memo, supplied during the investigation",
     "related_fact_ids": [
       "fact_019",
       "fact_020"
