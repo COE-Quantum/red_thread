@@ -37,7 +37,7 @@ from src.llm.reply_checks import (
 from src.progression import PreparedDialogueTurn
 
 from ..envelope import failure_body, success_body
-from ..errors import ApiError, translate_domain_error
+from ..errors import ApiError, revision_conflict, translate_domain_error
 from ..presenters import conversation_id, present_state
 from ..schemas.responses import DialogueData, DialogueTurnInfo
 from .guards import SessionGuards
@@ -84,7 +84,7 @@ class DialogueService:
         engine: Any | None,
         timeout_s: float,
         concurrency: int = 2,
-        reply_validation: bool = False,
+        reply_validation: bool = True,
     ) -> None:
         self._registry = registry
         self._guards = guards
@@ -223,10 +223,12 @@ class DialogueService:
             if result.is_fallback:
                 log.warning(
                     "dialogue %s used fallback after %d attempt(s): %s",
-                    request_id, result.attempts, result.fallback_reason,
+                    request_id, result.attempts, result.reason_codes,
                 )
             yield _sse("done", success_body(request_id, self._commit(turn, result)))
         except ApiError as exc:
+            if exc.status_code >= 500:  # sent inside a 200 stream, so nothing else reports it
+                log.error("dialogue stream %s failed: %s", request_id, exc.code)
             yield _sse("error", failure_body(request_id, exc.code, exc.message, exc.details))
         except RedThreadError as exc:
             err = translate_domain_error(exc)
@@ -252,15 +254,12 @@ class DialogueService:
         case = runtime.engine.case
         if not case.has_suspect(npc_id):
             raise ApiError(404, "NPC_NOT_FOUND", "The requested NPC does not exist")
-        if any(not case.has_clue(c) for c in presented_clue_ids):
-            raise ApiError(404, "CLUE_NOT_FOUND", "The requested clue does not exist")
         if expected_revision is not None and expected_revision != state.revision:
-            raise ApiError(
-                409,
-                "REVISION_CONFLICT",
-                "The game state was changed by another request. Reload the session and try again",
-                (f"expected revision {expected_revision}, current revision {state.revision}",),
-            )
+            raise revision_conflict(expected_revision, state.revision)
+        # Anything not discovered gets the SAME answer, whether or not the clue exists, so a client
+        # cannot use this endpoint to find out which clue IDs are real.
+        if any(c not in state.discovered_clue_ids for c in presented_clue_ids):
+            raise ApiError(403, "CLUE_NOT_DISCOVERED", "Only clues you have discovered can be presented")
         if self._llm_service is None:
             raise ApiError(503, "LLM_NOT_CONFIGURED", "The dialogue service is not configured")
 
@@ -285,7 +284,7 @@ class DialogueService:
         if result.is_fallback and not _engine_down(result):
             log.warning(
                 "dialogue %s used fallback after %d attempt(s): %s",
-                turn.prepared.request.request_id, result.attempts, result.fallback_reason,
+                turn.prepared.request.request_id, result.attempts, result.reason_codes,
             )
         return result
 
@@ -381,7 +380,7 @@ def _reply_guard(
     unlocked = set(runtime.authorization.unlocked_fact_ids(state))
     hidden = {f.fact_id for f in facts if f.fact_id not in unlocked} | set(prepared.concealed_fact_ids)
     try:
-        terms = load_guard_terms(runtime.case_id, known_fact_ids=case.fact_ids)
+        terms = load_guard_terms(runtime.case_id, case.fact_ids, runtime.data_root)
     except ContractValidationError as exc:
         log.error("Guard terms for %s unusable: %s", runtime.case_id, exc)
         return unusable_reply_guard(f"guard terms unusable: {exc}")
@@ -412,6 +411,7 @@ def _reply_guard(
         critical_statements=tuple(
             f.statement for f in facts if f.fact_id in hidden and f.importance == "critical"
         ),
+        player_question=request.player_message,
     )
 
 

@@ -7,6 +7,7 @@ import re
 import time
 import uuid
 
+import sentry_sdk
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
@@ -35,6 +36,9 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         request_id = resolve_request_id(request.headers.get(REQUEST_ID_HEADER))
         request.state.request_id = request_id
+        # No-ops when Sentry is off. The tag is for errors, the attribute for logs and traces.
+        sentry_sdk.set_tag("request_id", request_id)
+        sentry_sdk.set_attribute("request_id", request_id)
         started = time.perf_counter()
 
         declared = request.headers.get("content-length", "")

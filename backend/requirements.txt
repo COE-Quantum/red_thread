@@ -1,6 +1,7 @@
 fastapi>=0.115,<1.0
 pydantic>=2.10,<3.0
 requests>=2.32,<3.0
+sentry-sdk>=3.1,<4.0
 uvicorn>=0.34,<1.0
 
 # Test dependencies are included because the repository's documented

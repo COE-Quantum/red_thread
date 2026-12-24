@@ -18,12 +18,15 @@ import hashlib
 import json
 import logging
 import queue
+import re
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterator
+
+import sentry_sdk
 
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest, GenerationMetrics
 from shared.contracts.errors import ContractValidationError
@@ -35,8 +38,15 @@ from .firewall import inspect_player_input
 from .profiler import LatencyProfiler
 from .prompt_synthesizer import DEFAULT_CASE_DATA_DIR, build_prompt
 from .reply_checks import (
-    HOSTILE_INPUT, OUT_OF_CHARACTER, PROMPT_LEAK, UNAUTHORISED_CITATION, VALIDATION_ERROR,
-    ReplyGuard, check_reply,
+    HOSTILE_INPUT,
+    INVALID_FIELDS,
+    INVALID_JSON,
+    OUT_OF_CHARACTER,
+    PROMPT_LEAK,
+    UNAUTHORISED_CITATION,
+    VALIDATION_ERROR,
+    ReplyGuard,
+    check_reply,
 )
 
 log = logging.getLogger(__name__)
@@ -124,9 +134,9 @@ ALL_FALLBACK_LINES: frozenset[str] = _all_fallback_lines()
 _HOSTILE_PROBLEMS = frozenset({OUT_OF_CHARACTER, PROMPT_LEAK, HOSTILE_INPUT})
 
 
+
 def _fallback_category(problems: Iterable[str]) -> str:
-    pushed_out = any(p in _HOSTILE_PROBLEMS for p in problems)
-    return "hostile_input" if pushed_out else "deflect"
+    return "deflect" if _HOSTILE_PROBLEMS.isdisjoint(problems) else "hostile_input"
 
 
 def _case_fallback_lines(request: DialogueRequest, problems: tuple[str, ...]) -> tuple[str, ...]:
@@ -177,9 +187,30 @@ class InterrogationResponse:
     attempts: int = 1
     problems: tuple[str, ...] = ()
 
+    @property
+    def reason_codes(self) -> str:
+        """Why this is a fallback, for logs. ``fallback_reason`` can quote the model."""
+        return _reason_codes(self.problems)
+
+
+_REASON_CODE = re.compile(r"[A-Z]+(?:_[A-Z]+)*(?=:)")
+
+
+def _reason_codes(problems: Iterable[str]) -> str:
+    """The code before each ``CODE: detail``. Logs may be sent to Sentry and the detail can
+    quote the model, so a problem without a code is only counted as ``OTHER``."""
+    codes = (_REASON_CODE.match(problem) for problem in problems)
+    return ", ".join(code.group() if code else "OTHER" for code in codes) or "UNSPECIFIED"
+
 
 def _looks_like_broken_json(text: str) -> bool:
     return "{" in text or "}" in text or '"content"' in text or "cited_fact_ids" in text
+
+
+def _cites_unauthorized(draft: DialogueDraft, request: DialogueRequest) -> bool:
+    return not all(map(request.has_authorized_fact, draft.cited_fact_ids)) or not all(
+        map(request.has_presented_clue, draft.cited_clue_ids)
+    )
 
 
 def _is_fake_engine(engine: Any) -> bool:
@@ -243,10 +274,10 @@ class InterrogationService:
             concealed_fact_ids: Authorized facts the suspect hides (its secrets).
             hidden_statements: Statements of facts the NPC must NOT reveal; a reply that
                 repeats their wording is rejected.
-            reply_guard: Sprint 3 validation for this turn (``build_reply_guard``). With it, a
-                reply citing an unauthorized fact or clue is rejected instead of having the
-                citation stripped, and ``check_reply`` runs the groundedness and
-                hidden-knowledge checks.
+            reply_guard: Sprint 3 validation for this turn (``build_reply_guard``).
+                When provided, the JSON must match the schema exactly, ``check_reply``
+                adds the guard checks and unauthorized citations reject the reply.
+                Without it, parsing is lenient and those citations are stripped.
             on_token: Optional ``on_token(attempt, token)`` called for every raw model
                 token as it arrives (used by ``stream_reply``). Tokens are unchecked.
 
@@ -257,7 +288,10 @@ class InterrogationService:
             # The checks cannot run, so no reply could pass them: skip the model, fail closed.
             log.error("Reply validation unavailable for %s: %s", request.request_id, reply_guard.error)
             return self.fallback_reply(
-                request, f"reply validation unavailable: {reply_guard.error}", "", 0,
+                request,
+                f"reply validation unavailable: {reply_guard.error}",
+                "",
+                0,
                 (VALIDATION_ERROR,),
             )
 
@@ -309,6 +343,7 @@ class InterrogationService:
                     strict=attempt > 1,
                     avoid_replies=avoid,
                     failure_reasons=last_problems if attempt > 1 else (),
+                    deny_false_claims=reply_guard is not None,
                 )
             except (ValueError, TypeError, FileNotFoundError) as exc:
                 # The authorized context could not be rendered; never guess at it.
@@ -316,10 +351,24 @@ class InterrogationService:
                 return self.fallback_reply(request, f"prompt synthesis failed: {exc}", prompt)
 
             try:
-                raw_text, metrics, truncated = self._run_engine(
-                    prompt,
-                    None if on_token is None else (lambda tok, n=attempt: on_token(n, tok)),
-                )
+                # Timed for Sentry (a no-op when it is off). Never record the prompt or reply.
+                with sentry_sdk.start_span(
+                    name="suspect reply attempt",
+                    attributes={
+                        "sentry.op": "gen_ai.generate",
+                        "gen_ai.request.model": self._model_id(),
+                        "llm.attempt": attempt,
+                    },
+                ) as span:
+                    raw_text, metrics, truncated = self._run_engine(
+                        prompt,
+                        None if on_token is None else (lambda tok, n=attempt: on_token(n, tok)),
+                    )
+                    span.set_attributes({
+                        "llm.ttft_ms": metrics.time_to_first_token_ms,
+                        "gen_ai.usage.input_tokens": metrics.prompt_tokens,
+                        "gen_ai.usage.output_tokens": metrics.completion_tokens,
+                    })
             except _EngineFailure as exc:
                 # Unavailable server / timeout / runner crash: retrying would only add latency.
                 log.warning("Engine failure (%s) for %s: %s", exc.code, request.request_id, exc)
@@ -327,44 +376,47 @@ class InterrogationService:
                 return self.fallback_reply(request, str(exc), prompt, attempt, problems)
 
             if truncated:
-                problems.append("model output was cut off")
+                problems.append("TRUNCATED_REPLY: model output was cut off")
                 last_problems = ("model output was cut off",)
                 continue
 
             try:
-                extraction_res = self.extractor.extract(raw_text, request, metrics)
+                extraction_res = self.extractor.extract(
+                    raw_text,
+                    request,
+                    metrics,
+                    strip_unauthorized=reply_guard is None,
+                    strict_schema=reply_guard is not None,
+                )
             except (ContractValidationError, ValueError, TypeError) as exc:
-                msg = f"extraction failed: {exc}"
-                problems.append(msg)
-                last_problems = (msg,)
+                log.info("Unusable model output for %s: %s", request.request_id, exc)
+                bad_fields = getattr(exc, "code", None) == "SCHEMA_VALIDATION_ERROR"
+                last_problems = (INVALID_FIELDS if bad_fields else INVALID_JSON,)
+                problems.extend(last_problems)
                 continue
 
-            check_previous = previous_replies if (attempt == 1 or not fake_engine) else ()
-            found = check_reply(
-                extraction_res.draft.content,
-                hidden,
-                profile_texts,
-                check_previous,
-                request.player_message,
-                guard=reply_guard,
-            )
-            if reply_guard is not None and (
-                extraction_res.stripped_fact_ids or extraction_res.stripped_clue_ids
-            ):
-                found.append(UNAUTHORISED_CITATION)
-            if extraction_res.parse_strategy == "fallback_regex" and _looks_like_broken_json(
-                extraction_res.draft.content
-            ):
-                # Unparseable JSON fragments must never be shown to the player as speech.
-                found.append("malformed JSON output")
+            draft = extraction_res.draft
+            if extraction_res.parse_strategy == "fallback_regex" and _looks_like_broken_json(draft.content):
+                found = [INVALID_JSON]
+            else:
+                found = check_reply(
+                    draft.content,
+                    hidden,
+                    profile_texts,
+                    previous_replies if (attempt == 1 or not fake_engine) else (),
+                    request.player_message,
+                    guard=reply_guard,
+                )
+                if reply_guard is not None and _cites_unauthorized(draft, request):
+                    found.insert(0, UNAUTHORISED_CITATION)
             if found:
                 problems.extend(found)
-                rejected_replies.append(extraction_res.draft.content)
                 last_problems = tuple(found)
+                rejected_replies.append(draft.content)
                 continue
 
             return InterrogationResponse(
-                draft=extraction_res.draft,
+                draft=draft,
                 extraction_result=extraction_res,
                 prompt_used=prompt,
                 is_fallback=False,
@@ -373,9 +425,13 @@ class InterrogationService:
                 problems=tuple(problems),
             )
 
-        log.warning("Dialogue fallback for %s: %s", request.request_id, problems)
+        log.warning("Dialogue fallback for %s: %s", request.request_id, _reason_codes(problems))
         return self.fallback_reply(
-            request, "; ".join(problems) or "no usable reply", prompt, self.max_attempts, problems
+            request,
+            "; ".join(problems) or "no usable reply",
+            prompt,
+            self.max_attempts,
+            problems,
         )
 
     def stream_reply(self, request: DialogueRequest, **context: Any) -> Iterator[dict[str, Any]]:
@@ -437,6 +493,9 @@ class InterrogationService:
         reactions as consumed for it.
         """
         problems = tuple(problems)
+        request_span = sentry_sdk.get_current_span()
+        if request_span is not None:
+            request_span.set_attribute("llm.fallback", True)
         safe_metrics = GenerationMetrics(
             model_id="fallback",
             time_to_first_token_ms=0.0,

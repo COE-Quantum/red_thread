@@ -28,10 +28,12 @@ Suspect replies come from a **local** LLM served by Ollama. The model never deci
 - **NPC interrogation:** per-suspect known and secret facts. Presenting a discovered clue triggers scripted evidence reactions; one-time reactions fire once.
 - **Streamed replies:** suspects' answers appear word by word (about 2–3 s to the first words instead of 8–9 s for the whole reply on a laptop GPU), with every word leak-checked before it is shown.
 - **Reply safety:** robust JSON parsing, unauthorized citations stripped, hidden-fact leaks and "AI-speak" rejected, one retry, then a fallback line. The reply is re-validated at commit time.
+- **Accusation and verdict:** name a culprit, a motive and supporting clues. Fixed rules in the case data, not the model, decide the verdict and a score out of 100. A wrong suspect ends the game; an incomplete case gets three attempts.
+- **Session notes:** suspect hypotheses, a motive draft and annotations, saved with the session.
 - **Safe API errors:** one response envelope for everything; file paths and hidden IDs never reach the client.
 - **Health and readiness:** `/health` and `/health/ready` report case data, progression, session store and LLM availability.
 
-**Not implemented yet:** accusation and case resolution (status never leaves `active`), durable storage (sessions are in memory), server-side notes, and use of the detective persona in `backend/player_background.json` (planned content).
+**Not implemented yet:** durable storage (sessions are in memory), and use of the detective persona in `backend/player_background.json` (planned content).
 
 ---
 
@@ -98,9 +100,10 @@ backend/
   src/game_state/      session state transitions and in-memory storage
   src/llm/             prompt synthesis, local engine client, extraction, reply checks, profiling
   shared/contracts/    shared dataclass contracts and the error hierarchy
-  case_data/case_001/  case, suspects, facts, clues, timeline, npc_knowledge, progression
-  tests/               api/ (HTTP), unit/, integration/  — see backend/tests/README.md
-  benchmarks/          latency benchmark, latency probe and dashboard
+  case_data/case_001/  case, suspects, facts, clues, timeline, npc_knowledge, progression,
+                       resolution (the answer), guard_terms, fallback_lines
+  tests/               api/ (HTTP), unit/, integration/, adversarial/  — see backend/tests/README.md
+  benchmarks/          latency and model benchmarks, live attack suite, dashboard
   docs/                architecture.md, api_documentation.md, llm_pipeline.md
 frontend/              React/Vite game client
 docs/                  team planning and handoff documents
@@ -146,15 +149,17 @@ All settings are environment variables, read from the shell or `backend/.env` (c
 | `API_INTERVIEW_MIN_TURNS` | `1` | NPC replies needed before an interview can be completed |
 | `API_LLM_WARMUP` | `true` | Load the model at startup and when a game starts |
 | `API_DIALOGUE_STREAMING` | `true` | Streamed dialogue endpoint (SSE); the frontend falls back to `/dialogue` when it is off |
+| `API_REPLY_VALIDATION` | `true` | Extra reply checks against spoilers, confessions and made-up details. `false` gives fewer evasive answers but more spoilers |
+| `SENTRY_DSN` / `VITE_SENTRY_DSN` | *(empty = off)* | Report backend / frontend errors and performance to Sentry. Player text is never sent. Started manually, the frontend reads its value from `frontend/.env` |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Local model server (only local addresses are accepted) |
 | `OLLAMA_MODEL` | `qwen2.5:3b-instruct-q4_K_M` | Model tag (`start.ps1` sets `qwen2.5:7b`) |
 
 ### Tests
 ```powershell
 cd backend
-python -m pytest -q -m "not ollama" --ignore=tests/unit/test_engine_timeouts.py --ignore=tests/unit/test_reply_copying.py
+python -m pytest -q -m "not ollama"
 ```
-No model server is needed. The two ignored modules are out of date with `src/llm` (see `backend/tests/README.md`).
+No model server is needed. See `backend/tests/README.md` for the live tests.
 
 ---
 
@@ -167,6 +172,7 @@ Base path `/api/v1`. Full reference: [`backend/docs/api_documentation.md`](backe
 | GET | `/health` · `/health/ready` | Liveness · readiness of case data, progression, session store and LLM |
 | GET | `/cases` · `/cases/{case_id}` | Playable cases · case metadata |
 | GET | `/cases/{case_id}/suspects` · `/facts` · `/timeline` · `/clues` | Public suspect profiles, background facts, backstory events, start clues |
+| GET | `/cases/{case_id}/motive-options` | Motives a player can choose from in an accusation |
 | POST | `/sessions` | Start a game: `{"case_id": "case_001"}` → 201 |
 | GET · DELETE | `/sessions/{id}` | Current state · delete session |
 | GET | `/sessions/{id}/history` · `/progress` | Conversation history (`npc_id`, `limit`, `offset`) · progress summary |
@@ -175,7 +181,10 @@ Base path `/api/v1`. Full reference: [`backend/docs/api_documentation.md`](backe
 | POST | `/sessions/{id}/dialogue` | Ask a suspect a question |
 | POST | `/sessions/{id}/dialogue/stream` | Same, streamed as Server-Sent Events (used by the frontend) |
 | GET | `/sessions/{id}/progression` · `/unlocks` | Stage progress · what is currently unlocked |
+| GET · PUT | `/sessions/{id}/notes` | Read · replace the detective's notes (hypotheses, motive draft, annotations) |
 | POST | `/sessions/{id}/interviews/{suspect_id}/complete` | Mark an interview complete |
+| POST | `/sessions/{id}/accuse` | Accuse a suspect with a motive and supporting clues |
+| GET | `/sessions/{id}/resolution` | Result of the latest accusation (404 before the first one) |
 
 Every response uses one envelope:
 ```json
@@ -204,7 +213,6 @@ The benchmark uses a short 42-token prompt; in-game prompts are much longer. Rep
 ## Known limitations
 - Sessions live in memory: lost on restart, and only one Uvicorn worker is supported.
 - No authentication: the session ID is the only credential.
-- No accusation or ending yet, so game `status` is always `active`.
 
 ---
 

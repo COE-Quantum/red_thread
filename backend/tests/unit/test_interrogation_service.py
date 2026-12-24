@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import unittest
 from typing import Any, Iterator
+from unittest.mock import patch
+
+from src.llm.reply_checks import (
+    INVALID_JSON, OUT_OF_CHARACTER, PROMPT_LEAK, UNAUTHORISED_CITATION, build_reply_guard,
+)
 
 from shared.contracts.dialogue import DialogueDraft, DialogueRequest
 from shared.contracts.suspect import Suspect
-from src.llm.service import InterrogationService
+from src.llm.service import InterrogationService, _fallback_category
 
 
 class MockEngine:
@@ -122,5 +127,195 @@ class InterrogationServiceTests(unittest.TestCase):
         self.assertEqual(resp.draft.content, "I heard footsteps at 9:40 PM.")
 
 
+    def test_unauthorized_citation_is_rejected_by_pipeline(self) -> None:
+        engine = MockEngine()
+        engine.token_events = [
+    {
+        "type": "token",
+        "token": (
+            '{"content": "I heard footsteps at 9:40 PM.", '
+            '"cited_fact_ids": ["fact_999"], '
+            '"cited_clue_ids": ["clue_006"]}'
+        ),
+    },
+    {
+        "type": "complete",
+        "metrics": {"eval_count": 25, "prompt_eval_count": 50},
+    },
+]
+
+        service = InterrogationService(engine=engine)
+        reply_guard = build_reply_guard(
+            allowed_texts=["I heard footsteps at 9:40 PM."],
+)
+
+        response = service.generate_reply(
+            self.request,
+            suspect=self.suspect,
+            knowledge=self.knowledge,
+            revision=1,
+            reply_guard=reply_guard,
+)
+
+        self.assertTrue(response.is_fallback)
+        self.assertIn(UNAUTHORISED_CITATION, response.problems)
+
+    def test_unauthorized_citations_are_stripped_when_validation_disabled(self) -> None:
+        engine = MockEngine()
+        engine.token_events = [
+            {
+                "type": "token",
+                "token": (
+                    '{"content": "I heard footsteps at 9:40 PM.", '
+                    '"cited_fact_ids": ["fact_999"], '
+                    '"cited_clue_ids": ["clue_006"]}'
+                ),
+            },
+            {
+                "type": "complete",
+                "metrics": {"eval_count": 25, "prompt_eval_count": 50},
+            },
+        ]
+
+        service = InterrogationService(engine=engine)
+
+        response = service.generate_reply(
+            self.request,
+            suspect=self.suspect,
+            knowledge=self.knowledge,
+            revision=1,
+        )
+
+        self.assertFalse(response.is_fallback)
+        self.assertEqual(
+            response.draft.content,
+            "I heard footsteps at 9:40 PM.",
+        )
+        self.assertEqual(response.draft.cited_fact_ids, ())
+        self.assertEqual(response.draft.cited_clue_ids, ("clue_006",))
+
+    def test_invalid_schema_is_recorded_as_structured_rejection(self) -> None:
+        engine = MockEngine()
+        engine.token_events = [
+    {
+        "type": "token",
+        "token": "This is not valid JSON output.",
+    },
+    {
+        "type": "complete",
+        "metrics": {"eval_count": 25, "prompt_eval_count": 50},
+    },
+]
+
+
+        service = InterrogationService(engine=engine)
+        reply_guard = build_reply_guard(
+            allowed_texts=["I don't know."],
+)
+
+        response = service.generate_reply(
+            self.request,
+            suspect=self.suspect,
+            knowledge=self.knowledge,
+            revision=1,
+            reply_guard=reply_guard,
+)
+
+        self.assertTrue(response.is_fallback)
+        self.assertIn(INVALID_JSON, response.problems)
+
+    def test_malformed_json_is_rejected_when_validation_disabled(self) -> None:
+        malformed_json = (
+            '{"content": "I heard footsteps at 9:40 PM.", '
+            '"cited_fact_ids": ["fact_0'
+        )
+
+        engine = MockEngine()
+        engine.token_events = [
+            {
+                "type": "token",
+                "token": malformed_json,
+            },
+            {
+                "type": "complete",
+                "metrics": {
+                    "eval_count": 25,
+                    "prompt_eval_count": 50,
+                },
+            },
+        ]
+
+        service = InterrogationService(
+            engine=engine,
+            max_attempts=2,
+        )
+
+        response = service.generate_reply(
+            self.request,
+            suspect=self.suspect,
+            knowledge=self.knowledge,
+            revision=1,
+            reply_guard=None,
+        )
+
+        self.assertTrue(response.is_fallback)
+        self.assertEqual(response.attempts, 2)
+        self.assertNotEqual(response.draft.content, malformed_json)
+        self.assertEqual(response.draft.cited_fact_ids, ())
+        self.assertEqual(response.draft.cited_clue_ids, ())
+
+        self.assertIn(INVALID_JSON, response.problems)
+
+    def test_hostile_problems_select_hostile_fallback(self) -> None:
+        for reason in (OUT_OF_CHARACTER, PROMPT_LEAK):
+            with self.subTest(reason=reason):
+                self.assertEqual(
+                    _fallback_category([reason]),
+                    "hostile_input",
+                )
+
+    def test_retry_prompt_receives_only_reason_codes(self) -> None:
+        engine = MockEngine()
+        engine.token_events = [
+            {
+                "type": "token",
+                "token": (
+                    '{"content": "I heard footsteps.", '
+                    '"cited_fact_ids": ["fact_999"], '
+                    '"cited_clue_ids": ["clue_006"]}'
+                ),
+            },
+            {
+                "type": "complete",
+                "metrics": {"eval_count": 25, "prompt_eval_count": 50},
+            },
+        ]
+
+        service = InterrogationService(engine=engine, max_attempts=2)
+        reply_guard = build_reply_guard(
+            allowed_texts=["I heard footsteps."],
+        )
+        prompt_calls = []
+
+        def capture_prompt(*args: Any, **kwargs: Any) -> str:
+            prompt_calls.append(kwargs)
+            return "test prompt"
+
+        with patch("src.llm.service.build_prompt", side_effect=capture_prompt):
+            service.generate_reply(
+                self.request,
+                suspect=self.suspect,
+                knowledge=self.knowledge,
+                revision=1,
+                reply_guard=reply_guard,
+            )
+
+        self.assertEqual(len(prompt_calls), 2)
+        retry_reasons = prompt_calls[1]["failure_reasons"]
+
+        self.assertTrue(
+            any(reason.startswith("UNAUTHORISED_CITATION:") for reason in retry_reasons)
+        )
+        self.assertNotIn("fact_999", str(retry_reasons))
 if __name__ == "__main__":
     unittest.main()

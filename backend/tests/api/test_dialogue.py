@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 import time
 
 import pytest
@@ -10,6 +11,7 @@ import pytest
 from api.config import Settings
 from api.services.dialogue_service import DialogueService
 from api.services.guards import SessionGuards
+from src.case_engine.loader import DEFAULT_DATA_ROOT
 from src.llm import reply_checks
 from src.llm.service import load_fallback_lines
 
@@ -72,8 +74,10 @@ def test_request_validation(client):
     err(talk(client, sid, message=""), 422, "REQUEST_VALIDATION_ERROR")
     err(talk(client, sid, message="x" * 5000), 422, "REQUEST_VALIDATION_ERROR")
     err(talk(client, sid, presented_clue_ids=["clue_001", "clue_001"]), 422, "REQUEST_VALIDATION_ERROR")
-    err(talk(client, sid, presented_clue_ids=["clue_999"]), 404, "CLUE_NOT_FOUND")
-    err(talk(client, sid, presented_clue_ids=["clue_001"]), 403, "CLUE_NOT_DISCOVERED")
+    # A clue that does not exist and one that exists but is undiscovered must look identical.
+    unknown = err(talk(client, sid, presented_clue_ids=["clue_999"]), 403, "CLUE_NOT_DISCOVERED")
+    undiscovered = err(talk(client, sid, presented_clue_ids=["clue_001"]), 403, "CLUE_NOT_DISCOVERED")
+    assert unknown == undiscovered
     err(talk(client, sid, expected_revision=7), 409, "REVISION_CONFLICT")
     assert ok(client.get(f"{API}/sessions/{sid}/history"))["total"] == 0
 
@@ -99,8 +103,9 @@ def test_reply_leaking_a_hidden_fact_is_replaced(make_client):
     assert data["is_fallback"] is True and secret not in data["npc_response"]
 
 
-def test_unauthorized_citations_are_stripped(make_client):
-    client = make_client(FakeLLMEngine(responder=lambda p: json_reply(SAFE_REPLY, facts=["fact_019"])))
+def test_validation_off_strips_unauthorized_citations(make_client):
+    engine = FakeLLMEngine(responder=lambda p: json_reply(SAFE_REPLY, facts=["fact_019"]))
+    client = make_client(engine, reply_validation=False)
     sid = new_session(client)
     assert ok(talk(client, sid))["npc_response"] == SAFE_REPLY  # reply kept, citation dropped
 
@@ -226,8 +231,8 @@ def test_stream_blocks_injection_without_calling_llm_and_uses_hostile_line(make_
 
 
 def test_reply_validation_setting_is_read_from_the_environment():
-    assert Settings.from_env({}).reply_validation is False
-    assert Settings.from_env({"API_REPLY_VALIDATION": "true"}).reply_validation is True
+    assert Settings().reply_validation is True and Settings.from_env({}).reply_validation is True
+    assert Settings.from_env({"API_REPLY_VALIDATION": "false"}).reply_validation is False
 
 
 def test_dialogue_service_without_an_engine_is_not_configured(client):
@@ -271,7 +276,7 @@ def test_validation_replaces_a_rejected_reply(make_client, reply):
 
 def test_validation_off_keeps_those_replies(make_client):
     reply = "I grew up in Mumbai and moved here for work."
-    client = make_client(FakeLLMEngine(responder=lambda p: json_reply(reply)))
+    client = make_client(FakeLLMEngine(responder=lambda p: json_reply(reply)), reply_validation=False)
     assert ok(talk(client, new_session(client)))["npc_response"] == reply
 
 
@@ -282,6 +287,14 @@ def test_missing_guard_terms_fail_closed_without_running_the_model(make_client, 
     data = ok(talk(client, new_session(client)))
     assert data["is_fallback"] is True and data["npc_response"] in _deflect_lines()
     assert engine.prompts == []
+
+
+def test_guard_terms_come_from_the_configured_case_folder(make_client, tmp_path):
+    shutil.copytree(DEFAULT_DATA_ROOT / "case_001", tmp_path / "case_001")
+    (tmp_path / "case_001" / "guard_terms.json").write_text('{"fact_002": ["umbrella"]}', encoding="utf-8")
+    engine = FakeLLMEngine(responder=lambda p: json_reply("I left my umbrella there."))
+    client = make_client(engine, case_data_root=tmp_path)
+    assert ok(talk(client, new_session(client)))["is_fallback"] is True
 
 
 def _investigation(state) -> tuple:

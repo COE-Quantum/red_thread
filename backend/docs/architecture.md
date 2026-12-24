@@ -16,12 +16,14 @@ backend/
     errors.py           ApiError; domain exception -> safe HTTP error mapping
     middleware.py       request IDs, body-size limit, access log, last-resort 500
     presenters.py       domain objects -> public response models (the allow-list)
-    routes/             health, cases, clues, sessions, dialogue, progression
+    routes/             health, cases, clues, sessions, dialogue, progression, notes, accusation
                         (health and public case routes read the registry directly)
     schemas/            requests.py (input validation), responses.py (output models)
     services/           runtime.py   per-case wiring + registry of loaded cases
-                        game_service.py      sessions, clues, interviews, progression views
+                        game_service.py      sessions, clues, interviews, progression views, accusations
                         dialogue_service.py  NPC turns; owns the one shared LLM engine
+                        notes_service.py     the detective's notebook
+                        reply_stream.py      releases streamed text once the leak check has cleared it
                         guards.py    one-turn-per-session check + one commit lock
   src/case_engine/      load + validate + query one case (read-only)
   src/progression/      stages, clue/fact authorization, NPC knowledge, evidence reactions
@@ -47,6 +49,7 @@ anything based on HTTP.
 | `repository` | `InMemoryGameStateRepository()` | sessions in a dict; **lost on restart** |
 | `manager` | `GameStateManager(engine, repository, progression)` | the only code that changes a session |
 | `public` | derived from a fresh (unsaved) game state | facts, clues and timeline events visible without a session |
+| `evaluator` | `AccusationEvaluator.from_engine(engine, data_root)` | judges accusations against `resolution.json`; if that file is missing or invalid the case still loads, and accusations and motive options answer `500 RESOLUTION_UNAVAILABLE` |
 
 A case that fails to load is logged and reported by `/health/ready`; the others still serve.
 Creating the LLM engine does not contact Ollama, so the API starts even when the model server is down.
@@ -77,6 +80,11 @@ markers so they fire once.
 (title/type/location only) and timeline events whose facts are all public. Case authors must gate
 every spoiler fact (stage, clue link or NPC secret); an ungated fact is public.
 
+**Accusation** (`src/case_engine/accusation_evaluator.py`). The verdict depends only on `resolution.json`: culprit,
+accepted motives and essential clues. A perfect conviction ends the game as `completed`, a wrong suspect as `failed`;
+an incomplete case leaves it `active` until the third attempt fails it. The solution is only returned once the game
+has ended. Scores and the API report are in `api_documentation.md`.
+
 ## State changes (`src/game_state`)
 
 Every mutation goes through `GameStateManager`: load → check `expected_revision` → validate →
@@ -96,7 +104,7 @@ dialogue history be rewritten.
    clues, last 5 turns with this NPC), the applicable evidence reactions, the suspect's secrets
    that stay concealed, and the state revision. `llm_inputs()` turns those IDs into case records.
 3. **Generate** (src/llm, not repeated by the backend): `InterrogationService.generate_reply` in a
-   worker pool bounded by `API_DIALOGUE_TIMEOUT_S`: prompt → model → parse → strip unauthorized
+   worker pool bounded by `API_DIALOGUE_TIMEOUT_S`: input firewall (a blocked question goes straight to the fallback) → prompt → model → parse → strip unauthorized
    citations → reject leaks / AI-speak / repeats → retry once → in-character fallback. An
    unreachable model server (`ENGINE_UNAVAILABLE`) becomes `503 LLM_UNAVAILABLE`; there is no
    separate health probe per question. The streamed variant uses `stream_reply` (the same
@@ -127,4 +135,4 @@ becomes a generic message for its exception class; an unexpected exception becom
 
 - One process only: sessions and locks live in memory.
 - No authentication: the session ID is the only credential.
-- No accusation or ending: `status` is always `active`; `current_suspect_id` is never set.
+- `current_suspect_id` is never set.

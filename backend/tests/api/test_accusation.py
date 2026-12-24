@@ -1,7 +1,10 @@
+import json
+import shutil
 from dataclasses import replace
 
 import pytest
 
+from src.case_engine.loader import DEFAULT_DATA_ROOT
 from src.game_state.state_repository import GameSession
 from .conftest import API, err, new_session, ok
 
@@ -275,3 +278,40 @@ def test_active_resolution_does_not_expose_timeline_or_facts(client):
     assert result["status"] == "active"
     assert result["timeline"] == []
     assert result["revealed_facts"] == []
+
+
+def test_accusation_uses_the_configured_case_folder(make_client, tmp_path):
+    # In this copy of the case the culprit is somebody else.
+    shutil.copytree(DEFAULT_DATA_ROOT / "case_001", tmp_path / "case_001")
+    path = tmp_path / "case_001" / "resolution.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["culprit_suspect_id"] = "suspect_001"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    client = make_client(case_ids=("case_001",), case_data_root=tmp_path)
+    session_id = new_session(client)
+    seed_discovered_clues(client, session_id)
+
+    result = ok(
+        accuse(
+            client,
+            session_id,
+            suspect_id="suspect_001",
+            supporting_clue_ids=["clue_020", "clue_021", "clue_022"],
+            expected_revision=1,
+        )
+    )
+
+    assert result["verdict"] == "perfect_conviction"
+
+
+def test_accusation_with_a_broken_resolution_is_a_server_error(make_client, tmp_path):
+    shutil.copytree(DEFAULT_DATA_ROOT / "case_001", tmp_path / "case_001")
+    (tmp_path / "case_001" / "resolution.json").write_text("{broken", encoding="utf-8")
+    client = make_client(case_ids=("case_001",), case_data_root=tmp_path)
+    session_id = new_session(client)
+
+    err(accuse(client, session_id), 500, "RESOLUTION_UNAVAILABLE")
+
+    # The failed request must not use up an attempt or change the game.
+    session = ok(client.get(f"{API}/sessions/{session_id}"))
+    assert (session["status"], session["revision"]) == ("active", 0)

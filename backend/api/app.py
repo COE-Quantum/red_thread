@@ -60,8 +60,9 @@ def create_app(settings: Settings | None = None, *, llm_engine: Any | None = Non
             CORSMiddleware,
             allow_origins=list(settings.cors_origins),
             allow_credentials=False,
-            allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-            allow_headers=["Content-Type", REQUEST_ID_HEADER],
+            allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+            # The last two link the browser's Sentry traces to ours.
+            allow_headers=["Content-Type", REQUEST_ID_HEADER, "sentry-trace", "baggage"],
             expose_headers=[REQUEST_ID_HEADER],
         )
     app.include_router(build_api_router(settings.dialogue_streaming), prefix=API_PREFIX)
