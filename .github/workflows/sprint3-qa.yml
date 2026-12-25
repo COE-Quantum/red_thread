@@ -7,6 +7,7 @@ on:
     branches: [main]
 
 jobs:
+  # Every backend test that needs no live model, the compromised-model attacks included.
   compromised-model-api:
     runs-on: ubuntu-latest
     steps:
@@ -16,5 +17,19 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install -r requirements.txt
         working-directory: backend
-      - run: python -m pytest tests/api/test_dialogue_defense.py -m sprint3
+      - run: python -m pytest -q -m "not ollama"
         working-directory: backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run test:smoke
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend

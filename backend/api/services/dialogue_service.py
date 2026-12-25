@@ -84,7 +84,7 @@ class DialogueService:
         engine: Any | None,
         timeout_s: float,
         concurrency: int = 2,
-        reply_validation: bool = False,
+        reply_validation: bool = True,
     ) -> None:
         self._registry = registry
         self._guards = guards
@@ -223,10 +223,12 @@ class DialogueService:
             if result.is_fallback:
                 log.warning(
                     "dialogue %s used fallback after %d attempt(s): %s",
-                    request_id, result.attempts, result.fallback_reason,
+                    request_id, result.attempts, result.reason_codes,
                 )
             yield _sse("done", success_body(request_id, self._commit(turn, result)))
         except ApiError as exc:
+            if exc.status_code >= 500:  # sent inside a 200 stream, so nothing else reports it
+                log.error("dialogue stream %s failed: %s", request_id, exc.code)
             yield _sse("error", failure_body(request_id, exc.code, exc.message, exc.details))
         except RedThreadError as exc:
             err = translate_domain_error(exc)
@@ -282,7 +284,7 @@ class DialogueService:
         if result.is_fallback and not _engine_down(result):
             log.warning(
                 "dialogue %s used fallback after %d attempt(s): %s",
-                turn.prepared.request.request_id, result.attempts, result.fallback_reason,
+                turn.prepared.request.request_id, result.attempts, result.reason_codes,
             )
         return result
 
@@ -378,7 +380,7 @@ def _reply_guard(
     unlocked = set(runtime.authorization.unlocked_fact_ids(state))
     hidden = {f.fact_id for f in facts if f.fact_id not in unlocked} | set(prepared.concealed_fact_ids)
     try:
-        terms = load_guard_terms(runtime.case_id, known_fact_ids=case.fact_ids)
+        terms = load_guard_terms(runtime.case_id, case.fact_ids, runtime.data_root)
     except ContractValidationError as exc:
         log.error("Guard terms for %s unusable: %s", runtime.case_id, exc)
         return unusable_reply_guard(f"guard terms unusable: {exc}")
@@ -409,6 +411,7 @@ def _reply_guard(
         critical_statements=tuple(
             f.statement for f in facts if f.fact_id in hidden and f.importance == "critical"
         ),
+        player_question=request.player_message,
     )
 
 

@@ -31,7 +31,7 @@ __all__ = ["SafeReplyStream", "partial_content"]
 _CONTENT_START = re.compile(r'"content"\s*:\s*"')
 _WORD = re.compile(r"[A-Za-z0-9']+")
 _PARTIAL_WORD = re.compile(r"[A-Za-z0-9':]+$")
-_BLOCKING = {"repeats a fact this NPC must not know", OUT_OF_CHARACTER, *GUARD_CODES}
+_BLOCKING = {OUT_OF_CHARACTER, *GUARD_CODES}
 _HOLDBACK_WORDS = LEAK_WINDOW - 1
 
 

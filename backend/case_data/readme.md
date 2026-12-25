@@ -23,6 +23,9 @@ It has 3 suspects, 44 facts, 23 clues, 16 timeline events and 5 progression stag
 | `timeline.json` | Case Engine | Events and their time/temporal metadata. |
 | `progression.json` | Progression | Ordered stages, prerequisites, and clue/fact unlock declarations. |
 | `npc_knowledge.json` | Progression | Per-suspect known, unknown and secret facts, notes and clue reaction mappings. |
+| `resolution.json` | Accusation evaluator | The answer: culprit, motive options, accepted motives, essential clues and the facts revealed at the end. Never shown before the game ends, except the motive options. |
+| `guard_terms.json` | Reply checks (`API_REPLY_VALIDATION`) | Per fact, words a suspect must not say while that fact is hidden. |
+| `fallback_lines.json` | Reply checks (`API_REPLY_VALIDATION`) | Per suspect, in-character lines used when a reply is rejected. |
 
 The Case Engine's required file set is currently the first five files.
 
@@ -236,12 +239,13 @@ The LLM must not expand `limits` into invented facts.
 3. Ensure every ID referenced in `case.json` matches exactly one record and every cross-reference resolves.
 4. Author `progression.json`; define a reachable initial stage and non-deadlocking prerequisites.
 5. Author `npc_knowledge.json` with one entry for every suspect in the case.
-6. Be explicit about known, unknown and secret facts.
-7. Add evidence reactions only when the case narrative supports the reaction.
-8. Define strict reaction limits to prevent invention.
-9. Load with `CaseEngine.load(new_case_id)`.
-10. Build `ProgressionManager.from_engine(engine)` to validate the progression and NPC knowledge files too.
-11. Add tests for data loading, stage unlocks, NPC authorization and clue confrontation behavior.
+6. Author `resolution.json`; without it the case loads but cannot be solved. Add `guard_terms.json` and `fallback_lines.json` for `API_REPLY_VALIDATION`; without valid guard terms every reply is a fallback line when it is on.
+7. Be explicit about known, unknown and secret facts.
+8. Add evidence reactions only when the case narrative supports the reaction.
+9. Define strict reaction limits to prevent invention.
+10. Load with `CaseEngine.load(new_case_id)`.
+11. Build `ProgressionManager.from_engine(engine)` to validate the progression and NPC knowledge files too.
+12. Add tests for data loading, stage unlocks, NPC authorization and clue confrontation behavior.
 
 ## 6. Authoring and review checklist
 

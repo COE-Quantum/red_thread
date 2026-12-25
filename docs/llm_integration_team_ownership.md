@@ -49,7 +49,7 @@ The **LLM Integration Team** connects the deterministic backend (Case Engine and
 Files:
 - [`backend/src/llm/engine_runner.py`](../backend/src/llm/engine_runner.py): Ollama / llama.cpp streaming engine
 - [`backend/scripts/setup_models.ps1`](../backend/scripts/setup_models.ps1): pulls and verifies `qwen2.5:3b-instruct-q4_K_M`
-- [`backend/tests/test_engine_latency.py`](../backend/tests/test_engine_latency.py): command-line latency probe against a live engine. It is a script, not a pytest test.
+- [`backend/benchmarks/engine_latency_probe.py`](../backend/benchmarks/engine_latency_probe.py): command-line latency probe against a live engine. It is a script, not a pytest test.
 
 ---
 
@@ -86,7 +86,7 @@ Files:
 Files:
 - [`backend/src/llm/prompt_synthesizer.py`](../backend/src/llm/prompt_synthesizer.py)
 - [`backend/src/llm/few_shot_examples.py`](../backend/src/llm/few_shot_examples.py)
-- [`backend/tests/test_prompt_assembly.py`](../backend/tests/test_prompt_assembly.py)
+- [`backend/tests/unit/test_prompt_assembly.py`](../backend/tests/unit/test_prompt_assembly.py)
 - [`README.md`](../README.md)
 
 ---
@@ -97,7 +97,7 @@ Files:
 
 1. **Facade: `InterrogationService` (`service.py`).**
    - `generate_reply` runs prompt → engine → extract → check, with up to 2 attempts and a safe fallback. The API uses this for every dialogue turn.
-   - `stream_reply` yields token events. It isn't exposed by an API route yet.
+   - `stream_reply` is the same turn with its tokens passed on. `POST /sessions/{id}/dialogue/stream` uses it.
 2. **Parser: `FactExtractor` (`extractor.py`).** Tries `exact_json` → `markdown_fence` → `enclosed_object` → `fallback_regex` in order, so model output never causes an unhandled parse crash.
 3. **Reasoning-tag stripping.** Removes `<think>…</think>`.
 4. **Citation sanitization (inside `extract`).** Checks the model's `cited_fact_ids` against `authorized_fact_ids` and `cited_clue_ids` against `presented_clue_ids`, and drops anything unauthorized. `DialogueDraft.validate_against_request` re-checks the result.
@@ -113,10 +113,10 @@ Files:
 - [`backend/src/llm/service.py`](../backend/src/llm/service.py), [`extractor.py`](../backend/src/llm/extractor.py), [`reply_checks.py`](../backend/src/llm/reply_checks.py), [`profiler.py`](../backend/src/llm/profiler.py), [`__init__.py`](../backend/src/llm/__init__.py)
 - [`backend/benchmarks/run_latency_benchmark.py`](../backend/benchmarks/run_latency_benchmark.py), [`sprint2_benchmark_report.csv`](../backend/benchmarks/sprint2_benchmark_report.csv), [`visualize_performance.py`](../backend/benchmarks/visualize_performance.py), [`benchmark_visualizer.html`](../backend/benchmarks/benchmark_visualizer.html)
 - Tests:
-  - [`test_interrogation_service.py`](../backend/tests/test_interrogation_service.py) (3)
-  - [`test_fact_extractor.py`](../backend/tests/test_fact_extractor.py) (7)
-  - [`test_latency_profiler.py`](../backend/tests/test_latency_profiler.py) (3)
-  - [`test_benchmark_visualizer.py`](../backend/tests/test_benchmark_visualizer.py) (2)
+  - [`test_interrogation_service.py`](../backend/tests/unit/test_interrogation_service.py)
+  - [`test_fact_extractor.py`](../backend/tests/unit/test_fact_extractor.py)
+  - [`test_latency_profiler.py`](../backend/tests/unit/test_latency_profiler.py)
+  - [`test_benchmark_visualizer.py`](../backend/tests/integration/test_benchmark_visualizer.py)
 - Docs: [`backend/docs/architecture.md`](../backend/docs/architecture.md), [`backend/docs/llm_pipeline.md`](../backend/docs/llm_pipeline.md)
 
 ---
