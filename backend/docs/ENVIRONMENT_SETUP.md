@@ -92,7 +92,8 @@ Copy `backend/.env.example` to `backend/.env`. All values are optional; unset va
 | `API_LLM_CONCURRENCY` | `2` | Concurrent LLM generations |
 | `API_LLM_WARMUP` | `true` | Starts model warmup in the background |
 | `API_DIALOGUE_STREAMING` | `true` | Registers the streamed dialogue endpoint |
-| `API_REPLY_VALIDATION` | `true` | Enables Sprint 3 reply validation and fallback behaviour || `API_INTERVIEW_MIN_TURNS` | `1` | Minimum NPC replies before interview completion |
+| `API_REPLY_VALIDATION` | `true` | Enables Sprint 3 reply validation and fallback behaviour |
+| `API_INTERVIEW_MIN_TURNS` | `1` | Minimum NPC replies before interview completion |
 | `API_MAX_BODY_BYTES` | `16384` | Maximum accepted request body size |
 | `API_CASE_IDS` | All discovered cases | Optional comma-separated case allow-list |
 | `API_CASE_DATA_ROOT` | Backend case-data directory | Optional case-data directory override |
