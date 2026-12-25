@@ -3,8 +3,7 @@
 **Programme:** EPAM Centre of Excellence, LNCT  
 **Team:** Team Quantum  
 **Sprint:** 3  
-**Task:** S3-QA-02 – Environment & API Documentation  
-
+**Task:** S3-QA-02 – Environment & API Documentation
 
 ## 1. Purpose
 
@@ -77,6 +76,7 @@ ollama list
 ```
 
 The backend's LLM engine also supports configurable connection, read, total-deadline and cold-start timeouts. See `backend/.env.example`.
+
 ## 6. Environment configuration
 
 Copy `backend/.env.example` to `backend/.env`. All values are optional; unset values use application defaults.
@@ -87,12 +87,15 @@ Copy `backend/.env.example` to `backend/.env`. All values are optional; unset va
 | `API_HOST` | `127.0.0.1` | Host used by `python main.py` |
 | `API_PORT` | `8000` | Port used by `python main.py` |
 | `API_LOG_LEVEL` | `INFO` | Python logging level |
+| `SENTRY_DSN` | *(empty = off)* | Sends errors, logs and traces to Sentry. Player questions, prompts, replies and session IDs are never sent |
+| `SENTRY_ENVIRONMENT` | `development` | Environment name shown in Sentry |
+| `SENTRY_TRACES_SAMPLE_RATE` | `1.0` | Share of requests traced (0 to 1); `0` turns tracing off. For requests from a traced browser page, `VITE_SENTRY_TRACES_SAMPLE_RATE` decides instead unless this is `0` |
 | `API_ENABLE_DOCS` | `true` | Enables Swagger UI and OpenAPI |
 | `API_DIALOGUE_TIMEOUT_S` | `150` | API-level deadline for a non-streamed NPC reply |
 | `API_LLM_CONCURRENCY` | `2` | Concurrent LLM generations |
 | `API_LLM_WARMUP` | `true` | Starts model warmup in the background |
 | `API_DIALOGUE_STREAMING` | `true` | Registers the streamed dialogue endpoint |
-| `API_REPLY_VALIDATION` | `true` | Enables Sprint 3 reply validation and fallback behaviour |
+| `API_REPLY_VALIDATION` | `false` | Enables Sprint 3 reply validation and fallback behaviour |
 | `API_INTERVIEW_MIN_TURNS` | `1` | Minimum NPC replies before interview completion |
 | `API_MAX_BODY_BYTES` | `16384` | Maximum accepted request body size |
 | `API_CASE_IDS` | All discovered cases | Optional comma-separated case allow-list |
@@ -112,11 +115,13 @@ For manual local frontend development, allow the Vite origins:
 $env:API_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 ```
 
-For testing the Sprint 3 reply-validation path, set:
+Reply validation is disabled by default. To enable it for local testing, set:
 
 ```powershell
 $env:API_REPLY_VALIDATION = "true"
 ```
+
+Restart the backend after changing the environment variable.
 
 Do not commit a real `.env` file or credentials. Use `.env.example` as the shareable template.
 
