@@ -33,13 +33,6 @@ Other API functionality can run without the LLM. `GET /health/ready` reports com
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `API_CORS_ORIGINS` | Empty | Comma-separated allowed browser origins; empty disables CORS headers |
-| `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | Host and port used by `python main.py` |
-| `API_DIALOGUE_TIMEOUT_S` | `150` | Hard cap for one non-streamed NPC reply |
-| `API_LLM_CONCURRENCY` | `2` | Simultaneous LLM generations across players |
-| `API_LLM_WARMUP` | `true` | Load the model in the background at startup/session creation |
-| `API_DIALOGUE_STREAMING` | `true` | Enable `POST /sessions/{session_id}/dialogue/stream` |
-| `API_REPLY_VALIDATION` | `true` | Enable Sprint 3 reply checks on regular and streamed dialogue |
 | `API_CORS_ORIGINS` | *(empty = no CORS headers)* | Comma-separated allowed browser origins (`*` allowed) |
 | `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | Used by `python main.py` |
 | `API_DIALOGUE_TIMEOUT_S` | `150` | Hard cap on one NPC reply. The LLM engine has its own finer `LLM_*` timeouts |
@@ -47,19 +40,6 @@ Other API functionality can run without the LLM. `GET /health/ready` reports com
 | `API_LLM_WARMUP` | `true` | Load the model in the background at startup and when a session is created, so the first question is not a cold start |
 | `API_DIALOGUE_STREAMING` | `true` | Serve `POST /sessions/{id}/dialogue/stream` (SSE) |
 | `API_REPLY_VALIDATION` | `true` | Sprint 3 reply checks (grounding, hidden knowledge by stage, confessions, prompt leaks; unauthorized citations reject the reply) on both dialogue endpoints, and per-character fallback lines from `case_data/<case>/fallback_lines.json`. `false`: only the basic checks run, unauthorized citations are stripped and the built-in fallback lines are used. See `docs/llm_pipeline.md` §3.2 |
-| `API_INTERVIEW_MIN_TURNS` | `1` | NPC replies required before an interview can be completed |
-| `API_MAX_BODY_BYTES` | `16384` | Larger request bodies are rejected with `413` |
-| `API_CASE_IDS` | All cases in `case_data/` | Restrict which cases are loaded |
-| `API_CASE_DATA_ROOT` | `backend/case_data` | Case data directory |
-| `API_ENABLE_DOCS` | `true` | Serve Swagger UI and OpenAPI JSON |
-| `API_LOG_LEVEL` | `INFO` | Python log level |
-| `SENTRY_DSN` | *(empty = off)* | Send errors, logs and traces to Sentry (`api/observability.py`). Player questions, prompts, replies and session IDs are never sent |
-| `SENTRY_ENVIRONMENT` | `development` | Environment name shown in Sentry |
-| `SENTRY_TRACES_SAMPLE_RATE` | `1.0` | Share of requests traced (0 to 1); `0` turns tracing off. For requests from a traced browser page, `VITE_SENTRY_TRACES_SAMPLE_RATE` decides instead unless this is `0` |
-
-Every Sentry issue, request log and trace carries the response's `request_id`, so an error a player reports can be looked up by it.
-
-
 ## 1. Common response format
 
 Every API response uses the same envelope:
