@@ -35,6 +35,10 @@ _VOICE_RULES = (
     "- Never reuse sentences, clauses, or stock wording from [DIALOGUE HISTORY].\n"
     "- Reply in English, 1 to 3 sentences, spoken dialogue only."
 )
+_BEHAVIOUR_RULE = (
+    "- Show this behaviour only through how you talk; never describe, name or announce it."
+)
+_STANDING_RULE = "Keep to these only when the question is about them; do not volunteer them."
 _REACTION_RULE = (
     "- Obey every Strict limit on the evidence reaction above; never invent purposes, durations, names, or reasons marked unknown."
 )
@@ -79,7 +83,7 @@ _FINAL_LINE = "Respond directly to the detective's question above with JSON only
 
 #: Every fixed instruction of the prompt, for the PROMPT_LEAK check.
 PROMPT_RULE_TEXT = "\n".join((
-    _ROLE_RULE, _VOICE_RULES, _REACTION_RULE, _RETRY_NOTE, _FACT_RULE, _CLUE_RULES,
+    _ROLE_RULE, _VOICE_RULES, _BEHAVIOUR_RULE, _STANDING_RULE, _REACTION_RULE, _RETRY_NOTE, _FACT_RULE, _CLUE_RULES,
     _SCHEMA_INTRO, _SCHEMA_RULES, _UNTRUSTED_RULE, _FALSE_CLAIM_RULE, _RETRY_BANNED, _RETRY_FRESH, _FINAL_LINE,
 ))
 
@@ -298,6 +302,36 @@ def _render_reactions(reactions: Iterable[Any], allowed_fact_ids: set[str]) -> s
     return "\n".join(lines)
 
 
+def _render_standing_positions(reactions: Iterable[Any]) -> str:
+    """What the suspect currently maintains (an authored first statement, or its corrected version).
+
+    These come from reactions whose clue is not on the table this turn, so the clue, which the
+    player may not even have found, is never named.
+    """
+    lines = []
+    for reaction in reactions:
+        position = _get(reaction, "stated_position")
+        if position:
+            limits = _get(reaction, "limits")
+            lines.append(f"- {position}" + (f" Strict limit: {limits}" if limits else ""))
+    return "\n".join(lines)
+
+
+def _render_behaviour(behaviour: Any, question: str) -> str:
+    """Renders a ``BehaviourProfile``; a sensitive topic appears only when the question raises it."""
+    if behaviour is None:
+        return ""
+    lines = [
+        f"Demeanour: {behaviour.demeanour}",
+        f"When pressed: {behaviour.under_pressure}",
+        f"When you avoid a question: {behaviour.when_evading}",
+    ]
+    topic = behaviour.topic_for(question)
+    if topic is not None:
+        lines.append(f"This question touches a sore subject ({topic.topic}): {topic.behaviour}")
+    return "\n".join((*lines, _BEHAVIOUR_RULE)) + "\n"
+
+
 def _render_clues(clues: Any, clue_ids: tuple[str, ...]) -> str:
     if not clue_ids:
         return "No physical clues or evidence were presented by the detective."
@@ -358,6 +392,7 @@ def build_prompt(
     avoid_replies: Iterable[str] = (),
     failure_reasons: Iterable[str] = (),
     deny_false_claims: bool = False,
+    behaviour: Any | None = None,
 ) -> str:
     """Builds a complete, formatted LLM interrogation prompt directly from backend contracts.
 
@@ -378,6 +413,7 @@ def build_prompt(
         strict: Add a reminder after a previous attempt was rejected.
         deny_false_claims: When the detective claims the suspect said something earlier, add a
                  reminder that only the dialogue history proves it.
+        behaviour: Optional ``BehaviourProfile`` (how the suspect acts; it adds no facts).
     """
     suspect_id = _get(request, "suspect_id")
     if not isinstance(suspect_id, str):
@@ -471,10 +507,18 @@ def build_prompt(
     clue_text = _render_clues(clues, presented_clue_ids)
     allowed_ids = {item["fact_id"] for item in facts}
     concealed = frozenset(f for f in (concealed_fact_ids or ()) if f in allowed_ids)
-    reaction_text = _render_reactions(reactions, allowed_ids) if presented_clue_ids else ""
+    reactions = tuple(reactions or ())
+    reaction_text = _render_reactions(
+        [r for r in reactions if _get(r, "clue_id") in presented_clue_ids], allowed_ids
+    )
+    standing_text = _render_standing_positions(
+        r for r in reactions if _get(r, "clue_id") not in presented_clue_ids
+    )
     reaction_block = (
         f"\n[YOUR REACTION TO THE PRESENTED EVIDENCE]\n{reaction_text}\n" if reaction_text else ""
     )
+    if standing_text:
+        reaction_block += f"\n[WHAT YOU CURRENTLY MAINTAIN]\n{standing_text}\n{_STANDING_RULE}\n"
     retry_note = f"\n{_RETRY_NOTE}" if strict else ""
 
     age_str = f", a {age}-year-old" if age else ""
@@ -524,7 +568,7 @@ Relationship to victim: {relationship}
 [VOICE AND SPEECH DIRECTIVES]
 {speech_str}
 {traits_str}
-{_VOICE_RULES}{reaction_rule}{retry_note}
+{_render_behaviour(behaviour, question)}{_VOICE_RULES}{reaction_rule}{retry_note}
 
 [EPISTEMIC FACTS — ONLY THESE FACTS MAY BE USED]
 {_render_facts(facts, concealed)}

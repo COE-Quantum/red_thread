@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from shared.contracts.errors import RedThreadError, ResourceNotFoundError
@@ -15,6 +15,7 @@ from src.case_engine import CaseEngine
 from src.case_engine.accusation_evaluator import AccusationEvaluator
 from src.case_engine.loader import DEFAULT_DATA_ROOT
 from src.game_state import GameStateManager, InMemoryGameStateRepository
+from src.llm import BehaviourProfile, load_behaviour_profiles
 from src.progression import AuthorizationService, ProgressionManager
 
 from ..errors import ApiError
@@ -49,6 +50,7 @@ class CaseRuntime:
     public: PublicCaseView
     evaluator: AccusationEvaluator | None = None  # None: resolution.json could not be loaded
     data_root: Path | None = None  # None: the built-in case_data folder
+    behaviour: Mapping[str, BehaviourProfile] = field(default_factory=dict)  # by suspect ID
 
     @property
     def case_id(self) -> str:
@@ -88,7 +90,12 @@ def build_runtime(case_id: str, data_root: Path | None = None) -> CaseRuntime:
         log.exception("case %s resolution could not be loaded", case_id)
         evaluator = None
     public = _public_view(engine, progression)
-    return CaseRuntime(engine, progression, repository, manager, public, evaluator, data_root)
+    behaviour = load_behaviour_profiles(case_id, engine.case.suspect_ids, data_root)
+    if not behaviour:
+        log.warning("case %s has no behaviour profiles; suspects use traits only", case_id)
+    return CaseRuntime(
+        engine, progression, repository, manager, public, evaluator, data_root, behaviour
+    )
 
 
 class RuntimeRegistry:

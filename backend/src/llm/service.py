@@ -32,6 +32,7 @@ from shared.contracts.dialogue import DialogueDraft, DialogueRequest, Generation
 from shared.contracts.errors import ContractValidationError
 from shared.contracts.suspect import Suspect
 
+from .behaviour import BehaviourProfile
 from .engine_runner import EngineError, LocalLLMEngine
 from .extractor import ExtractionResult, FactExtractor
 from .firewall import inspect_player_input
@@ -260,6 +261,7 @@ class InterrogationService:
         concealed_fact_ids: Iterable[str] = (),
         hidden_statements: Iterable[str] = (),
         reply_guard: ReplyGuard | None = None,
+        behaviour: BehaviourProfile | None = None,
         on_token: Callable[[int, str], None] | None = None,
     ) -> InterrogationResponse:
         """Executes one complete interrogation turn from DialogueRequest to DialogueDraft.
@@ -278,6 +280,7 @@ class InterrogationService:
                 When provided, the JSON must match the schema exactly, ``check_reply``
                 adds the guard checks and unauthorized citations reject the reply.
                 Without it, parsing is lenient and those citations are stripped.
+            behaviour: The suspect's ``BehaviourProfile``; it shapes tone and adds no facts.
             on_token: Optional ``on_token(attempt, token)`` called for every raw model
                 token as it arrives (used by ``stream_reply``). Tokens are unchecked.
 
@@ -344,6 +347,7 @@ class InterrogationService:
                     avoid_replies=avoid,
                     failure_reasons=last_problems if attempt > 1 else (),
                     deny_false_claims=reply_guard is not None,
+                    behaviour=behaviour,
                 )
             except (ValueError, TypeError, FileNotFoundError) as exc:
                 # The authorized context could not be rendered; never guess at it.

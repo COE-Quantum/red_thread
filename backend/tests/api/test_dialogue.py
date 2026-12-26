@@ -326,3 +326,13 @@ def test_rejected_turn_records_no_reaction_and_advances_nothing(make_client):
     engine.responder = lambda prompt: json_reply()
     assert ok(talk(client, sid, "suspect_002", presented_clue_ids=["clue_015"]))["is_fallback"] is False
     assert len(_reaction_markers(client, sid)) == 1
+
+
+def test_each_suspect_is_prompted_with_their_own_behaviour(client, llm):
+    from src.llm import load_behaviour_profiles
+
+    profiles = load_behaviour_profiles("case_001", ("suspect_001", "suspect_002", "suspect_003"))
+    for npc, profile in profiles.items():
+        ok(talk(client, new_session(client), npc))
+        assert profile.demeanour in llm.prompts[-1]
+        assert not any(p.demeanour in llm.prompts[-1] for k, p in profiles.items() if k != npc)

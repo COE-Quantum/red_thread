@@ -25,6 +25,7 @@ It has 3 suspects, 44 facts, 23 clues, 16 timeline events and 5 progression stag
 | `npc_knowledge.json` | Progression | Per-suspect known, unknown and secret facts, notes and clue reaction mappings. |
 | `resolution.json` | Accusation evaluator | The answer: culprit, motive options, accepted motives, essential clues and the facts revealed at the end. Never shown before the game ends, except the motive options. |
 | `guard_terms.json` | Reply checks (`API_REPLY_VALIDATION`) | Per fact, words a suspect must not say while that fact is hidden. |
+| `behaviour_profiles.json` | Dialogue prompt | Per suspect, how they act under questioning. Optional; tone only, never facts. |
 | `fallback_lines.json` | Reply checks (`API_REPLY_VALIDATION`) | Per suspect, in-character lines used when a reply is rejected. |
 
 The Case Engine's required file set is currently the first five files.
@@ -223,6 +224,18 @@ The runtime validates suspect IDs, clue IDs, fact IDs and required stages. A rea
 Keep reaction claims within the canonical case source.
 
 The LLM must not expand `limits` into invented facts.
+
+### `behaviour_profiles.json` — array of per-suspect objects
+
+Optional file. When present it must have exactly one entry per suspect, or the case does not load.
+
+- `suspect_id`
+- `baseline_expression`: `neutral`, `guarded`, `defensive`, `frightened` or `controlled`. Not sent to the model or the client yet.
+- `demeanour`, `under_pressure`, `when_evading`: one or two sentences each, always in the prompt.
+- `sensitive_topics` (optional): `{topic, keywords, behaviour}`. When the question contains one of the `keywords` (whole words, any case), `topic` and `behaviour` are added to that turn's prompt. Only the first matching topic is used, so order them by importance.
+- `schema_version` (optional)
+
+Everything here except `keywords` can reach the model while facts are still locked. Do not put facts, names, dates or words from `guard_terms.json` in it. `tests/unit/test_behaviour_profiles.py` checks this for `case_001`.
 
 ## 4. Important distinctions
 

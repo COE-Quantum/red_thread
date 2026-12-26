@@ -74,7 +74,11 @@ Secrets stay concealed in the prompt until an evidence reaction releases them.
 **Evidence reactions** (`npc_knowledge.json`) are keyed by suspect + clue. One applies only when the
 clue is discovered, presented to that suspect and its required stage is reached; its reveal/conceal
 facts are filtered through fact authorization. One-time reactions record `reaction:<suspect>:<clue>`
-markers so they fire once.
+markers so they fire once. A reaction with an `initial_position` also gives the suspect a standing statement
+(their first version, then the corrected one) in every prompt, without naming the clue.
+
+**Behaviour** (`behaviour_profiles.json`, optional) sets how each suspect acts: demeanour, pressure, evasion and
+sensitive topics matched against the question. It is loaded with the case, shapes tone only and authorizes nothing.
 
 **Public view.** Whatever a brand-new game already unlocks is public: baseline facts, start clues
 (title/type/location only) and timeline events whose facts are all public. Case authors must gate

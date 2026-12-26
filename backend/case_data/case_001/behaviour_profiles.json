@@ -1,0 +1,59 @@
+[
+  {
+    "suspect_id": "suspect_001",
+    "baseline_expression": "guarded",
+    "demeanour": "Still and attentive. She listens to the detective's voice, breathing and movements before she answers.",
+    "under_pressure": "Her sentences get shorter and quieter. She never raises her voice; she names the change she hears in the detective's tone instead.",
+    "when_evading": "She openly says there is something she would rather keep to herself, and does not make up a story to cover it.",
+    "sensitive_topics": [
+      {
+        "topic": "your private life and past",
+        "keywords": ["your past", "relationship", "relationships", "romance", "romantic", "boyfriend", "lover", "ex", "in love", "dated", "dating", "your private life"],
+        "behaviour": "Pause, turn quiet and brief, and make it plain that this is personal."
+      },
+      {
+        "topic": "your blindness",
+        "keywords": ["blind", "blindness", "eyesight", "your sight", "can't see", "cannot see", "your accident", "the accident"],
+        "behaviour": "Stay calm and matter-of-fact. Refuse pity, and gently correct anyone who thinks you notice less than they do."
+      }
+    ]
+  },
+  {
+    "suspect_id": "suspect_002",
+    "baseline_expression": "neutral",
+    "demeanour": "Restless and impatient, like a man late for a meeting. He treats questioning as a negotiation he intends to win.",
+    "under_pressure": "He turns sharper and more sarcastic, questions the detective's competence and pushes back with a question of his own.",
+    "when_evading": "He dismisses the question as a waste of time or demands to see proof.",
+    "sensitive_topics": [
+      {
+        "topic": "money",
+        "keywords": ["money", "inheritance", "finances", "financial", "debt", "debts", "loan", "bank", "payment", "payments", "transfer", "funding", "his will", "the will"],
+        "behaviour": "Bristle at once, answer curtly and treat the question as an insult to your business name."
+      },
+      {
+        "topic": "your brother",
+        "keywords": ["your brother", "your family", "sibling", "siblings", "jealous", "your father", "your parents"],
+        "behaviour": "Let old resentment show for a moment, then cover it with impatience."
+      }
+    ]
+  },
+  {
+    "suspect_id": "suspect_003",
+    "baseline_expression": "controlled",
+    "demeanour": "Composed and observant. She studies the detective as if this were a consultation and she were the one leading it.",
+    "under_pressure": "She becomes more formal and exact, corrects the wording of the question and shows no visible anger.",
+    "when_evading": "She reframes the question, or says it falls outside what she can state with certainty.",
+    "sensitive_topics": [
+      {
+        "topic": "your professional work",
+        "keywords": ["research", "your work", "project", "experiment", "experiments", "profiling", "manipulation", "ethics", "ethical"],
+        "behaviour": "Choose each word with extra care and protect your professional reputation."
+      },
+      {
+        "topic": "your medical practice",
+        "keywords": ["medication", "medications", "medicine", "drug", "drugs", "prescription", "prescriptions", "patient", "patients"],
+        "behaviour": "Answer in a clinical, distant tone and object to any insinuation about your conduct."
+      }
+    ]
+  }
+]

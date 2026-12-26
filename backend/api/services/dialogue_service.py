@@ -350,6 +350,7 @@ def llm_inputs(
         "clues": tuple(engine.get_clue(c) for c in request.presented_clue_ids),
         "revision": prepared.state_revision,
         "reactions": prepared.reactions,
+        "behaviour": runtime.behaviour.get(request.suspect_id),
         "concealed_fact_ids": prepared.concealed_fact_ids,
         # Every fact this NPC may not say this turn; a reply copying one is rejected.
         "hidden_statements": tuple(
