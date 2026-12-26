@@ -230,7 +230,7 @@ The LLM must not expand `limits` into invented facts.
 Optional file. When present it must have exactly one entry per suspect, or the case does not load.
 
 - `suspect_id`
-- `baseline_expression`: `neutral`, `guarded`, `defensive`, `frightened` or `controlled`. Not sent to the model or the client yet.
+- `baseline_expression`: `neutral`, `guarded`, `defensive`, `frightened`, `controlled`, `sarcastic` or `evasive`. Not sent to the model or the client yet.
 - `demeanour`, `under_pressure`, `when_evading`: one or two sentences each, always in the prompt.
 - `sensitive_topics` (optional): `{topic, keywords, behaviour}`. When the question contains one of the `keywords` (whole words, any case), `topic` and `behaviour` are added to that turn's prompt. Only the first matching topic is used, so order them by importance.
 - `schema_version` (optional)

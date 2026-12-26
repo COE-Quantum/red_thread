@@ -100,9 +100,16 @@ def test_missing_file_means_no_profiles(tmp_path):
     assert load_behaviour_profiles("case_x", ("s1",), tmp_path) == {}
 
 
+@pytest.mark.parametrize("expression", ["sarcastic", "evasive"])
+def test_requested_expressions_are_accepted(tmp_path, expression):
+    _write(tmp_path, [_record(baseline_expression=expression)])
+    assert load_behaviour_profiles("case_x", ("s1",), tmp_path)["s1"].baseline_expression == expression
+
+
 @pytest.mark.parametrize("records", [
     {},
     [_record(baseline_expression="angry")],
+    [_record(baseline_expression="lying")],
     [_record(mood="sad")],
     [_record(demeanour=" ")],
     [{k: v for k, v in _record().items() if k != "when_evading"}],

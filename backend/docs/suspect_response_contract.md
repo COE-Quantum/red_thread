@@ -25,7 +25,9 @@ Status: **proposal**. Only the parts marked "live" exist in the API today. The c
 "suspect_reaction": { "expression": "defensive", "clue_ids": ["clue_014"] }
 ```
 
-- `expression`: `neutral`, `guarded`, `defensive`, `frightened` or `controlled`. Treat anything else as `neutral`.
+- `expression`: `neutral`, `guarded`, `defensive`, `frightened`, `controlled`, `sarcastic` or `evasive`. Treat anything else as `neutral`.
+- There is no `lying` value: it would tell the player when a suspect lies. A lying suspect shows a normal expression
+  such as `controlled`, `guarded` or `evasive`, and truthful suspects can show these too.
 - `clue_ids`: the clues presented this turn that caused the reaction. Empty when the suspect is only showing their
   normal expression (`baseline_expression` in `behaviour_profiles.json`).
 - On a fallback line: the normal expression and empty `clue_ids`.
@@ -37,7 +39,7 @@ IDs. A value such as `conceal` would tell the player that the suspect is hiding 
 
 | Question | For |
 |---|---|
-| Are five expressions enough? | Godot UI |
+| Is this list of seven expressions final, without `lying`? | Interrogation Team (Godot UI) |
 | Names and location of per-suspect total, revealed and remaining counts: in this response or a separate endpoint? | Ananya (RT-024-04, 05) |
 | Does `remaining` tell the player too much about undiscovered clues? | Ananya, Godot UI |
 | Does any conversation progress or contradiction result need to be returned per turn? | Khushi (RT-024-08, 12) |

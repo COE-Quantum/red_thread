@@ -30,7 +30,9 @@ __all__ = [
 BEHAVIOUR_FILE = "behaviour_profiles.json"
 
 #: Every expression a suspect can show. A closed list, so a UI can map each one to a portrait.
-EXPRESSIONS: tuple[str, ...] = ("neutral", "guarded", "defensive", "frightened", "controlled")
+EXPRESSIONS: tuple[str, ...] = (
+    "neutral", "guarded", "defensive", "frightened", "controlled", "sarcastic", "evasive",
+)
 
 
 @dataclass(frozen=True, slots=True)
