@@ -1,0 +1,308 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://board/deduction_board.gd" id="1"]
+[ext_resource type="Script" path="res://board/ui/connection_layer.gd" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="Bar"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.129, 0.102, 0.09, 1)
+
+[sub_resource type="StyleBoxFlat" id="Side"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(0.161, 0.129, 0.114, 1)
+
+[node name="DeductionBoard" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Autosave" type="Timer" parent="."]
+unique_name_in_owner = true
+one_shot = true
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 0
+
+[node name="TopBar" type="PanelContainer" parent="Rows"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Bar")
+
+[node name="Row" type="HBoxContainer" parent="Rows/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Heading" type="Label" parent="Rows/TopBar/Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Deduction board"
+
+[node name="Count" type="Label" parent="Rows/TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.76, 0.68, 1)
+
+[node name="SaveStatus" type="Label" parent="Rows/TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.76, 0.68, 1)
+
+[node name="Retry" type="Button" parent="Rows/TopBar/Row"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Save again"
+
+[node name="Close" type="Button" parent="Rows/TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Close board"
+
+[node name="FilterBar" type="PanelContainer" parent="Rows"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Bar")
+
+[node name="Row" type="HBoxContainer" parent="Rows/FilterBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ShowLabel" type="Label" parent="Rows/FilterBar/Row"]
+layout_mode = 2
+text = "Show"
+
+[node name="FilterStage" type="OptionButton" parent="Rows/FilterBar/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 0)
+layout_mode = 2
+tooltip_text = "Show the clues of one stage"
+clip_text = true
+fit_to_longest_item = false
+
+[node name="FilterType" type="OptionButton" parent="Rows/FilterBar/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 0)
+layout_mode = 2
+tooltip_text = "Show one type of clue"
+clip_text = true
+fit_to_longest_item = false
+
+[node name="FilterPerson" type="OptionButton" parent="Rows/FilterBar/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 0)
+layout_mode = 2
+tooltip_text = "Show the clues that name one person"
+clip_text = true
+fit_to_longest_item = false
+
+[node name="ClearFilters" type="Button" parent="Rows/FilterBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Show all"
+
+[node name="Space" type="Control" parent="Rows/FilterBar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="GroupLabel" type="Label" parent="Rows/FilterBar/Row"]
+layout_mode = 2
+text = "Group by"
+
+[node name="GroupBy" type="OptionButton" parent="Rows/FilterBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Sort the cards into columns. Your own layout is kept."
+selected = 0
+item_count = 4
+popup/item_0/text = "My layout"
+popup/item_0/id = 0
+popup/item_1/text = "Stage"
+popup/item_1/id = 1
+popup/item_2/text = "Type"
+popup/item_2/id = 2
+popup/item_3/text = "Person"
+popup/item_3/id = 3
+
+[node name="Fit" type="Button" parent="Rows/FilterBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Zoom so that every card is on screen"
+text = "Show whole board"
+
+[node name="Middle" type="HBoxContainer" parent="Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="Canvas" type="Control" parent="Rows/Middle"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Cork" type="ColorRect" parent="Rows/Middle/Canvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.271, 0.2, 0.153, 1)
+
+[node name="Content" type="Control" parent="Rows/Middle/Canvas"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Headers" type="Control" parent="Rows/Middle/Canvas/Content"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Cards" type="Control" parent="Rows/Middle/Canvas/Content"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Links" type="Control" parent="Rows/Middle/Canvas/Content"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="LoadError" type="CenterContainer" parent="Rows/Middle/Canvas"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="VBoxContainer" parent="Rows/Middle/Canvas/LoadError"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LoadErrorText" type="Label" parent="Rows/Middle/Canvas/LoadError/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Reload" type="Button" parent="Rows/Middle/Canvas/LoadError/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Try again"
+
+[node name="Side" type="PanelContainer" parent="Rows/Middle"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Side")
+
+[node name="Scroll" type="ScrollContainer" parent="Rows/Middle/Side"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Details" type="VBoxContainer" parent="Rows/Middle/Side/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="DetailTitle" type="Label" parent="Rows/Middle/Side/Scroll/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+
+[node name="DetailMeta" type="Label" parent="Rows/Middle/Side/Scroll/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.76, 0.68, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="DetailText" type="Label" parent="Rows/Middle/Side/Scroll/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="ConnectionsTitle" type="Label" parent="Rows/Middle/Side/Scroll/Details"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Connections"
+
+[node name="DetailConnections" type="VBoxContainer" parent="Rows/Middle/Side/Scroll/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ActionBar" type="PanelContainer" parent="Rows"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Bar")
+
+[node name="Row" type="HBoxContainer" parent="Rows/ActionBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SelectionHint" type="Label" parent="Rows/ActionBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Connect_supports" type="Button" parent="Rows/ActionBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The other selected cards support the card you selected last"
+text = "Supports"
+
+[node name="Connect_contradicts" type="Button" parent="Rows/ActionBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The other selected cards contradict the card you selected last"
+text = "Contradicts"
+
+[node name="Connect_same_source" type="Button" parent="Rows/ActionBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The selected cards come from the same source"
+text = "Same source"
+
+[node name="Connect_related_to" type="Button" parent="Rows/ActionBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The selected cards have something to do with each other"
+text = "Related to"
+
+[node name="ClearSelection" type="Button" parent="Rows/ActionBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Clear selection"
+
+[node name="Line" type="VSeparator" parent="Rows/ActionBar/Row"]
+layout_mode = 2
+
+[node name="Conclusion" type="OptionButton" parent="Rows/ActionBar/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+clip_text = true
+fit_to_longest_item = false
+
+[node name="Submit" type="Button" parent="Rows/ActionBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Submit the selected cards and their connections as a deduction"
+text = "Submit deduction"

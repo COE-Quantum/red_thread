@@ -17,6 +17,7 @@ from src.progression import PreparedDialogueTurn, ProgressionManager, reaction_m
 
 from .state_repository import GameSession, GameStateRepository
 from shared.contracts.accusation import ResolutionDebrief
+from shared.contracts.board import SessionBoard
 from shared.contracts.notes import SessionNotes
 
 # How much past conversation the LLM gets. One turn = player message + suspect reply.
@@ -325,17 +326,27 @@ class GameStateManager:
                 replace(state, interviewed_suspect_ids=state.interviewed_suspect_ids + (suspect_id,)),
             )
 
-    # ------------------------------------------------------------------- notes
+    # --------------------------------------------------------- notes and board
+    # The player's own work, not game state: saving it keeps the game revision (each has its own
+    # revision instead) and is allowed after the game has ended.
 
     def get_notes(self, game_id: str) -> SessionNotes:
         return self._repository.get(game_id).notes
 
     def save_notes(self, game_id: str, notes: SessionNotes) -> None:
-        """Replace the notebook. The one change that keeps the game revision: notes are not game
-        state, and they have their own ``notes_revision``. Allowed after the game has ended."""
+        """Replace the notebook."""
         with self._lock:
             session = self._load(game_id, None)
             self._repository.save(replace(session, notes=notes), session.revision)
+
+    def get_board(self, game_id: str) -> SessionBoard:
+        return self._repository.get(game_id).board
+
+    def save_board(self, game_id: str, board: SessionBoard) -> None:
+        """Replace the deduction board."""
+        with self._lock:
+            session = self._load(game_id, None)
+            self._repository.save(replace(session, board=board), session.revision)
 
     # ----------------------------------------------------------------- helpers
 

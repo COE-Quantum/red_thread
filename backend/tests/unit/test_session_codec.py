@@ -44,11 +44,30 @@ def edited(change) -> str:
     return json.dumps(data)
 
 
+# Fields added to version 1 later: an older record gets the default, and the next save writes it.
+ADDED_SINCE = {"board": {"board_revision": 0, "updated_at": None, "cards": [], "connections": []}}
+
+
 def test_version_1_records_load_and_are_written_back_unchanged():
     session = load_session(V1_RECORD)
     assert session.revision == 4 and session.accusation_attempts == 2
     assert session.dialogue_history[0].created_at.microsecond == 6
-    assert json.loads(dump_session(session)) == json.loads(V1_RECORD)
+    assert json.loads(dump_session(session)) == json.loads(edited(lambda d: d["session"].update(ADDED_SINCE)))
+
+
+BOARD = {
+    "board_revision": 2, "updated_at": "2026-01-02T03:06:00+00:00",
+    "cards": [{"clue_id": "clue_001", "x": 10, "y": -20.5}],
+    "connections": [{"from_clue_id": "clue_001", "to_clue_id": "clue_002", "type": "supports"}],
+}
+
+
+def with_board(**changes) -> str:
+    return edited(lambda d: d["session"].update(board={**BOARD, **changes}))
+
+
+def test_a_saved_board_is_written_back_unchanged():
+    assert json.loads(dump_session(load_session(with_board()))) == json.loads(with_board())
 
 
 def test_a_field_missing_from_an_old_record_gets_its_default():
@@ -82,6 +101,11 @@ def test_text_that_is_not_valid_unicode_survives():
         edited(lambda d: d["session"]["notes"].update(notes_revision=-1)),
         edited(lambda d: d["session"]["notes"].update(motive_draft=None)),
         edited(lambda d: d["session"]["notes"]["annotations"][0].update(text="")),
+        with_board(board_revision=-1),
+        with_board(cards=[{"clue_id": "clue_001", "x": "10", "y": 0}]),
+        with_board(cards=[{"clue_id": "clue_001", "x": float("inf"), "y": 0}]),
+        with_board(connections=[{"from_clue_id": "a", "to_clue_id": "a", "type": "supports"}]),
+        with_board(connections=[{"from_clue_id": "a", "to_clue_id": "b", "type": "proves"}]),
     ],
 )
 def test_records_that_cannot_be_trusted_are_refused(text):

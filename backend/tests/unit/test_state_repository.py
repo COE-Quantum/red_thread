@@ -20,6 +20,7 @@ from shared.contracts.accusation import (
     ResolutionFact,
     ResolutionTimelineEntry,
 )
+from shared.contracts.board import BoardCard, BoardConnection, SessionBoard
 from shared.contracts.dialogue import DialogueMessage
 from shared.contracts.errors import (
     ContractValidationError,
@@ -79,6 +80,12 @@ def full_session(game_id: str = "game-1", case_id: str = "case_001", revision: i
             suspect_hypotheses=(SuspectHypothesis("suspect_001", "unsure", f"Seen in {case_id}."),),
             motive_draft="Argent?",
             annotations=(Annotation("Odd.", "clue_001"), Annotation("Check the CCTV.")),
+        ),
+        board=SessionBoard(
+            board_revision=2,
+            updated_at=datetime(2026, 1, 2, 3, 6, tzinfo=timezone.utc),
+            cards=(BoardCard("clue_001", 10, -20.5), BoardCard("clue_004", 300.0, 0)),
+            connections=(BoardConnection("clue_001", "clue_004", "contradicts"),),
         ),
     )
 

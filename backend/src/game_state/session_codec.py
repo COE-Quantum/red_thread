@@ -27,6 +27,7 @@ from shared.contracts.accusation import (
     ResolutionFact,
     ResolutionTimelineEntry,
 )
+from shared.contracts.board import BoardCard, BoardConnection, SessionBoard
 from shared.contracts.dialogue import DialogueMessage
 from shared.contracts.errors import ContractValidationError
 from shared.contracts.game_state import GameState
@@ -176,6 +177,16 @@ _NOTES = record(
     annotations=tuple_of(record(Annotation, text=PLAIN, clue_id=PLAIN)),
 )
 
+_BOARD = record(
+    SessionBoard,
+    board_revision=COUNT,
+    updated_at=optional(_DATETIME),
+    cards=tuple_of(record(BoardCard, clue_id=PLAIN, x=PLAIN, y=PLAIN)),
+    connections=tuple_of(
+        record(BoardConnection, from_clue_id=PLAIN, to_clue_id=PLAIN, type=PLAIN)
+    ),
+)
+
 _SESSION = record(
     GameSession,
     state=_GAME_STATE,
@@ -183,6 +194,7 @@ _SESSION = record(
     resolution=optional(_RESOLUTION),
     accusation_attempts=COUNT,
     notes=_NOTES,
+    board=_BOARD,
 )
 
 

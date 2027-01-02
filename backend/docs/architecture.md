@@ -23,6 +23,7 @@ backend/
                         game_service.py      sessions, clues, interviews, progression views, accusations
                         dialogue_service.py  NPC turns; owns the one shared LLM engine
                         notes_service.py     the detective's notebook
+                        board_service.py     the deduction board: cards, connections, filter groups
                         reply_stream.py      releases streamed text once the leak check has cleared it
                         guards.py    one-turn-per-session check + one commit lock
   src/case_engine/      load + validate + query one case (read-only)
@@ -97,8 +98,9 @@ Each `GameStateManager` method saves **at most once**, so a crash never leaves h
 dialogue turn (reaction markers + two messages) is one `record_dialogue_turn` call; its revision
 still rises by one per step. Anything new that must land together goes into the same call.
 
-The detective's notes are part of the stored `GameSession` but not of the game state:
-`save_notes` is the one change that keeps the game revision (notes have their own `notes_revision`).
+The detective's notes and deduction board are part of the stored `GameSession` but not of the game state:
+`save_notes` and `save_board` are the only changes that keep the game revision (they have their own
+`notes_revision` and `board_revision`).
 
 ### Session store
 

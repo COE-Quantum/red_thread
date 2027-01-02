@@ -8,12 +8,13 @@ from shared.contracts.dialogue import DialogueMessage
 from shared.contracts.errors import ResourceNotFoundError, StateConflictError
 from shared.contracts.game_state import GameState
 from shared.contracts.accusation import ResolutionDebrief
+from shared.contracts.board import SessionBoard
 from shared.contracts.notes import SessionNotes
 
 
 @dataclass(frozen=True, slots=True)
 class GameSession:
-    """One player's saved game: GameState, dialogue history, accusations and notes (all immutable).
+    """One player's saved game: GameState, dialogue history, accusations, notes and board (all immutable).
 
     A new field needs a default and an entry in ``session_codec`` (see its docstring).
     """
@@ -23,6 +24,7 @@ class GameSession:
     resolution: ResolutionDebrief | None = None
     accusation_attempts: int = 0
     notes: SessionNotes = SessionNotes()
+    board: SessionBoard = SessionBoard()
 
     @property
     def game_id(self) -> str:

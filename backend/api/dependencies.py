@@ -15,6 +15,7 @@ from fastapi import Depends, Request
 from src.llm.engine_runner import EngineError, LocalLLMEngine
 
 from .config import Settings
+from .services.board_service import BoardService
 from .services.dialogue_service import DialogueService
 from .services.game_service import GameService
 from .services.guards import SessionGuards
@@ -23,6 +24,7 @@ from .services.runtime import RuntimeRegistry
 
 __all__ = [
     "AppContainer", "build_container", "RequestId", "Container", "Registry", "GameSvc", "DialogueSvc", "NoteSvc",
+    "BoardSvc",
 ]
 
 log = logging.getLogger("redthread.api")
@@ -35,6 +37,7 @@ class AppContainer:
     games: GameService
     dialogue: DialogueService
     notes: NoteService
+    boards: BoardService
     started: float = field(default_factory=time.monotonic)
 
     def close(self) -> None:
@@ -66,6 +69,7 @@ def build_container(settings: Settings, llm_engine: Any | None = None) -> AppCon
             reply_validation=settings.reply_validation,
         ),
         notes=NoteService(registry, guards),
+        boards=BoardService(registry, guards),
     )
 
 
@@ -93,9 +97,14 @@ def _notes(request: Request) -> NoteService:
     return _container(request).notes
 
 
+def _boards(request: Request) -> BoardService:
+    return _container(request).boards
+
+
 RequestId = Annotated[str, Depends(_request_id)]
 Container = Annotated[AppContainer, Depends(_container)]
 Registry = Annotated[RuntimeRegistry, Depends(_registry)]
 GameSvc = Annotated[GameService, Depends(_games)]
 DialogueSvc = Annotated[DialogueService, Depends(_dialogue)]
 NoteSvc = Annotated[NoteService, Depends(_notes)]
+BoardSvc = Annotated[BoardService, Depends(_boards)]

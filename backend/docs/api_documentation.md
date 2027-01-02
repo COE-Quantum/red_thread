@@ -146,6 +146,8 @@ All paths below are relative to `/api/v1`.
 | POST | `/sessions/{session_id}/interviews/{suspect_id}/complete` | Complete a suspect interview |
 | GET | `/sessions/{session_id}/notes` | Read session-scoped notes |
 | PUT | `/sessions/{session_id}/notes` | Replace session-scoped notes |
+| GET | `/sessions/{session_id}/board` | Read the deduction board, with groups for filtering |
+| PUT | `/sessions/{session_id}/board` | Replace the deduction board |
 | POST | `/sessions/{session_id}/accuse` | Submit deterministic accusation |
 | GET | `/sessions/{session_id}/resolution` | Read current/final resolution |
  
@@ -441,6 +443,46 @@ Concurrency:
  
 A clue-linked annotation for a clue not discovered in the current session returns `403 CLUE_NOT_DISCOVERED`. Unknown suspect IDs return `404 NPC_NOT_FOUND`. Unknown request fields are rejected.
  
+## 10a. Deduction Board API (Sprint 4, RT-019-10)
+
+Where the player put the clue cards and how they are connected. Stored with the session, like the notes.
+
+### `GET /sessions/{session_id}/board`
+
+```json
+{
+  "session_id": "…", "revision": 12, "board_revision": 3, "updated_at": "2026-12-29T18:00:00+00:00",
+  "cards": [{"clue_id": "clue_008", "x": 40, "y": 60}],
+  "connections": [{"from": "clue_008", "to": "clue_016", "type": "supports"}],
+  "groups": {
+    "stages": [{"stage_id": "stage_2", "title": "Forensics", "index": 2}],
+    "suspects": [{"suspect_id": "suspect_002", "name": "Kabir Malhotra"}],
+    "clues": [{"clue_id": "clue_008", "stage_id": "stage_2", "suspect_ids": ["suspect_002"]}]
+  }
+}
+```
+
+- `board_revision` is 0 until the first save. A discovered clue can have no saved card yet: the client places it.
+- `groups` is read-only and covers discovered clues only. `stage_id` is the stage that made the clue available.
+  `suspect_ids` are people the player has met who are named in the clue's own title, description or source. The clue's
+  internal `source_entity_id` is never used, because it can give away who is behind an anonymous clue.
+
+### `PUT /sessions/{session_id}/board`
+
+Replaces the whole board. Send `cards` and `connections`, optionally with `expected_board_revision` and
+`expected_revision`. Returns the same body as `GET`.
+
+| Field | Constraint |
+|---|---|
+| `cards` | Up to 80; one per clue |
+| `cards[].x`, `cards[].y` | Numbers from -20000 to 20000 |
+| `connections` | Up to 120; `from` and `to` must differ; one connection of each type per pair, in either direction |
+| `connections[].type` | `supports` (`from` supports `to`), `contradicts`, `same_source` or `related_to` |
+
+- A stale `expected_board_revision` returns `409 BOARD_REVISION_CONFLICT`; a stale `expected_revision` returns `409 REVISION_CONFLICT`.
+- Any clue the player has not discovered returns `403 CLUE_NOT_DISCOVERED`, whether or not the clue exists.
+- Saving the board does not change the game revision, and works after the game has ended.
+
 ## 11. Accusation and Resolution APIs (Sprint 3)
  
 The repository's current `main` branch includes the accusation routes and deterministic evaluator integration.
