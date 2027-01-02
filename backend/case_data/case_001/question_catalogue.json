@@ -1,0 +1,110 @@
+{
+  "case_id": "case_001",
+  "schema_version": "1.0",
+  "questions": [
+    {
+      "question_id": "Q_ANAYA_001",
+      "suspect_id": "suspect_001",
+      "intent": "telephone_call",
+      "example_phrasings": [
+        "Did you call Rishabh?",
+        "What did you hear on the phone?",
+        "Were you on a call that night?"
+      ],
+      "required_stage": "stage_3",
+      "clue_ids": ["clue_017"],
+      "fact_ids": ["fact_022"]
+    },
+    {
+      "question_id": "Q_ANAYA_002",
+      "suspect_id": "suspect_001",
+      "intent": "photograph_and_neel",
+      "example_phrasings": [
+        "Who is the man in this photograph?",
+        "Did you know him?",
+        "What was your relationship with him?"
+      ],
+      "required_stage": "stage_4",
+      "clue_ids": ["clue_011"],
+      "fact_ids": ["fact_016", "fact_029"]
+    },
+    {
+      "question_id": "Q_KABIR_001",
+      "suspect_id": "suspect_002",
+      "intent": "monday_visit",
+      "example_phrasings": [
+        "Did you visit Rishabh on Monday?",
+        "When did you last see your brother?",
+        "Were you at his apartment?"
+      ],
+      "required_stage": "stage_3",
+      "clue_ids": ["clue_014"],
+      "fact_ids": ["fact_019"]
+    },
+    {
+      "question_id": "Q_KABIR_002",
+      "suspect_id": "suspect_002",
+      "intent": "blackmail",
+      "example_phrasings": [
+        "Who was blackmailing you?",
+        "Why did someone ask for your key card?",
+        "Did anyone demand money from you?"
+      ],
+      "required_stage": "stage_4",
+      "clue_ids": ["clue_015"],
+      "fact_ids": ["fact_020", "fact_025"]
+    },
+    {
+      "question_id": "Q_KABIR_003",
+      "suspect_id": "suspect_002",
+      "intent": "meridian_alibi",
+      "example_phrasings": [
+        "When did you reach the Meridian?",
+        "Were you really there from eight?",
+        "Explain your Monday alibi."
+      ],
+      "required_stage": "stage_4",
+      "clue_ids": ["clue_016"],
+      "fact_ids": ["fact_021"]
+    },
+    {
+      "question_id": "Q_NISHA_001",
+      "suspect_id": "suspect_003",
+      "intent": "red_thread",
+      "example_phrasings": [
+        "What does the red thread mean?",
+        "Why did you recognise the thread?",
+        "Tell me about the Echo research."
+      ],
+      "required_stage": "stage_4",
+      "clue_ids": ["clue_018"],
+      "fact_ids": ["fact_023", "fact_028"]
+    },
+    {
+      "question_id": "Q_NISHA_002",
+      "suspect_id": "suspect_003",
+      "intent": "missing_vials",
+      "example_phrasings": [
+        "What happened to the missing vials?",
+        "Who had access to the medicine cabinet?",
+        "Did you report the missing vials?"
+      ],
+      "required_stage": "stage_4",
+      "clue_ids": ["clue_019"],
+      "fact_ids": ["fact_024"]
+    },
+    {
+      "question_id": "Q_NISHA_003",
+      "suspect_id": "suspect_003",
+      "intent": "neel_and_echo",
+      "example_phrasings": [
+        "Who was Neel Bhasin?",
+        "Tell me about Project Echo.",
+        "What happened to the volunteers?"
+      ],
+      "required_stage": "stage_4",
+      "clue_ids": ["clue_021"],
+      "fact_ids": ["fact_026", "fact_027", "fact_028", "fact_030"]
+    }
+  ]
+}

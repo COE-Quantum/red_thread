@@ -188,6 +188,12 @@ class ClueCounts(BaseModel):
     total: int
     collectable_now: int
 
+class SuspectClueCounts(BaseModel):
+    suspect_id: str
+    total: int
+    revealed: int
+    remaining: int
+
 
 class ClueList(BaseModel):
     session_id: str
@@ -259,6 +265,7 @@ class ProgressData(BaseModel):
     total_stages: int
     next_stage: NextStageHint | None
     clues: ClueCounts
+    suspect_clue_counts: list[SuspectClueCounts]
     discovered_clues: list[ClueSummary]
     interviews_completed: list[str]
     interviews_total: int

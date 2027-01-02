@@ -1,3 +1,4 @@
+
 """The playable case: suspect availability and the authoring rules its story depends on."""
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ def _json(name: str):
 
 
 # ---------------------------------------------------------------- availability
+
 def test_a_suspect_without_an_entry_is_always_available():
     status = resolve_status(None, ())
     assert status.met and status.suspected and status.available and not status.gone
@@ -36,9 +38,61 @@ def test_status_follows_the_reached_stages():
         status = resolve_status(entry, [f"stage_{n}" for n in range(1, last + 1)])
         seen.append((status.met, status.suspected, status.available, status.gone_note))
     assert seen == [
-        (False, False, False, ""), (True, False, True, ""), (True, True, True, ""),
+        (False, False, False, ""),
+        (True, False, True, ""),
+        (True, True, True, ""),
         (True, True, False, "Died."),
     ]
+
+
+def test_anaya_is_available_until_stage_4_and_gone_at_stage_5():
+    progression = _json("progression.json")
+
+    entry_data = next(
+        item
+        for item in progression["suspect_availability"]
+        if item["suspect_id"] == "suspect_001"
+    )
+    entry = availability_from_dict(entry_data, "suspect_availability")
+
+    before_stage_5 = [f"stage_{n}" for n in range(1, 5)]
+    status_before = resolve_status(entry, before_stage_5)
+
+    assert status_before.available is True
+    assert status_before.gone is False
+
+    through_stage_5 = [f"stage_{n}" for n in range(1, 6)]
+    status_after = resolve_status(entry, through_stage_5)
+
+    assert status_after.available is False
+    assert status_after.gone is True
+    assert status_after.gone_note == "Anaya Kapoor was killed on Wednesday night."
+
+
+@pytest.mark.parametrize("suspect_id", ["suspect_002", "suspect_003"])
+def test_kabir_and_nisha_remain_available_through_stage_5(suspect_id):
+    progression = _json("progression.json")
+
+    entry_data = next(
+        (
+            item
+            for item in progression["suspect_availability"]
+            if item["suspect_id"] == suspect_id
+        ),
+        None,
+    )
+
+    entry = (
+        availability_from_dict(entry_data, "suspect_availability")
+        if entry_data is not None
+        else None
+    )
+
+    reached_stages = [f"stage_{n}" for n in range(1, 6)]
+    status = resolve_status(entry, reached_stages)
+
+    assert status.available is True
+    assert status.gone is False
 
 
 @pytest.mark.parametrize("data", [
@@ -73,6 +127,7 @@ def test_availability_that_breaks_the_case_is_rejected(tmp_path, entry):
 
 
 # ------------------------------------------------------------------- the case
+
 def test_the_case_passes_the_validator():
     report = validate_case_data(load_case_data("case_001", DEFAULT_DATA_ROOT))
     assert not report.errors

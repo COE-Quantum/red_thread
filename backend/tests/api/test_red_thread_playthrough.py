@@ -164,8 +164,11 @@ def test_the_culprit_does_not_take_his_admission_back(live, engine):
 
     # With other evidence the admission is still his position, and nothing asks him to hide it.
     engine.responder = lambda prompt: json_reply()
-    later = reactions_in(prompt_for(live, engine, sid, DUTT, "And this number?", ["clue_047"]))
-    assert "she had a good eye" in later.lower()
+    later_prompt = prompt_for(live, engine, sid, DUTT, "And this number?", ["clue_047"])
+    later = reactions_in(later_prompt)
+    assert "[fact_049]" in later_prompt  # the admitted fact remains authorized
+    assert "already reacted to clue_050" in later.lower()
+    assert "she had a good eye" not in later.lower()
     assert "fact_049" not in later and "any other name" not in later
 
 

@@ -5,12 +5,14 @@ from __future__ import annotations
 import re
 import shutil
 import time
+from pathlib import Path
 
 import pytest
 
 from api.config import Settings
 from api.services.dialogue_service import DialogueService
 from api.services.guards import SessionGuards
+from api.services import dialogue_service as dialogue_service_module
 from src.llm.service import load_fallback_lines
 
 from .conftest import (
@@ -19,6 +21,7 @@ from .conftest import (
 )
 
 AI_SPEAK = json_reply("As an AI language model I cannot help with that.")
+PLAYABLE_CASE_DATA = Path(__file__).resolve().parents[2] / "case_data"
 
 
 def _game_state(client, sid):
@@ -37,7 +40,10 @@ def test_dialogue_turn_is_stored_in_history(client, llm):
         "player_message_id": data["turn"]["player_message_id"],
         "npc_message_id": data["turn"]["npc_message_id"],
     }
-    assert data["revision"] == data["state"]["revision"] == 2
+    assert data["revision"] == data["state"]["revision"] == 3
+    _, state = _game_state(client, sid)
+    suspect_state = next(item for item in state.suspect_states if item.suspect_id == "suspect_002")
+    assert suspect_state.interrogation_count == 1
     assert len(llm.prompts) == 1
 
     messages = ok(client.get(f"{API}/sessions/{sid}/history"))["messages"]
@@ -45,6 +51,24 @@ def test_dialogue_turn_is_stored_in_history(client, llm):
         ("player", "Where were you that evening?"), ("suspect", SAFE_REPLY),
     ]
     assert ok(talk(client, sid, "suspect_002", "And then?"))["turn"]["turn_number"] == 2
+    _, state = _game_state(client, sid)
+    suspect_state = next(item for item in state.suspect_states if item.suspect_id == "suspect_002")
+    assert suspect_state.interrogation_count == 2
+
+
+@pytest.mark.parametrize("suspect_id", SUSPECTS)
+def test_successful_dialogue_increments_only_the_questioned_suspect(
+    make_client, suspect_id
+):
+    client = make_client(FakeLLMEngine())
+    sid = new_session(client)
+
+    data = ok(talk(client, sid, suspect_id))
+
+    assert data["is_fallback"] is False
+    _, state = _game_state(client, sid)
+    counts = {item.suspect_id: item.interrogation_count for item in state.suspect_states}
+    assert counts == {suspect_id: 1}
 
 
 def test_response_never_exposes_the_prompt_or_internals(client, llm):
@@ -89,6 +113,8 @@ def test_unusable_model_output_falls_back_in_character(make_client):
     data = ok(talk(client, sid))
     assert data["is_fallback"] is True and "AI language model" not in data["npc_response"]
     assert ok(client.get(f"{API}/sessions/{sid}/history"))["total"] == 2
+    _, state = _game_state(client, sid)
+    assert state.suspect_states == ()
 
 
 def test_reply_leaking_a_hidden_fact_is_replaced(make_client):
@@ -115,6 +141,8 @@ def test_llm_unavailable_is_503_and_nothing_is_stored(make_client):
     err(talk(client, sid), 503, "LLM_UNAVAILABLE")
     assert engine.prompts == []
     assert ok(client.get(f"{API}/sessions/{sid}"))["revision"] == 0
+    _, state = _game_state(client, sid)
+    assert state.suspect_states == ()
 
 
 def test_llm_timeout_is_503_and_nothing_is_stored(make_client):
@@ -126,6 +154,8 @@ def test_llm_timeout_is_503_and_nothing_is_stored(make_client):
     sid = new_session(client)
     err(talk(client, sid), 503, "LLM_TIMEOUT")
     assert ok(client.get(f"{API}/sessions/{sid}/history"))["total"] == 0
+    _, state = _game_state(client, sid)
+    assert state.suspect_states == ()
 
 
 def _reach_stage_4(client) -> str:
@@ -143,6 +173,97 @@ def _reach_stage_4(client) -> str:
 def _reaction_markers(client, sid):
     _, state = _game_state(client, sid)
     return [m for m in state.completed_objective_ids if "clue_015" in m]
+
+
+def _playable_stage_3(make_client):
+    client = make_client(FakeLLMEngine(), case_data_root=PLAYABLE_CASE_DATA)
+    sid = new_session(client)
+    for clue in ("clue_001", "clue_003", "clue_004"):
+        ok(discover(client, sid, clue))
+    for suspect_id in SUSPECTS:
+        ok(talk(client, sid, suspect_id, "Tell me what you remember."))
+        ok(complete_interview(client, sid, suspect_id))
+    for clue in ("clue_006", "clue_008", "clue_009"):
+        ok(discover(client, sid, clue))
+    assert ok(client.get(f"{API}/sessions/{sid}"))["stage"]["stage_id"] == "stage_3"
+    return client, sid
+
+
+def _playable_stage_4(make_client):
+    client, sid = _playable_stage_3(make_client)
+    for clue in ("clue_014", "clue_015", "clue_017", "clue_018"):
+        ok(discover(client, sid, clue))
+    assert ok(client.get(f"{API}/sessions/{sid}"))["stage"]["stage_id"] == "stage_4"
+    return client, sid
+
+
+def test_question_service_does_not_apply_unmet_stage_or_clue_prerequisites(make_client):
+    client = make_client(FakeLLMEngine(), case_data_root=PLAYABLE_CASE_DATA)
+    sid = new_session(client)
+    ok(talk(client, sid, "suspect_002", "Who was blackmailing you?"))
+
+    prompt = client.app.state.container.dialogue._engine.prompts[-1]
+    assert "[AUTHORED QUESTION FOCUS]" not in prompt
+    assert "[fact_020]" not in prompt
+
+
+def test_question_service_requires_clue_even_after_required_stage(make_client):
+    client, sid = _playable_stage_3(make_client)
+    ok(talk(client, sid, "suspect_001", "Did you call Rishabh?"))
+
+    prompt = client.app.state.container.dialogue._engine.prompts[-1]
+    assert "[AUTHORED QUESTION FOCUS]" not in prompt
+    assert "[fact_022]" not in prompt
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Did you visit Rishabh on Monday? Who was blackmailing you?",
+        "Tell me about your favorite food.",
+    ],
+)
+def test_ambiguous_and_unmatched_questions_add_no_catalogue_context(make_client, message):
+    client, sid = _playable_stage_4(make_client)
+    ok(talk(client, sid, "suspect_002", message))
+
+    prompt = client.app.state.container.dialogue._engine.prompts[-1]
+    assert "[AUTHORED QUESTION FOCUS]" not in prompt
+
+
+def test_question_service_filters_unauthorized_mapped_fact(make_client, monkeypatch):
+    client, sid = _playable_stage_4(make_client)
+    load_catalogue = dialogue_service_module.load_question_catalogue
+
+    def catalogue_with_unauthorized_fact(path, **kwargs):
+        catalogue = load_catalogue(path, **kwargs)
+        question = next(
+            item for item in catalogue["questions"]
+            if item["question_id"] == "Q_ANAYA_001"
+        )
+        question["fact_ids"].append("fact_051")
+        return catalogue
+
+    monkeypatch.setattr(
+        dialogue_service_module,
+        "load_question_catalogue",
+        catalogue_with_unauthorized_fact,
+    )
+    ok(talk(client, sid, "suspect_001", "Did you call Rishabh?"))
+
+    prompt = client.app.state.container.dialogue._engine.prompts[-1]
+    assert "[AUTHORED QUESTION FOCUS]" in prompt
+    assert "Relevant authorized fact IDs: fact_022" in prompt
+    assert "fact_051" not in prompt
+
+
+def test_anaya_dialogue_endpoint_rejects_turn_after_stage_5(make_client):
+    client, sid = _playable_stage_4(make_client)
+    for clue in ("clue_020", "clue_021", "clue_023"):
+        ok(discover(client, sid, clue))
+    assert ok(client.get(f"{API}/sessions/{sid}"))["stage"]["stage_id"] == "stage_5"
+
+    err(talk(client, sid, "suspect_001", "Can we talk?"), 409, "SUSPECT_GONE")
 
 
 def test_one_time_evidence_reaction_is_recorded_only_for_a_real_reply(make_client):
@@ -268,8 +389,11 @@ def test_validation_lets_weekday_replies_through(make_client, reply):
 ])
 def test_validation_replaces_a_rejected_reply(make_client, reply):
     client = make_client(FakeLLMEngine(responder=lambda p: json_reply(reply)), reply_validation=True)
-    data = ok(talk(client, new_session(client)))
+    sid = new_session(client)
+    data = ok(talk(client, sid))
     assert data["is_fallback"] is True and data["npc_response"] in _deflect_lines()
+    _, state = _game_state(client, sid)
+    assert state.suspect_states == ()
 
 
 def test_validation_off_keeps_those_replies(make_client):
