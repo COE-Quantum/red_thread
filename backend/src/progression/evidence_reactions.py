@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from enum import Enum
 from typing import TYPE_CHECKING, Any
 
 from shared.contracts._validation import require_id_tuple, require_string
@@ -31,11 +32,21 @@ REACTION_TYPES: frozenset[str] = frozenset(
 )
 STATEMENT_CHANGES: frozenset[str] = frozenset({"none", "acknowledges_discrepancy"})
 
+class SuspectExpression(str, Enum):
+    neutral = "neutral"
+    happy = "happy"
+    nervous = "nervous"
+    sad = "sad"
+    confused = "confused"
+    angry = "angry"
+
+
 _REACTION_KEYS: frozenset[str] = frozenset(
     {
         "clue_id",
         "reaction_type",
         "emotional_response",
+        "expression",
         "reveals_fact_ids",
         "conceals_fact_ids",
         "stated_position",
@@ -72,6 +83,7 @@ class EvidenceReaction:
     alters_alibi: bool = False
     required_stage_id: str | None = None
     repeatable: bool = True
+    expression: SuspectExpression = SuspectExpression.neutral
 
     def __post_init__(self) -> None:
         for name in ("clue_id", "reaction_type", "emotional_response"):
@@ -124,6 +136,8 @@ class EvidenceReaction:
             key: tuple(value) if isinstance(value, list) else value
             for key, value in data.items()
         }
+        if "expression" in kwargs:
+            kwargs["expression"] = SuspectExpression(kwargs["expression"])
         return cls(**kwargs)
 
 
@@ -148,6 +162,8 @@ class ResolvedReaction:
     is_repeat: bool
     reveal_fact_ids: tuple[str, ...]
     conceal_fact_ids: tuple[str, ...]
+    ongoing_account: bool = False
+    expression: SuspectExpression = SuspectExpression.neutral
 
 
 def reaction_marker(suspect_id: str, clue_id: str) -> str:

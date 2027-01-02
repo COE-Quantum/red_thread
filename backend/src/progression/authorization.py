@@ -412,6 +412,7 @@ class AuthorizationService:
                     suspect_id=suspect_id,
                     clue_id=clue_id,
                     reaction_type=reaction.reaction_type,
+                    expression=reaction.expression,
                     emotional_response="" if is_repeat else reaction.emotional_response,
                     stated_position="" if is_repeat else reaction.stated_position,
                     limits="" if is_repeat else reaction.limits,
@@ -486,6 +487,7 @@ class AuthorizationService:
                 stated_position=authored.stated_position if changed else authored.initial_position,
                 limits=authored.limits if changed else "", statement_change="none", alters_alibi=False,
                 repeatable=True, is_repeat=changed, reveal_fact_ids=(), conceal_fact_ids=(),
+                ongoing_account=True,
             ))
         reactions = reactions + tuple(ongoing)
         released = self._admitted_fact_ids(state, suspect_id)

@@ -10,7 +10,7 @@
     {"motive_id": "motive_past_romance", "text": "To keep a past romance secret."}
   ],
   "accepted_motive_ids": ["motive_protect_identity", "motive_break_aarav"],
-  "essential_clue_ids": ["clue_045", "clue_046", "clue_049", "clue_050"],
+  "essential_clue_ids": ["clue_045", "clue_046", "clue_049", "clue_051"],
   "revealed_fact_ids": ["fact_011", "fact_031", "fact_044", "fact_045", "fact_046", "fact_047", "fact_048", "fact_049", "fact_050", "fact_051"],
   "schema_version": "1.0"
 }

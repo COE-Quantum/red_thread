@@ -23,11 +23,11 @@ This is the design source for `case_001`. The clue, fact and suspect IDs are the
 
 **The killer.** The Puppeteer is **Dr. Samar Dutt**, Aarav's therapist. His real name is **Dr. Neel Bhasin**. He was a researcher on Project Echo, faked his death in a laboratory fire five years ago, and took the identity of a psychologist who had died abroad. After Aarav's family was attacked he wrote to Chief Rathore offering his evenings to officers who needed them. The chief built a wellness scheme around him, and nobody checked his certificates.
 
-**Why he hates Aarav.** Seven years ago Aarav volunteered for Project Echo as Subject Nine, and was the only one of 41 subjects Neel could not control. The volunteers sat in front of a lamp and never saw him: they had a pair of hands and a voice from a loudspeaker. So Aarav did not recognise Dutt when therapy began. He mentioned the study in the first month, and it was the first memory Dutt took. Eighteen months ago Aarav predicted the Puppeteer's next move on live television. Neel promised to take away everything that made him human.
+**Why he hates Aarav.** Aarav was Subject Nine, the only one of forty-one volunteers Neel could not control. When Aarav predicted his next move on live television, Neel promised to take away everything that made him human.
 
-**The family.** Three days later he killed Lavanya. Tara, aged eight, saw it from the balcony, and fell when he came for her. He believed she was dead. Lavanya had called Aarav four times, then Chief Rathore. Rathore arrived at 10:52 pm, four minutes too late for Lavanya, and found Tara alive. A private nursing home's ambulance took her out through the garden with no name on her. Only then, at 11:05, did he make the emergency call himself from the flat's telephone. He told everyone that the child had gone ahead in an ambulance, and next morning that she had died in it, and he signed for it himself. He hid her at Lantern House under the name Meera.
+**The family.** Tara was eight when she saw Lavanya attacked. Rathore found her alive below the balcony and arranged a private ambulance before calling for help. He let the killer and Aarav believe she was dead and hid her at Lantern House under the name Meera.
 
-**Why Aarav does not know.** He collapsed, and at first lost only the night of the attack. Rathore told him that Tara was dead. Four months later he began to see Dutt, and the rest went little by little. Dutt gives him unlabelled tablets, "to help him sleep": half of one a night at first, then one, and from this Tuesday two. They loosen his memory a little more each month and make him easy to lead, and Dutt chooses what goes. Each time Aarav spoke of Tara she was younger: seven, then six, and by this spring two. Dutt called it grief. On Wednesday night Aarav forgets the tablets, and on Thursday morning he forgets nothing. Rathore believed there was a leak in the department, and followed a typed letter from Aarav's doctor: do not correct him. That doctor was Dutt. There was no leak; Dutt had studied Aarav for six weeks and could predict him.
+**Aarav's memory.** He spent nine days in hospital unable to remember his own name. Over time he remembered Tara as younger. Dutt instructed Rathore not to correct him. Ira's laboratory result later links the nightly tablets to memory impairment and susceptibility to suggestion.
 
 **The four calls.** Rathore told a *hospital* doctor about them in the first week, and was advised to keep quiet. Dutt knew because he had seen them on Lavanya's telephone.
 
@@ -67,7 +67,7 @@ The number on each card is **how many people are still to die**. "Three people" 
 
 | ID | Name | Age | Occupation | Enters | Secret | Real position |
 |---|---|---|---|---|---|---|
-| `suspect_001` | Anaya Kapoor | 29 | Musician | Act 1 | Loved Neel Bhasin; heard the murder by phone | Innocent. Victim 02 |
+| `suspect_001` | Anaya Kapoor | 29 | Musician | Act 1 | Heard the argument over the open phone line and recognised the step | Innocent. Victim 02 |
 | `suspect_002` | Kabir Malhotra | 36 | Entrepreneur | Act 1 | Was blackmailed; gave away a copy of the key card | Innocent of murder |
 | `suspect_003` | Dr. Nisha Verma | 34 | Psychiatrist | Act 1 | Co-wrote the Echo method; burned her records | Innocent. Identifies Neel |
 | `suspect_004` | Inspector Vivek Rana | 38 | Rival officer | Act 1 | Passed case files to Dutt | Innocent. Unknowing leak |
@@ -111,9 +111,7 @@ The number on each card is **how many people are still to die**. "Three people" 
 | 4 years ago | Dr. Samar Dutt begins to practise |
 | 18 months ago, less 3 days | Aarav humiliates the Puppeteer on live television |
 | 18 months ago | Lavanya killed. Rathore arrives 10:52 pm, sends Tara away by private ambulance, and makes the first emergency call himself at 11:05 pm |
-| 14 months ago | Aarav begins weekly sessions with Dutt, and starts on half a tablet a night. He has lost one night of his life and nothing else |
-| Since then | The dose rises and his memory slips a little more each month. Dutt calls it grief |
-| 6 months ago | Anaya starts receiving anonymous Braille letters from Neel |
+| 14 months ago | Aarav begins weekly sessions with Dr. Dutt and takes his unlabelled tablets |
 | 6 weeks ago | Three vials vanish from a trolley in Nisha's hospital between 2:00 and 3:00 pm. Dutt is signed in from 2:10 to 2:35. Kabir pays the Sutra Trust and hands over a key card copy |
 
 ### The four days
@@ -134,20 +132,18 @@ The number on each card is **how many people are still to die**. "Three people" 
 | 10:24 | The umbrella man leaves. He has set the watch and wiped the phone | clue_007, clue_008, clue_009 |
 | night | Nisha goes home and burns her Echo records | clue_021 |
 | **Tue** 7:00 am | Body found. The challenge reaches Aarav's phone. 72 hours begin | clue_005 |
-| 3:00–3:45 pm | Session: Dutt claims a Monday session and mentions the missing king. He raises the dose to two tablets | clue_022, clue_036, clue_048 |
+| 3:00–3:45 pm | Session: Dutt claims a Monday session and mentions the missing king. He reminds Aarav to take his tablets every night | clue_022, clue_036, clue_048 |
 | **Wed** 3:00–3:45 pm | Session: Anaya calls at 3:44 and hears him | clue_023 |
 | 6:00 pm | Rana arrests Nisha, and withdraws the constable from Anaya's door. Dutt is sitting in Rana's office with the case folders | clue_028 |
 | 8:20–8:40 | Rathore visits Anaya to ask her to keep Meera's secret | clue_027 |
-| after dark | Anaya, who has spent the afternoon telling herself she is mad, rings headquarters. She is told that the case is closed. Nobody tells her that her constable has gone | |
-| 8:52 | Anaya calls Aarav. She tells him to trust nobody, and leaves her door on the latch. He puts his tablets down and forgets them. Next morning his mind is clear | clue_025, clue_048 |
-| before 9:25 | Dutt comes in by the yard door on the back lane, which no camera covers | clue_027 |
+| 8:52 pm | Anaya recognises the voice, step and bells. She asks Aarav to come and tell nobody where he is going. | clue_025 |
 | about 9:25 | Aarav reaches Anaya as she is dying. Card 02 | clue_024 |
 | **Thu** 9:00 am | Aarav and Ira visit Lantern House | clue_029 to clue_033 |
 | 12:30 pm | The cord matches. Aarav is suspended | clue_034 |
 | 3:00–3:45 pm | Aarav tells Dutt about Lantern House, the girl, the song, the scar, the drawing, D.R.'s money, and the tablet he gave Ira. No chime | clue_053 |
 | 4:10–6:20 | Ira investigates alone, and draws the sketch from Nisha's description | clue_045 to clue_050 |
-| 6:31–7:05 | Dutt is signed in at headquarters. He asks Rana where Ira is. Rana, who had sent her home but has just seen her go down, tells him to try the basement | clue_039, clue_051 |
-| 6:44 | Ira's voicemail. She is killed soon after. Card 01. Dutt searches the top of the Mehra box, does not reach the bottom, and leaves it, because he would be seen carrying it out | clue_037, clue_038, clue_040 |
+| 6:31 to 7:05 | Dutt visits headquarters and asks for Ira. On Friday Rana admits directing him to the basement. | clue_039, clue_051 |
+| 6:44 | Ira leaves a voicemail before she is killed. The card is marked 01. | clue_037, clue_038 |
 | about 8:10 | Rana starts to tell Aarav that the doctor asked for something. Aarav does not listen | |
 | 11:00 | Aarav confronts Rathore | |
 | 11:52 | Rathore invites Dutt round, after telephoning Mrs. D'Costa | clue_043 |
@@ -173,50 +169,50 @@ The number on each card is **how many people are still to die**. "Three people" 
 | fact_004 | Aarav remembers his daughter Tara as two years old. | Public |
 | fact_005 | Aarav attends Dr. Samar Dutt's sessions as part of his fitness review. | Public |
 | fact_006 | Rishabh was poisoned with a restricted sedative in his coffee. | 2 |
-| fact_007 | Rishabh died between 9:00 and 10:30 pm on Monday. | 2 |
+| fact_007 | Rishabh died between 9:00 PM and 10:30 PM on Monday. | 2 |
 | fact_008 | The visitor wiped his own cup. | 2 |
 | fact_009 | Rishabh died holding a white pawn, and the black king was missing. | Public |
 | fact_010 | The cards at every scene are in the Puppeteer's handwriting. | Public |
 | fact_011 | The number on each card is how many people are still to die. | 5 |
 | fact_012 | Rishabh's watch was smashed and deliberately set to 9:17. | 2 |
-| fact_013 | An unidentified man entered at 9:22 and left at 10:24, hiding his face from the camera. | 2 |
-| fact_014 | Two men were talking when something chimed three times. | 2 |
-| fact_015 | Project Echo was copied and erased at 6:40 pm on Monday. | 2 |
+| fact_013 | An unidentified man entered at 9:22 PM and left at 10:24 PM, hiding his face from the camera. | 2 |
+| fact_014 | Two men were talking in the study when something chimed three times. | 2 |
+| fact_015 | Project Echo was copied and erased from Rishabh's computer at 6:40 PM on Monday. | 2 |
 | fact_016 | Rishabh, Nisha, Anaya and a fourth man were photographed together seven years ago. | 2 |
 | fact_017 | Rishabh wrote to Aarav, "I know what happened to Tara. He wasn't alone that night," and did not send it. | 2 |
 | fact_018 | A strand of red waxed cord was under Rishabh's fingernail. | 2 |
-| fact_019 | Kabir was in the apartment from 8:55 to 9:15 pm and lied about it. | 3 |
+| fact_019 | Kabir was in Rishabh's apartment from 8:55 PM to 9:15 PM on Monday and lied about it. | 3 |
 | fact_020 | Kabir paid the Sutra Trust, whose owner he did not know. | 3 |
-| fact_021 | Kabir was at the Meridian from 9:41 pm. | 3 |
-| fact_022 | Rishabh's line to Anaya was open from 9:38 to 9:46 pm. | 3 |
+| fact_021 | Kabir was at the Meridian from 9:41 PM on Monday. | 3 |
+| fact_022 | Rishabh's phone line to Anaya was open from 9:38 PM to 9:46 PM on Monday. | 3 |
 | fact_023 | A red cord was tied to Lavanya's wrist, and this was never made public. | 3 |
 | fact_024 | Three vials of the sedative vanished from Nisha's hospital six weeks ago. | 3 |
 | fact_025 | Kabir was blackmailed into giving away a copy of his key card. | 4 |
 | fact_026 | Project Echo studied how to lead people to act on another person's decision. | 4 |
-| fact_027 | Dr. Neel Bhasin led the Echo sessions and was presumed dead in a fire; only his ring was found. | 4 |
-| fact_028 | The red cord comes from an exercise Neel used on Echo volunteers. | 4 |
-| fact_029 | Anaya and Neel Bhasin were in a relationship. | 4 |
+| fact_027 | Dr. Neel Bhasin led the Echo sessions and was presumed dead in a fire five years ago; only his ring was found. | 4 |
+| fact_028 | The red cord comes from an exercise Neel Bhasin used on Echo volunteers. | 4 |
+| fact_029 | Anaya recognised the uneven step of a man she believed had died five years earlier. | 4 |
 | fact_030 | Nisha burned her Echo records on Monday night. | 4 |
-| fact_031 | Anaya recognised the killer when she telephoned Aarav at 3:44 pm on Wednesday. | 9 |
+| fact_031 | Anaya recognised the killer when she telephoned Aarav at 3:44 PM on Wednesday. | 9 |
 | fact_032 | Anaya named Lantern House as she died. | 5 |
-| fact_033 | Nisha left Rishabh alive at 8:50 pm on Monday and was in custody when Anaya died. | 5 |
+| fact_033 | Nisha left Rishabh alive at 8:50 PM on Monday and was in custody when Anaya died. | 5 |
 | fact_034 | Rishabh and Anaya both worked with a silent girl called Meera. | 6 |
 | fact_035 | Chief Rathore pays for Lantern House. | 6 |
 | fact_036 | Meera witnessed the Puppeteer at work. | 6 |
 | fact_037 | All the red cord comes from one dye lot, the same as the cord Aarav wears. | 7 |
 | fact_038 | Dr. Dutt tied on Aarav's cord and says he has given out about two hundred. | 7 |
-| fact_039 | Rana gave Dutt the case files from Wednesday onwards. | 7 |
-| fact_040 | Ira was killed by someone she knew who had a right to be in headquarters. | 8 |
+| fact_039 | Inspector Rana gave Dr. Dutt the case files from Wednesday onwards. | 7 |
+| fact_040 | Ira Sen was killed by someone she knew who had a right to be in police headquarters. | 8 |
 | fact_041 | There is no post-mortem report for Tara. | 8 |
 | fact_042 | Rathore reached the Mehra home thirteen minutes before the first emergency call. | 8 |
 | fact_043 | Lavanya telephoned Aarav four times, and then telephoned Rathore. | 8 |
 | fact_044 | Tara was eight, survived her fall, and lives at Lantern House as Meera. | 9 |
-| fact_045 | Aarav was with Ira on Monday from 9:10 to 9:50 pm, so Dutt's account of a session is false. | 9 |
-| fact_046 | Dutt was in Nisha's hospital on the day the vials vanished. | 9 |
+| fact_045 | Aarav was with Ira Sen on Monday from 9:10 PM to 9:50 PM, so Dr. Dutt's account of a session is false. | 9 |
+| fact_046 | Dr. Dutt was in Nisha's hospital on the day the vials vanished. | 9 |
 | fact_047 | The sleeping tablets Dr. Dutt gives Aarav contain a sedative that has worn away his memory little by little for fourteen months, and makes him easy to lead. | 9 |
 | fact_048 | The chimes are a repeater watch striking quarter to the hour. | 9 |
 | fact_049 | Dr. Samar Dutt is Neel Bhasin, the Puppeteer. | 9 |
-| fact_050 | Aarav was Subject Nine, the one volunteer Neel could not control. He never saw Neel's face. | Debrief |
+| fact_050 | Aarav was Subject Nine, the only one of forty-one volunteers Neel could not control. | Debrief |
 | fact_051 | Rishabh hid the Echo files in the black king and gave it to Tara. | Debrief |
 
 ---
@@ -244,7 +240,7 @@ The number on each card is **how many people are still to die**. "Three people" 
 | clue_008 | **Lift Footage.** Nisha, Kabir, then a man under an umbrella on a dry night | A third visitor who knew the cameras | One of the first two came back | The copied key card | fact_013 | 0.9 |
 | clue_009 | **Seventeen Seconds.** Recovered from the wiped phone, with no time on it. "Walk in yourself." "Finish your game." Three chimes | The killer carries something that chimes | Three o'clock | Quarter to ten | fact_014 | 0.85 |
 | clue_010 | **Project Echo Log.** Opened, copied and erased at 6:40 pm | Rishabh hid it himself | The killer stole it | The missing king | fact_015 | 0.8 |
-| clue_011 | **The Burned Photograph.** Four people; one face burned out; a watch chain | A fourth member of the group | Nisha or Anaya is protecting a lover | Neel Bhasin | fact_016 | 0.9 |
+| clue_011 | **The Burned Photograph.** Four people; one face burned out; a watch chain | A fourth member of the group | The fourth person's identity is unknown | Neel Bhasin | fact_016 | 0.9 |
 | clue_012 | **The Unsent Message.** "He wasn't alone that night." | Someone else was there | The killer had an accomplice | A witness | fact_017 | 0.8 |
 | clue_013 | **The Red Thread.** Under the victim's fingernail | He grabbed the killer's wrist | A torn garment | The cord | fact_018 | 0.85 |
 
@@ -256,17 +252,17 @@ The number on each card is **how many people are still to die**. "Three people" 
 | clue_015 | **The Sutra Trust Payment.** A large sum, six weeks ago | He paid someone unknown | A hired killer | The blackmailer | fact_020 | 0.85 |
 | clue_016 | **The Meridian Footage.** Kabir enters at 9:41 pm | He cannot be the voice at 9:45 | His alibi is a lie, so he is guilty | Clears Kabir | fact_021 | 0.95 |
 | clue_017 | **The Open Line.** The telephone company's record: Rishabh to Anaya, 9:38 to 9:46 pm | How she heard it, and that whoever hung up saw her name | She was in the flat | Dates the chimes; Anaya is in danger | fact_022 | 0.95 |
-| clue_018 | **What Nisha Said.** She knew about the thread on Lavanya's wrist | She knows the method | Nisha is the Puppeteer | Project Echo | fact_023 | 0.8 |
-| clue_019 | **The Missing Vials.** Same batch as the poison, from Nisha's hospital | Source of the poison | Nisha supplied it | The hospital visitors' log | fact_024 | 0.85 |
+| clue_018 | **What Nisha Said.** Nisha volunteered a detail about the cord on Lavanya's wrist, then claimed to have read it in the newspaper. It had never been made public. | | | | fact_023, fact_028 | 0.8 |
+| clue_019 | **The Missing Vials.** Three vials from the batch of sedative traced to Nisha's hospital have been missing for six weeks. | | | | fact_024 | 0.85 |
 | clue_022 | **A Man With No King.** Dutt mentions the empty square on Tuesday | He knew something nobody had told him | Aarav forgot telling him | Rana's file dates | fact_039 | 0.6 |
 
 ### Stage 4: Confrontation
 
 | ID | Clue | What it shows | Misleads to | Leads to | Facts | Rel. |
 |---|---|---|---|---|---|---|
-| clue_020 | **The Copied Key Card.** Kabir's confession. "He's coming at half past nine." The king was "lent to a better player" | How the killer got in, why he came early, and that Rishabh gave the king away himself | Kabir is an accomplice | A planned frame; the child who has the king | fact_025 | 0.85 |
-| clue_021 | **Neel Bhasin.** The fourth man, "dead" five years | The method had an author | A dead end | A living man with a new name | fact_026, fact_027, fact_028, fact_029, fact_030 | 0.8 |
-| clue_023 | **The 3:44 Call.** Anaya's call stops dead after 71 seconds | She heard something behind Aarav | She lost her nerve | Who was in the room? | fact_031 | 0.9 |
+| clue_020 | **The Copied Key Card.** Kabir paid the Sutra Trust under threat and gave the caller a copy of his key card. On Monday he warned his brother. Rishabh had invited the man for half past nine. Kabir recalls that the missing black king had been lent to a better player. | | | | fact_025 | 0.85 |
+| clue_021 | **Neel Bhasin.** Nisha names the fourth person in the photograph as Neel Bhasin. He called himself the Sutradhar. His ring was found after the laboratory fire, and the inquest presumed him dead. Rishabh told her on Monday that Neel was alive. She did not believe him and burned her own records. | | | | fact_026, fact_027, fact_028, fact_029, fact_030 | 0.8 |
+| clue_023 | **The 3:44 Call.** Anaya called Aarav at 3:44 PM on Wednesday to ask about his wife's song. When the chimes rang and Dutt spoke, she fell silent. She asked where Aarav was and told him to call back only when he was alone. The call lasted 71 seconds. | | | | fact_031 | 0.9 |
 
 ### Stage 5: Anaya
 
@@ -275,7 +271,7 @@ The number on each card is **how many people are still to die**. "Three people" 
 | clue_024 | **Card 02 and the Marionette.** "You never listen to who is calling." | The numbers count down | The murders are random | Two still to die | fact_010, fact_011 | 0.95 |
 | clue_025 | **Dying Words.** "Lantern House. She hums it wrong." | She chose the child over a name | The killer lives there | The orphanage | fact_032 | 0.9 |
 | clue_026 | **The Braille Slate.** Three lines, not yet translated | She left a description | Sheet music | Ira's translation, clue_049 | fact_031 | 0.9 |
-| clue_027 | **The Chief's Car.** Outside Anaya's building, 8:20 to 8:40 pm. Nobody else goes in by the front before Aarav, but no camera covers the yard door on the back lane | Rathore saw her alive, and the killer came by the lane | Rathore killed her | What he asked her to hide | fact_034 | 0.85 |
+| clue_027 | **The Chief's Car.** A street camera outside the sitar shop caught Chief Rathore's car at 8:20 PM on Wednesday. It places him there earlier that evening. | | | | fact_034 | 0.85 |
 | clue_028 | **Nisha's Alibi.** Seen leaving at 8:50 pm on Monday, before Kabir came; in a cell on Wednesday night | She did neither killing | She had a friend (Rana's answer) | Clears Nisha | fact_033 | 0.95 |
 
 ### Stage 6: Lantern House
@@ -292,8 +288,8 @@ The number on each card is **how many people are still to die**. "Three people" 
 
 | ID | Clue | What it shows | Misleads to | Leads to | Facts | Rel. |
 |---|---|---|---|---|---|---|
-| clue_034 | **The Dye Lot.** Rishabh's thread, Anaya's cord and the fibres on Aarav's shirt cuff all match. Half the department wears the same cord, but only Aarav was with Anaya | One source | Aarav is the killer | The spool | fact_037 | 0.95 |
-| clue_035 | **Two Hundred Cords.** Dutt gives them to patients, Rathore included. The chief disliked the colour too, and was told that was the point of it | Many people have one | Rathore | The man with the spool | fact_038 | 0.8 |
+| clue_034 | **The Dye Lot.** The red cord on Aarav's wrist matches the strand under Rishabh's fingernail and the cord used on Anaya. Rana points out that Aarav reached her first and had spoken to her twice on the phone. | | | | fact_037 | 0.95 |
+| clue_035 | **Two Hundred Cords.** Dutt ties knotted cords on patients as a memory exercise. He buys cord by the box and says he has tied on about two hundred. The chief went first and has one too. | | | | fact_038 | 0.8 |
 | clue_036 | **The Monday Session.** Dutt says Aarav was with him from 9:00 to 9:45 pm, but it is not in his book, Aarav has no memory of it, and he would rather not swear | It gives *Dutt* an alibi | Aarav's memory has failed again | clue_045 | fact_005 | 0.2 |
 | clue_053 | **The Silent Session.** On Thursday nothing chimes at 3:45 | He stopped pressing it once Anaya had recognised it. He still rang it on Wednesday, after hearing of the recording | Nothing at all | clue_049 | fact_048 | 0.5 |
 
@@ -303,37 +299,27 @@ The number on each card is **how many people are still to die**. "Three people" 
 |---|---|---|---|---|---|---|
 | clue_037 | **The Voicemail.** "I've got a face... Good evening, sir." An uneven step | She knew her killer | Rathore: "sir", bad knee | The visitors' book | fact_040 | 0.9 |
 | clue_038 | **Card 01.** "You let her believe in you." | One person left to die | Aarav is next | Whoever else Aarav loves | fact_010, fact_011 | 0.95 |
-| clue_039 | **Headquarters Visitors' Book.** Dr. S. Dutt, in 6:31, out 7:05 pm, delivering a report | He was in the building | A routine visit | Dutt | fact_040 | 0.9 |
-| clue_040 | **The Mehra File.** A police closing report with no examiner's signature for Tara, no post-mortem, and a private ambulance sheet: "Female child, 8 yrs. Name not given. Pulse present." The top of the box has been searched in a hurry; the sheet was at the bottom | She was alive, and somebody else was looking | Rathore covered up a murder | The letter | fact_041 | 0.9 |
+| clue_040 | **The Mehra File.** The Mehra file contains Lavanya's post-mortem but none for Tara. The closing report bears the examiner's signature beside Lavanya's name. Beside Tara's it says 'as above' and only Rathore has signed. Aarav closes the file without turning the page. | | | | fact_041 | 0.9 |
 | clue_041 | **The Scene Log.** Rathore 10:52 pm, in his own hand; first emergency call 11:05 pm, from the flat's telephone | He was warned, and he waited before calling | He was the accomplice | Lavanya's call | fact_042, fact_043 | 0.9 |
 
 ### Stage 9: The green notebook
 
 | ID | Clue | What it shows | Misleads to | Leads to | Facts | Rel. |
 |---|---|---|---|---|---|---|
+| clue_039 | **Headquarters Visitors' Book.** On Friday Rana confirms Dutt's visit the previous evening. | Establishes opportunity | A routine visit | Ira's voicemail | fact_040 | 0.9 |
 | clue_042 | **Card 00.** "You never asked him why." The house has been searched | The killer wanted proof of the child | Theft | The biscuit tin | fact_010, fact_011 | 0.95 |
 | clue_043 | **The Last Call.** Rathore to Dutt, 11:52 pm; two cups set out and never filled | He had worked it out, and wanted Dutt where he could see him | He wanted advice | Dutt | fact_049 | 0.85 |
 | clue_044 | **The Tin and the Letter.** Drawings of "PAPA"; "Tara is alive."; a warning about the doctor and the cord | The truth about Tara | | Lantern House | fact_044 | 0.95 |
 | clue_045 | **Things Ira Noticed: the Tea Stall.** Aarav was with her, Monday 9:10 to 9:50 pm | Dutt lied | | Breaks clue_036 | fact_045 | 0.95 |
 | clue_046 | **The Hospital Log.** "S. Dutt", in 2:10, out 2:35, while the vials stood on a trolley from 2:00 to 3:00 | He could take the poison | | Breaks the case against Nisha | fact_046 | 0.9 |
 | clue_047 | **The Dead Man's Number.** Dutt's medical registration belongs to a man who died six years ago | Dutt is not Dutt | Clerical error | Neel | fact_049 | 0.9 |
-| clue_048 | **The Tablets.** From an unlabelled brown bottle; same drug family as the poison, in a small dose that has gone from half a tablet to two. Ira's count: 2 things forgotten in her first month, 19 last month, none on the morning after he missed them | Aarav's memory was being taken, a little at a time, and he was easy to lead | Grief, as Dutt says | Dutt | fact_047 | 0.9 |
+| clue_048 | **The Tablets.** Ira had one of Aarav's tablets tested. It contains a small dose from the same family of drugs as the poison. Taken nightly it muddles memory and makes a person easy to lead. Aarav has taken the tablets for fourteen months. | | | | fact_047 | 0.9 |
 | clue_049 | **Quarter To.** Ira's chime reasoning, with the slate: STEP AND DRAG. CLOVE. THREE BELLS AT QUARTER TO | A repeater watch | | Joins clue_009, clue_023, clue_026, clue_031 | fact_048, fact_031 | 0.95 |
 | clue_050 | **Ira's Sketch.** Drawn from Nisha's description, aged seven years, with a beard; hidden at the back of the Mehra file | The face Ira had seen on a visitor's pass: Dutt's | | Dutt | fact_049 | 0.85 |
 | clue_051 | **Nisha's Identification.** Shown Dutt's pass photograph, she screams that it is Neel. Rana told Dutt to "try the basement" | Confirms the sketch, and how he found Ira | | Dutt | fact_049 | 0.95 |
-| clue_052 | **The Sutra Lease.** The Sutra Trust pays the rent on Dutt's clinic | Dutt was the blackmailer | | Links clue_015 to Dutt | fact_020, fact_049 | 0.9 |
+| clue_052 | **The Sutra Name.** Ira draws a line between Sutra Trust, which received Kabir's money, and Sutradhar, the name Neel used during Project Echo. The name is a lead. The trust's books have yet to be opened. | | | | fact_020 | 0.9 |
 
-### Added for the case file
-
-These are not in the story, or happen differently there:
-
-- The anonymous letters in Braille that Anaya receives.
-- Aarav sees Meera's drawing and hears her hum in her room (clue_031, clue_032). In the story both happen on the stairs.
-- Dutt can be shown Meera's drawing (clue_031). In the story Aarav only tells him about it.
-- Aarav reads the visitors' book himself (clue_039). In the story Rana tells him the times on Friday morning.
-- Aarav reads the ambulance sheet on Thursday evening (clue_040). In the story he does not turn the page until Friday.
-- Rana admits giving Dutt the files on Thursday (clue_022). In the story he says it on Friday.
-- The Sutra Trust paying Dutt's rent (clue_052) comes out before the accusation. In the story it comes out at the trial.
+The trial establishes that the Sutra Trust paid the clinic rent. The name in Ira's notebook is an earlier lead.
 
 ---
 
@@ -370,29 +356,24 @@ Each interrogation has an opening position, key exchanges, a breaking point, and
 ### 7.1 Anaya Kapoor (stages 1 to 4; dies at stage 5)
 
 **Opening position:** "I heard him argue with someone at nine-forty. I've never been to his apartment."
-**Hides:** her past with Neel, the open phone line, and her work at Lantern House.
+**Hides:** the identity of the step she recognised, the open phone line, and her work at Lantern House.
 
 | Aarav asks | She answers | What to notice |
 |---|---|---|
 | How did you know Rishabh? | "He was interested in the mind and I in music. We last met two weeks ago." | She does not say where |
 | Whose footsteps did you hear? | "Someone I know. Someone I knew." | Past tense: she believes he is dead |
 | What was special about them? | "One step lands. One comes late." | The Puppeteer's walk |
-| How do you know the apartment? | "There are eleven steps from the door to the study. Or I imagine there are." | Echo sessions were held there |
-| What about the letters? | "They come in Braille. Somebody took the trouble to learn. They ask if I still listen." | The writer knows her closely |
 | *(Aarav hums the lullaby)* | "Where did you learn that?" | She has heard it before |
 
 **Breaking point: show clue_017 (the open line).**
 > **Aarav:** You weren't in the flat. You were on the telephone.
 > **Anaya:** He rang me and didn't speak. I heard the board. I heard him ask someone to give himself up. Then I heard the walk.
 > **Aarav:** Who?
-> **Anaya:** A man I buried five years ago. You see why I didn't mention it.
+> **Anaya:** A man I thought was dead. You see why I didn't mention it.
 > **Aarav:** Who ended the call?
 > **Anaya:** Not I. *(Her hand goes to her telephone. Whoever did it has seen her name.)*
 
-**Breaking point: show clue_011 (the photograph), stage 4.**
-> **Anaya:** Is his hand on my shoulder?
-> **Aarav:** Yes.
-> **Anaya:** Then that's Neel. I loved him. He used to ring his watch for me, so that I'd know what time it was.
+**Photograph, stage 4.** Anaya can ask Aarav to describe the picture. Nisha identifies the fourth person in the confrontation.
 
 **Limits:** She must not name Dutt or say who Meera is. She must not claim to be certain that Neel is alive.
 
@@ -412,7 +393,7 @@ Each interrogation has an opening position, key exchanges, a breaking point, and
 > **Aarav:** Nine pieces with your fingerprints. You in the lift at 8:55.
 > **Kabir:** So I played a game with my brother. Is that a crime?
 > **Aarav:** Then why hide it?
-> **Kabir:** Because twenty minutes later somebody killed him!
+> **Kabir:** He was alive when I left.
 
 **Breaking point: clue_015.**
 > **Kabir:** I don't know who it is. He rang me. He knew a volunteer had died. He wanted money, and then he wanted my key card.
@@ -422,7 +403,7 @@ Each interrogation has an opening position, key exchanges, a breaking point, and
 
 **What this gives the player:** Rishabh invited his killer, so he knew him. The visitor came at 9:22, so he was already waiting outside. The king was given away, not stolen.
 **Order:** Only clue_014 makes him admit the Monday visit. The player may show clue_002, clue_015 or clue_016 first, so his reactions to those must not mention it.
-**Limits:** He does not know who the blackmailer is. He can say the voice was "polite. Like a doctor's receptionist."
+**Limits:** The caller was a stranger to Kabir. Kabir can describe the demands but cannot identify him.
 
 ### 7.3 Dr. Nisha Verma (all stages; in custody from Wednesday night)
 
@@ -438,13 +419,13 @@ Each interrogation has an opening position, key exchanges, a breaking point, and
 
 **Breaking point: clue_018 with clue_011, stage 4.**
 > **Aarav:** You didn't read about the thread. Nobody did.
-> **Nisha:** It's ours. One knot for each thing you're sure of. Then you make them unsure.
+> **Nisha:** It was Neel's exercise. One knot for each thing you're sure of. Then you make them unsure.
 > **Aarav:** Who is "you"?
 > **Nisha:** Neel Bhasin. He's dead. They found his ring.
 > **Aarav:** A ring.
 > **Nisha:** ...Rishabh said the same thing, in the same voice.
 
-**Second interview, stage 9: show clue_050 or Dutt's photograph.**
+**Second interview, stage 9: show the visitor-pass identification, clue_051.**
 > **Nisha:** That's Neel. He's older. Where did you get this? *Where is he?*
 
 On Thursday she describes him to Ira: a bad left leg since he was a boy, always sitting down, a liking for cloves.
@@ -462,14 +443,14 @@ On Thursday she describes him to Ira: a bad left leg since he was a boy, always 
 | Do you want my job? | "I want someone in it who sleeps." | |
 | Who has seen the files? | "Those entitled to." | Evasion |
 
-**Breaking point: clue_022.**
+**Breaking point: clue_022, Friday.**
 > **Aarav:** Who outside this building has the scene photographs?
 > **Rana:** Your doctor. For the assessment. It's proper procedure.
 > **Aarav:** Since when?
 > **Rana:** Wednesday. He asked for them.
 > **Aarav:** He told me about the missing king on *Tuesday*.
 
-**Asked about the visitors' book (clue_039, stage 8):** "He was delivering your report. I held the door for him. I never think of him as a visitor. He's always here."
+**Asked about the visitors' book (clue_039, stage 9):** "He was delivering your report. I held the door for him. I never think of him as a visitor. He's always here."
 **Said only on Friday (clue_051):** Dutt asked where Ira was, and Rana told him to try the basement.
 
 **Limits:** He does not suspect Dutt, and must not say that he does before stage 9.
@@ -505,7 +486,7 @@ On Thursday she describes him to Ira: a bad left leg since he was a boy, always 
 |---|---|---|
 | Did you know Rishabh? | "By reputation." | False: six calls in a fortnight |
 | *(Tara was two)* | A pause. "Yes." | She was eight |
-| Was my memory always like this? | "You left hospital missing one night, son. The rest went later, bit by bit, after I sent you to the doctor." | It went after he sent Aarav to Dutt |
+| How old was Tara? | Rathore recalls Aarav saying seven, then six and finally two. | Dutt told him not to correct Aarav |
 | Why Dr. Dutt? | "He wrote to me and offered his evenings. I sat in that chair before you did." | He chose the killer, and nobody checked |
 | Why were you at Anaya's? | "She was a witness. I was being careful." | He was protecting the child |
 
@@ -547,7 +528,7 @@ Play the early sessions as comfort. Each one contains exactly one slip.
 | Why don't you take notes? | "It makes people perform." | He is hiding his handwriting |
 | Would you walk to the window? | "I'd rather not. An old injury." | The late step |
 
-**Breaking point: clue_045, then clue_046, then clue_050.**
+**Breaking point: clue_045, then clue_046, then clue_051.**
 > **Aarav:** On Monday I was drinking tea with Ira Sen. She wrote it down.
 > **Dutt:** Grief makes loyal witnesses.
 > **Aarav:** You signed into the hospital on the day the vials went missing.
@@ -556,7 +537,7 @@ Play the early sessions as comfort. Each one contains exactly one slip.
 > *(The watch chimes three times.)*
 > **Dutt:** Ah. There you are. I've missed you.
 
-**Limits:** He never confesses before clue_050 or clue_051 is shown. He never threatens Tara openly. He deflects by doubting Aarav's memory.
+**Limits:** He never confesses before the identification in clue_051 is shown. He never threatens Tara openly. He deflects by doubting Aarav's memory.
 
 ---
 
@@ -567,21 +548,21 @@ The reaction types are the four the engine accepts: `acknowledge`, `deflect`, `c
 | Suspect | Clue | Reaction | Emotion | Says | Stage |
 |---|---|---|---|---|---|
 | Anaya | clue_009 | conceal | Shaken | "Play it again. No. Don't." | 2 |
-| Anaya | clue_011 | acknowledge | Grieving | "Then that's Neel." | 4 |
+| Anaya | clue_011 | acknowledge | Grieving | Asks Aarav to describe the photograph. | 4 |
 | Anaya | clue_017 | acknowledge | Relieved | "He rang me and didn't speak." | 3 |
 | Kabir | clue_002 | acknowledge | Wry, then sad | "He said no, he'd lent it to a better player." | 4 |
 | Kabir | clue_007 | deflect | Defensive | "So I'd left. That helps me, doesn't it?" | 2 |
 | Kabir | clue_014 | deflect | Angry | "Is a game of chess a crime? I was relieved to be sent away." | 3 |
 | Kabir | clue_015 | acknowledge | Breaking | "I don't know who it is." | 4 |
 | Kabir | clue_016 | acknowledge | Ashamed | "I came late to the dinner." | 3 |
-| Nisha | clue_011 | conceal | Rigid | "It was a long time ago." | 2 |
-| Nisha | clue_018 | acknowledge | Cracking | "It's ours." | 4 |
-| Nisha | clue_019 | deflect | Controlled | "Forty people can open that cabinet." | 3 |
+| Nisha | clue_011 | acknowledge | Nervous | Names Neel and explains why he was presumed dead. | 4 |
+| Nisha | clue_018 | acknowledge | Nervous | Explains that the knotted cord was Neel's exercise. | 4 |
+| Nisha | clue_019 | deflect | Controlled | Acknowledges professional access to sedatives. | 3 |
 | Nisha | clue_021 | acknowledge | Afraid | "They found his ring." | 4 |
-| Nisha | clue_050 | acknowledge | Terrified | "That's Neel." | 9 |
-| Rana | clue_022 | acknowledge | Uneasy | "Not before Wednesday." | 7 |
-| Rana | clue_034 | acknowledge | Unhappy | "Your badge, please, Mehra. Others wear that cord, but the laboratory found the fibres on you. I'm not arresting you." | 7 |
-| Rana | clue_039 | no_recognition | Dismissive | "I held the door for him. He's always here." | 8 |
+| Nisha | clue_051 | acknowledge | Terrified | "That's Neel." | 9 |
+| Rana | clue_022 | acknowledge | Uneasy | "Not before Wednesday." | 9 |
+| Rana | clue_034 | acknowledge | Unhappy | Cites the matching cord and the calls before suspending Aarav. | 7 |
+| Rana | clue_039 | no_recognition | Dismissive | "I held the door for him. He's always here." | 9 |
 | D'Costa | clue_029 | deflect | Protective | "He played chess with the little ones." | 6 |
 | D'Costa | clue_030 | conceal | Firm | "A donor who asked for privacy." | 6 |
 | D'Costa | clue_031 | deflect | Tearful | "She draws. It helps." | 6 |
@@ -598,7 +579,7 @@ The reaction types are the four the engine accepts: `acknowledge`, `deflect`, `c
 | Dutt | clue_046 | deflect | Bored | "I sign into a great many places." | 9 |
 | Dutt | clue_047 | deflect | Patient | "Clerks. I've written to them twice." | 9 |
 | Dutt | clue_048 | deflect | Soothing | "A laboratory can make anything sound frightening. I only ever wanted you to sleep." | 9 |
-| Dutt | clue_050 | acknowledge | Delighted | "She had a good eye, that girl." | 9 |
+| Dutt | clue_051 | acknowledge | Delighted | "She had a good eye, that girl." | 9 |
 
 ---
 
@@ -630,7 +611,7 @@ The reaction types are the four the engine accepts: `acknowledge`, `deflect`, `c
 | motive_hide_child | To hide what happened to Tara | No |
 | motive_past_romance | To keep a past romance secret | No |
 
-**Essential clues:** clue_045 (the false alibi), clue_046 (the poison), clue_049 (the chimes), clue_050 (the face).
+**Essential clues:** clue_045 (the false alibi), clue_046 (the poison), clue_049 (the chimes), clue_051 (Nisha identifies the face on the visitor pass).
 
 **Wrongful accusation endings**
 

@@ -35,11 +35,12 @@ from src.llm.reply_checks import (
     ReplyGuard, build_reply_guard, load_guard_terms, unusable_reply_guard,
 )
 from src.llm.prompt_synthesizer import DEFAULT_CASE_DATA_DIR
-from src.progression import PreparedDialogueTurn
+from src.progression import PreparedDialogueTurn, reaction_marker
 from src.progression.question_matcher import (
     load_question_catalogue,
     match_question,
 )
+from src.progression.evidence_reactions import SuspectExpression
 
 from ..envelope import failure_body, success_body
 from ..errors import ApiError, revision_conflict, translate_domain_error
@@ -372,18 +373,30 @@ class DialogueService:
         manager = runtime.manager
         with self._guards.commit():
             current = manager.get_game_state(session_id)
-
+            consumed = []
+            expression = SuspectExpression.neutral
             if not result.is_fallback:
+                # Records one-time reactions. A fallback line delivered none, so it must not
+                # consume them.
+                before = current.completed_objective_ids
                 current = manager.complete_dialogue_turn(
                     session_id, turn.prepared, expected_revision=current.revision
                 ).state
-
                 current = manager.increment_interrogation_count(
                     session_id,
                     turn.npc_id,
                     expected_revision=current.revision,
                 ).state
 
+                new_markers = set(current.completed_objective_ids).difference(before)
+                presented = turn.prepared.request.presented_clue_ids
+                consumed = [clue for clue in presented if reaction_marker(turn.npc_id, clue) in new_markers]
+                expression = next(
+                    (r.expression for r in turn.prepared.reactions if r.clue_id in presented),
+                    SuspectExpression.neutral,
+                )
+            elif current.revision != turn.prepared.state_revision:
+                runtime.authorization.validate_dialogue_request(current, turn.prepared.request)
             history = manager.get_dialogue_history(session_id)
             last = max(
                 (m.sequence_number for m in history if m.session_id == conv_id),
@@ -413,6 +426,9 @@ class DialogueService:
         return DialogueData(
             npc_id=turn.npc_id,
             npc_response=npc_msg.content,
+            expression=expression,
+            evidence_reaction_consumed=bool(consumed),
+            consumed_clue_ids=consumed,
             turn=DialogueTurnInfo(
                 turn_id=f"{conv_id}:{turn_number}",
                 turn_number=turn_number,

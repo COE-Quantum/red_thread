@@ -495,7 +495,15 @@ def build_prompt(
                 "Do not introduce any fact beyond the authorized facts above.\n"
             )
     concealed = frozenset(f for f in (concealed_fact_ids or ()) if f in allowed_ids)
-    reaction_text = _render_reactions(reactions, allowed_ids) if presented_clue_ids else ""
+    reactions = tuple(reactions or ())
+    account_block = ""
+    reaction_text = ""
+    if presented_clue_ids:
+        reaction_text = _render_reactions(reactions, allowed_ids)
+    else:
+        account = _render_reactions(reactions, allowed_ids)
+        if account:
+            account_block = "\n[YOUR CURRENT ACCOUNT]\nUse only when relevant to the question.\n" + account
     reaction_block = (
         f"\n[YOUR REACTION TO THE PRESENTED EVIDENCE]\n{reaction_text}\n" if reaction_text else ""
     )
@@ -557,7 +565,7 @@ Relationship to victim: {relationship}
 [PRESENTED EVIDENCE / CLUES]
 {clue_text}
 {_CLUE_RULES}
-{reaction_block}
+{reaction_block}{account_block}
 [DIALOGUE HISTORY — MOST RECENT MESSAGES]
 {history}
 
