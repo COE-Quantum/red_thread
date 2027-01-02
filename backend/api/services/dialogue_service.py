@@ -34,7 +34,13 @@ from src.llm import InterrogationResponse, InterrogationService
 from src.llm.reply_checks import (
     ReplyGuard, build_reply_guard, load_guard_terms, unusable_reply_guard,
 )
-from src.progression import PreparedDialogueTurn
+from src.llm.prompt_synthesizer import DEFAULT_CASE_DATA_DIR
+from src.progression import PreparedDialogueTurn, reaction_marker
+from src.progression.question_matcher import (
+    load_question_catalogue,
+    match_question,
+)
+from src.progression.evidence_reactions import SuspectExpression
 
 from ..envelope import failure_body, success_body
 from ..errors import ApiError, revision_conflict, translate_domain_error
@@ -274,9 +280,82 @@ class DialogueService:
             dialogue_session_id=conv_id,
             presented_clue_ids=tuple(presented_clue_ids),
         )
+
+        question_context = None
+
+        data_root = runtime.data_root or DEFAULT_CASE_DATA_DIR
+        catalogue_path = data_root / runtime.case_id / "question_catalogue.json"
+
+        if catalogue_path.is_file():
+            try:
+                catalogue = load_question_catalogue(
+                    catalogue_path,
+                    suspect_ids=set(runtime.engine.case.suspect_ids),
+                    clue_ids=set(runtime.engine.case.clue_ids),
+                    fact_ids=set(runtime.engine.case.fact_ids),
+                )
+                matched = match_question(message, npc_id, catalogue)
+
+                if matched is not None:
+                    authorization = runtime.authorization.authorize_facts(
+                        state, npc_id
+                    )
+
+                    current_stage_number = int(
+                        authorization.stage_id.removeprefix("stage_")
+                    )
+
+                    required_stage_number = int(
+                        matched["required_stage"].removeprefix("stage_")
+                    )
+
+                    if (
+                        required_stage_number <= current_stage_number
+                        and all(
+                            clue_id in state.discovered_clue_ids
+                            for clue_id in matched["clue_ids"]
+                        )
+                    ):
+                        authorized_ids = set(
+                            prepared.request.authorized_fact_ids
+                        )
+
+                        matched_fact_ids = tuple(
+                            fact_id
+                            for fact_id in matched["fact_ids"]
+                            if fact_id in authorized_ids and fact_id not in prepared.concealed_fact_ids
+                        )
+
+                        if matched_fact_ids:
+                            question_context = {
+                                "intent": matched.get("intent", ""),
+                                "authorized_fact_ids": matched_fact_ids,
+                            }
+
+            except (OSError, ValueError, TypeError) as exc:
+                log.warning(
+                    "Question catalogue could not be loaded or validated: %s",
+                    exc,
+                )
+
+        llm_context = llm_inputs(
+            runtime,
+            prepared,
+            state if self._reply_validation else None,
+        )
+
+        if question_context is not None:
+            llm_context["question_context"] = question_context
+
         return _Turn(
-            runtime, session_id, npc_id, conv_id, message, prepared,
-            llm_inputs(runtime, prepared, state if self._reply_validation else None), started,
+            runtime,
+            session_id,
+            npc_id,
+            conv_id,
+            message,
+            prepared,
+            llm_context,
+            started,
         )
 
     def _generate(self, turn: _Turn) -> InterrogationResponse:
@@ -295,18 +374,48 @@ class DialogueService:
         manager = runtime.manager
         with self._guards.commit():
             current = manager.get_game_state(session_id)
+            consumed = []
+            expression = SuspectExpression.neutral
             if not result.is_fallback:
                 # Records one-time reactions. A fallback line delivered none, so it must not
                 # consume them.
+                before = current.completed_objective_ids
                 current = manager.complete_dialogue_turn(
                     session_id, turn.prepared, expected_revision=current.revision
                 ).state
+                current = manager.increment_interrogation_count(
+                    session_id,
+                    turn.npc_id,
+                    expected_revision=current.revision,
+                ).state
+
+                new_markers = set(current.completed_objective_ids).difference(before)
+                presented = turn.prepared.request.presented_clue_ids
+                consumed = [clue for clue in presented if reaction_marker(turn.npc_id, clue) in new_markers]
+                expression = next(
+                    (r.expression for r in turn.prepared.reactions if r.clue_id in presented),
+                    SuspectExpression.neutral,
+                )
+            elif current.revision != turn.prepared.state_revision:
+                runtime.authorization.validate_dialogue_request(current, turn.prepared.request)
             history = manager.get_dialogue_history(session_id)
-            last = max((m.sequence_number for m in history if m.session_id == conv_id), default=0)
-            player_msg = _message(conv_id, current.case_id, "player", None, turn.message, last + 1)
-            npc_msg = _message(
-                conv_id, current.case_id, "suspect", turn.npc_id, result.draft.content, last + 2
+            last = max(
+                (m.sequence_number for m in history if m.session_id == conv_id),
+                default=0,
             )
+
+            player_msg = _message(
+                conv_id, current.case_id, "player", None, turn.message, last + 1
+            )
+            npc_msg = _message(
+                conv_id,
+                current.case_id,
+                "suspect",
+                turn.npc_id,
+                result.draft.content,
+                last + 2,
+            )
+
             change = manager.append_dialogue_message(
                 session_id, player_msg, expected_revision=current.revision
             )
@@ -318,6 +427,9 @@ class DialogueService:
         return DialogueData(
             npc_id=turn.npc_id,
             npc_response=npc_msg.content,
+            expression=expression,
+            evidence_reaction_consumed=bool(consumed),
+            consumed_clue_ids=consumed,
             turn=DialogueTurnInfo(
                 turn_id=f"{conv_id}:{turn_number}",
                 turn_number=turn_number,

@@ -329,6 +329,40 @@ class AuthorizationService:
                 code="DIALOGUE_REQUEST_MALFORMED",
             ) from exc
 
+    def suspect_clue_counts(
+        self, state: GameState, suspect_ids: Iterable[str]
+    ) -> list[dict[str, str | int]]:
+        """Count scoped clues linked to each suspect's authored knowledge.
+
+        A clue is associated with a suspect when it supports a fact that suspect
+        is permitted to know. This uses canonical case clue/fact links rather
+        than the smaller set of clues that happen to have an evidence reaction.
+        """
+        self.validate_state(state)
+        discovered = set(state.discovered_clue_ids)
+        results = []
+
+        for suspect_id in suspect_ids:
+            knowledge = self._knowledge.get(suspect_id)
+            if knowledge is None:
+                continue
+
+            permitted_fact_ids = knowledge.permitted_fact_ids
+            clue_ids = {
+                clue.clue_id
+                for clue in self._engine.list_clues()
+                if permitted_fact_ids.intersection(clue.related_fact_ids)
+            }
+
+            revealed = clue_ids & discovered
+            results.append(
+                {
+                    "suspect_id": suspect_id,
+                    "revealed": len(revealed),
+                }
+            )
+
+        return results
     def resolve_evidence_reactions(
         self,
         state: GameState,
@@ -375,7 +409,8 @@ class AuthorizationService:
                     suspect_id=suspect_id,
                     clue_id=clue_id,
                     reaction_type=reaction.reaction_type,
-                    emotional_response=reaction.emotional_response,
+                    expression=reaction.expression,
+                    emotional_response="" if is_repeat else reaction.emotional_response,
                     stated_position=reaction.stated_position,
                     limits=reaction.limits,
                     statement_change=reaction.statement_change,
@@ -431,7 +466,13 @@ class AuthorizationService:
         # denies, so they are held back until it is made.
         ongoing = []
         for authored in self._knowledge[suspect_id].evidence_reactions:
-            if not authored.initial_position or authored.clue_id in presented:
+            if not authored.initial_position:
+                continue
+            if (suspect_id == "suspect_002" and authored.clue_id == "clue_016"
+                    and reaction_marker(suspect_id, "clue_014") in state.completed_objective_ids
+                    and reaction_marker(suspect_id, "clue_016") not in state.completed_objective_ids):
+                continue
+            if any(r.clue_id == authored.clue_id for r in reactions):
                 continue
             changed = reaction_marker(suspect_id, authored.clue_id) in state.completed_objective_ids
             ongoing.append(ResolvedReaction(
@@ -439,7 +480,8 @@ class AuthorizationService:
                 reaction_type=authored.reaction_type, emotional_response=authored.emotional_response,
                 stated_position=authored.stated_position if changed else authored.initial_position,
                 limits=authored.limits if changed else "", statement_change="none", alters_alibi=False,
-                repeatable=True, is_repeat=changed, reveal_fact_ids=(), conceal_fact_ids=(),
+                repeatable=True, is_repeat=False, reveal_fact_ids=(), conceal_fact_ids=(),
+                ongoing_account=True,
             ))
         reactions = reactions + tuple(ongoing)
         released = self._admitted_fact_ids(state, suspect_id)

@@ -11,6 +11,8 @@ from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, Field
 
+from src.progression.evidence_reactions import SuspectExpression
+
 T = TypeVar("T")
 
 __all__ = [
@@ -188,6 +190,10 @@ class ClueCounts(BaseModel):
     total: int
     collectable_now: int
 
+class SuspectClueCounts(BaseModel):
+    suspect_id: str
+    revealed: int
+
 
 class ClueList(BaseModel):
     session_id: str
@@ -259,6 +265,7 @@ class ProgressData(BaseModel):
     total_stages: int
     next_stage: NextStageHint | None
     clues: ClueCounts
+    suspect_clue_counts: list[SuspectClueCounts]
     discovered_clues: list[ClueSummary]
     interviews_completed: list[str]
     interviews_total: int
@@ -275,6 +282,9 @@ class DialogueTurnInfo(BaseModel):
 
 
 class DialogueData(BaseModel):
+    expression: SuspectExpression
+    evidence_reaction_consumed: bool
+    consumed_clue_ids: list[str]
     npc_id: str
     npc_response: str
     turn: DialogueTurnInfo

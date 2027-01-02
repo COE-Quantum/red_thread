@@ -273,6 +273,10 @@ class GameService:
                 total=len(engine.case.clue_ids),
                 collectable_now=len(collectable),
             ),
+            suspect_clue_counts=runtime.authorization.suspect_clue_counts(
+                state,
+                runtime.authorization.met_suspect_ids(state),
+            ),
             discovered_clues=[
                 present_clue_summary(engine.get_clue(c)) for c in state.discovered_clue_ids
             ],

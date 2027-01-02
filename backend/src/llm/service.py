@@ -276,6 +276,7 @@ class InterrogationService:
         concealed_fact_ids: Iterable[str] = (),
         hidden_statements: Iterable[str] = (),
         reply_guard: ReplyGuard | None = None,
+        question_context: dict[str, Any] | None = None,
         on_token: Callable[[int, str], None] | None = None,
     ) -> InterrogationResponse:
         """Executes one complete interrogation turn from DialogueRequest to DialogueDraft.
@@ -360,6 +361,7 @@ class InterrogationService:
                     avoid_replies=avoid,
                     failure_reasons=last_problems if attempt > 1 else (),
                     deny_false_claims=reply_guard is not None,
+                    question_context=question_context,
                 )
             except (ValueError, TypeError, FileNotFoundError) as exc:
                 # The authorized context could not be rendered; never guess at it.

@@ -155,10 +155,17 @@ def test_stream_sends_checked_text_then_the_same_envelope_as_post_dialogue(make_
     assert done["success"] is True and set(done) == {"request_id", "success", "data", "error", "schema_version"}
     assert done["data"]["npc_response"] == reply
     assert reply.startswith(streamed)
-    assert done["data"]["revision"] == 2
+    assert done["data"]["revision"] == 3
+    runtime = client.app.state.container.registry.get("case_001")
+    state = runtime.manager.get_game_state(sid)
+    suspect_state = next(item for item in state.suspect_states if item.suspect_id == "suspect_001")
+    assert suspect_state.interrogation_count == 1
     assert ok(client.get(f"{API}/sessions/{sid}/history"))["total"] == 2
     # The turn slot was released: the next question works.
     assert _events(_stream(client, sid))[-1][0] == "done"
+    state = runtime.manager.get_game_state(sid)
+    suspect_state = next(item for item in state.suspect_states if item.suspect_id == "suspect_001")
+    assert suspect_state.interrogation_count == 2
 
 
 def test_stream_never_shows_a_leaked_secret(make_client):
@@ -188,6 +195,8 @@ def test_stream_engine_down_ends_with_an_error_event_and_stores_nothing(make_cli
     name, body = events[-1]
     assert name == "error" and body["error"]["code"] == "LLM_UNAVAILABLE"
     assert ok(client.get(f"{API}/sessions/{sid}"))["revision"] == 0
+    runtime = client.app.state.container.registry.get("case_001")
+    assert runtime.manager.get_game_state(sid).suspect_states == ()
 
 
 def test_stream_retries_a_rejected_attempt_and_tells_the_client_to_reset(make_client):

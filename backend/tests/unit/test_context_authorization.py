@@ -1,11 +1,14 @@
 """Sprint 2 / B1-C1: check which NPC facts may reach a dialogue prompt."""
 
 import inspect
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 from api.services.dialogue_service import llm_inputs
 from api.services.runtime import build_runtime
+from shared.contracts.suspect_state import SuspectState
 from src.llm.prompt_synthesizer import build_prompt
 from src.progression.knowledge import load_npc_knowledge
 
@@ -46,6 +49,78 @@ def test_authorized_facts_are_permitted_for_that_suspect(
         assert authorized_ids.isdisjoint(unknown_ids)
         # Any secret fact that is authorized must still be marked concealed.
         assert set(result.concealed_fact_ids) <= set(npc_knowledge.secret_fact_ids)
+
+
+def test_suspect_clue_counts_use_canonical_clue_fact_links(
+):
+    case_root = Path(__file__).resolve().parents[2] / "case_data"
+    runtime = build_runtime("case_001", case_root)
+    authorization = runtime.authorization
+    state = runtime.manager.create_game_session(case_id="case_001")
+    suspect_ids = ("suspect_001", "suspect_002", "suspect_003", "unknown")
+
+    counts = authorization.suspect_clue_counts(state, suspect_ids)
+    assert [item["suspect_id"] for item in counts] == list(suspect_ids[:3])
+    nisha = next(item for item in counts if item["suspect_id"] == "suspect_003")
+    later = replace(state, discovered_clue_ids=("clue_051",))
+    after = authorization.suspect_clue_counts(later, ("suspect_003",))[0]
+    assert after["revealed"] == nisha["revealed"] + 1
+    assert set(after) == {"suspect_id", "revealed"}
+
+
+def test_stage_gated_fact_requires_stage_requirements_to_be_met():
+    case_root = Path(__file__).resolve().parents[2] / "case_data"
+    runtime = build_runtime("case_001", case_root)
+    progression = runtime.progression
+    authorization = runtime.authorization
+    state = progression.initial_state("stage-gate-test")
+
+    state = replace(state, discovered_clue_ids=("clue_001", "clue_003", "clue_004"))
+    state = progression.evaluate(state).state
+    assert progression.get_current_stage(state).stage_id == "stage_2"
+
+    state = replace(
+        state,
+        discovered_clue_ids=state.discovered_clue_ids + ("clue_006", "clue_008", "clue_009"),
+        interviewed_suspect_ids=("suspect_001", "suspect_002", "suspect_003"),
+    )
+    state = progression.evaluate(state).state
+    assert progression.get_current_stage(state).stage_id == "stage_3"
+
+    # Fact 025 is stage 4 gated. Three of the four stage 4 clue requirements
+    # do not unlock it.
+    state = replace(
+        state,
+        discovered_clue_ids=state.discovered_clue_ids + ("clue_014", "clue_015", "clue_017"),
+    )
+    assert progression.evaluate(state).newly_unlocked_stage_ids == ()
+    assert "fact_025" not in authorization.authorize_facts(state, "suspect_002").authorized_fact_ids
+
+    state = replace(state, discovered_clue_ids=state.discovered_clue_ids + ("clue_018",))
+    result = progression.evaluate(state)
+    assert result.newly_unlocked_stage_ids == ("stage_4",)
+    assert "fact_025" in authorization.authorize_facts(result.state, "suspect_002").authorized_fact_ids
+
+
+def test_high_interrogation_count_alone_unlocks_no_facts_or_stages():
+    case_root = Path(__file__).resolve().parents[2] / "case_data"
+    runtime = build_runtime("case_001", case_root)
+    progression = runtime.progression
+    authorization = runtime.authorization
+    state = progression.initial_state("count-does-not-unlock-test")
+    high_count_state = replace(
+        state,
+        suspect_states=(SuspectState(suspect_id="suspect_002", interrogation_count=10_000),),
+    )
+
+    result = progression.evaluate(high_count_state)
+
+    assert result.state == high_count_state
+    assert result.newly_unlocked_stage_ids == ()
+    assert authorization.unlocked_fact_ids(high_count_state) == authorization.unlocked_fact_ids(state)
+    assert authorization.authorize_facts(
+        high_count_state, "suspect_002"
+    ).authorized_fact_ids == authorization.authorize_facts(state, "suspect_002").authorized_fact_ids
 
 
 def test_each_suspect_gets_only_their_own_dialogue_context(

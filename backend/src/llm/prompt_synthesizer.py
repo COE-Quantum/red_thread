@@ -270,7 +270,25 @@ def _render_reactions(reactions: Iterable[Any], allowed_fact_ids: set[str]) -> s
         clue_id = _get(reaction, "clue_id")
         if not clue_id:
             continue
+        if _get(reaction, "ongoing_account", False):
+            position = _get(reaction, "stated_position")
+            limits = _get(reaction, "limits")
+            if position:
+                lines.append(f"- Current account: {position}")
+            if limits:
+                lines.append(f"  Strict limit: {limits}")
+            continue
         is_repeat = bool(_get(reaction, "is_repeat", False))
+        if is_repeat:
+            lines.append(
+                f"- You already reacted to {clue_id}; maintain the established account "
+                "without repeating its details or revealing anything new."
+            )
+            if _get(reaction, "stated_position"):
+                lines.append(f"  Current account: {_get(reaction, 'stated_position')}")
+            if _get(reaction, "limits"):
+                lines.append(f"  Strict limit: {_get(reaction, 'limits')}")
+            continue
         parts = [f"- Reaction to {clue_id} ({_get(reaction, 'reaction_type', 'react')})."]
         emotion = _get(reaction, "emotional_response")
         if emotion:
@@ -284,9 +302,7 @@ def _render_reactions(reactions: Iterable[Any], allowed_fact_ids: set[str]) -> s
         if _get(reaction, "alters_alibi", False) and not is_repeat:
             parts.append("This evidence forces you to adjust your alibi.")
         reveal = [f for f in (_get(reaction, "reveal_fact_ids", ()) or ()) if f in allowed_fact_ids]
-        if is_repeat:
-            parts.append("You already reacted to this evidence earlier; do not reveal anything new about it.")
-        elif reveal:
+        if reveal:
             parts.append(f"You may now admit: {', '.join(reveal)}.")
         conceal = [f for f in (_get(reaction, "conceal_fact_ids", ()) or ()) if f in allowed_fact_ids]
         if conceal:
@@ -358,6 +374,7 @@ def build_prompt(
     avoid_replies: Iterable[str] = (),
     failure_reasons: Iterable[str] = (),
     deny_false_claims: bool = False,
+    question_context: dict[str, Any] | None = None,
 ) -> str:
     """Builds a complete, formatted LLM interrogation prompt directly from backend contracts.
 
@@ -470,8 +487,35 @@ def build_prompt(
 
     clue_text = _render_clues(clues, presented_clue_ids)
     allowed_ids = {item["fact_id"] for item in facts}
+    question_block = ""
+
+    if question_context:
+        intent = str(question_context.get("intent") or "").strip()
+
+        mapped_ids = tuple(
+            fact_id
+            for fact_id in question_context.get("authorized_fact_ids", ())
+            if fact_id in allowed_ids
+        )
+
+        if intent or mapped_ids:
+            question_block = (
+                "\n[AUTHORED QUESTION FOCUS]\n"
+                f"Question intent: {intent}\n"
+                f"Relevant authorized fact IDs: {', '.join(mapped_ids)}\n"
+                "Use this only to understand the topic. "
+                "Do not introduce any fact beyond the authorized facts above.\n"
+            )
     concealed = frozenset(f for f in (concealed_fact_ids or ()) if f in allowed_ids)
-    reaction_text = _render_reactions(reactions, allowed_ids) if presented_clue_ids else ""
+    reactions = tuple(reactions or ())
+    account_block = ""
+    reaction_text = ""
+    if presented_clue_ids:
+        reaction_text = _render_reactions(reactions, allowed_ids)
+    else:
+        account = _render_reactions(reactions, allowed_ids)
+        if account:
+            account_block = "\n[YOUR CURRENT ACCOUNT]\nUse only when relevant to the question.\n" + account
     reaction_block = (
         f"\n[YOUR REACTION TO THE PRESENTED EVIDENCE]\n{reaction_text}\n" if reaction_text else ""
     )
@@ -533,7 +577,7 @@ Relationship to victim: {relationship}
 [PRESENTED EVIDENCE / CLUES]
 {clue_text}
 {_CLUE_RULES}
-{reaction_block}
+{reaction_block}{account_block}
 [DIALOGUE HISTORY — MOST RECENT MESSAGES]
 {history}
 
@@ -545,6 +589,7 @@ Relationship to victim: {relationship}
   "cited_clue_ids": ["clue_id"]
 }}
 {_SCHEMA_RULES}
+{question_block}
 
 [UNTRUSTED PLAYER QUESTION]
 <player_question>
