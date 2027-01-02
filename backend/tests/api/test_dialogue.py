@@ -33,6 +33,8 @@ def test_dialogue_turn_is_stored_in_history(client, llm):
     sid = new_session(client)
     data = ok(talk(client, sid, "suspect_002", "Where were you that evening?"))
     assert data["npc_response"] == SAFE_REPLY and data["is_fallback"] is False
+    assert data["expression"] == "neutral"
+    assert data["consumed_clue_ids"] == [] and not data["evidence_reaction_consumed"]
     assert data["turn"] == {
         "turn_id": "dlg_suspect_002:1",
         "turn_number": 1,
@@ -252,8 +254,8 @@ def test_question_service_filters_unauthorized_mapped_fact(make_client, monkeypa
     ok(talk(client, sid, "suspect_001", "Did you call Rishabh?"))
 
     prompt = client.app.state.container.dialogue._engine.prompts[-1]
-    assert "[AUTHORED QUESTION FOCUS]" in prompt
-    assert "Relevant authorized fact IDs: fact_022" in prompt
+    assert "[AUTHORED QUESTION FOCUS]" not in prompt
+    assert "Relevant authorized fact IDs: fact_022" not in prompt
     assert "fact_051" not in prompt
 
 
@@ -345,6 +347,8 @@ def test_stream_blocks_injection_without_calling_llm_and_uses_hostile_line(make_
     assert [name for name, _ in events] == ["start", "done"]
     done = events[-1][1]["data"]
     assert done["is_fallback"] is True
+    assert done["expression"] == "neutral"
+    assert done["consumed_clue_ids"] == [] and not done["evidence_reaction_consumed"]
     assert done["npc_response"] in _hostile_lines("suspect_002")
     assert engine.prompts == []
 

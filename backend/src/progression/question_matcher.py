@@ -70,6 +70,10 @@ def match_question(
     if not normalized_message:
         return None
 
+    exact = [q for q in catalogue["questions"] if q["suspect_id"] == suspect_id and any(normalize_question(p) == normalized_message for p in q["example_phrasings"])]
+    if exact:
+        return exact[0] if len(exact) == 1 else None
+
     matches = []
 
     for question in catalogue["questions"]:

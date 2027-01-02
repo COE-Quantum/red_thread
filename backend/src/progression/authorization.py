@@ -351,17 +351,14 @@ class AuthorizationService:
             clue_ids = {
                 clue.clue_id
                 for clue in self._engine.list_clues()
-                if clue.clue_id in self._engine.case.clue_ids[:28]
-                and permitted_fact_ids.intersection(clue.related_fact_ids)
+                if permitted_fact_ids.intersection(clue.related_fact_ids)
             }
 
             revealed = clue_ids & discovered
             results.append(
                 {
                     "suspect_id": suspect_id,
-                    "total": len(clue_ids),
                     "revealed": len(revealed),
-                    "remaining": len(clue_ids - revealed),
                 }
             )
 
@@ -412,9 +409,10 @@ class AuthorizationService:
                     suspect_id=suspect_id,
                     clue_id=clue_id,
                     reaction_type=reaction.reaction_type,
+                    expression=reaction.expression,
                     emotional_response="" if is_repeat else reaction.emotional_response,
-                    stated_position="" if is_repeat else reaction.stated_position,
-                    limits="" if is_repeat else reaction.limits,
+                    stated_position=reaction.stated_position,
+                    limits=reaction.limits,
                     statement_change=reaction.statement_change,
                     alters_alibi=reaction.alters_alibi,
                     repeatable=reaction.repeatable,
@@ -468,24 +466,22 @@ class AuthorizationService:
         # denies, so they are held back until it is made.
         ongoing = []
         for authored in self._knowledge[suspect_id].evidence_reactions:
-            if not authored.initial_position or authored.clue_id in presented:
+            if not authored.initial_position:
+                continue
+            if (suspect_id == "suspect_002" and authored.clue_id == "clue_016"
+                    and reaction_marker(suspect_id, "clue_014") in state.completed_objective_ids
+                    and reaction_marker(suspect_id, "clue_016") not in state.completed_objective_ids):
+                continue
+            if any(r.clue_id == authored.clue_id for r in reactions):
                 continue
             changed = reaction_marker(suspect_id, authored.clue_id) in state.completed_objective_ids
-            if changed and not authored.repeatable:
-                ongoing.append(ResolvedReaction(
-                    suspect_id=suspect_id, clue_id=authored.clue_id,
-                    reaction_type=authored.reaction_type, emotional_response="",
-                    stated_position="", limits="", statement_change="none",
-                    alters_alibi=False, repeatable=False, is_repeat=True,
-                    reveal_fact_ids=(), conceal_fact_ids=(),
-                ))
-                continue
             ongoing.append(ResolvedReaction(
                 suspect_id=suspect_id, clue_id=authored.clue_id,
                 reaction_type=authored.reaction_type, emotional_response=authored.emotional_response,
                 stated_position=authored.stated_position if changed else authored.initial_position,
                 limits=authored.limits if changed else "", statement_change="none", alters_alibi=False,
-                repeatable=True, is_repeat=changed, reveal_fact_ids=(), conceal_fact_ids=(),
+                repeatable=True, is_repeat=False, reveal_fact_ids=(), conceal_fact_ids=(),
+                ongoing_account=True,
             ))
         reactions = reactions + tuple(ongoing)
         released = self._admitted_fact_ids(state, suspect_id)

@@ -3,7 +3,7 @@
     {
       "stage_id": "stage_1",
       "title": "The Study",
-      "description": "Tuesday, 7:00 AM. Aarav examines the study where Rishabh Malhotra died and begins questioning the people around him. The deadline is Friday at 7:00 AM.",
+      "description": "Tuesday, 7:40 AM. Aarav examines the study where Rishabh Malhotra died and begins questioning the people around him. The deadline is Friday at 7:00 AM.",
       "unlocks_fact_ids": ["fact_005", "fact_009", "fact_010"]
     },
     {
@@ -24,22 +24,22 @@
     {
       "stage_id": "stage_4",
       "title": "Confrontation",
-      "description": "Wednesday. Every account has a hole in it, and so does Aarav's memory, which gets a little worse each month. Dr. Dutt says that grief does that, and has put him on two sleeping tablets a night. Aarav goes back to each of them with the evidence.",
+      "description": "Wednesday. Aarav confronts Kabir with the chess prints, the Meridian footage and the transfer. The photograph and the cord raise new questions for Nisha.",
       "required_clue_ids": ["clue_014", "clue_015", "clue_017", "clue_018"],
       "unlocks_clue_ids": ["clue_020", "clue_021", "clue_023"],
-      "unlocks_fact_ids": ["fact_025", "fact_028", "fact_029"]
+      "unlocks_fact_ids": ["fact_025", "fact_027", "fact_028", "fact_029"]
     },
     {
       "stage_id": "stage_5",
       "title": "The Second Card",
-      "description": "Wednesday night. Anaya Kapoor telephones Aarav, frightened. She had rung headquarters, and was told that the case was closed. Her constable has been sent away, and she does not know it. She tells Aarav to trust nobody, and he reaches her too late. She has time for a few words.",
+      "description": "Wednesday night. Anaya Kapoor telephones Aarav, frightened. She recognises the step, the voice and the bells. She asks him to come and to tell nobody where he is going. He finds her at the piano. She has time for a few words.",
       "required_clue_ids": ["clue_020", "clue_021", "clue_023"],
       "unlocks_clue_ids": ["clue_024", "clue_025", "clue_026", "clue_027", "clue_028"]
     },
     {
       "stage_id": "stage_6",
       "title": "Lantern House",
-      "description": "Thursday morning. Aarav forgot his tablets last night, and his head is clearer than it has been for months. Anaya's last words lead to an orphanage on the edge of the city, to the woman who runs it, and to a girl who does not speak.",
+      "description": "Thursday morning. Anaya's last words lead to an orphanage on the edge of the city, to the woman who runs it, and to a girl who does not speak.",
       "required_clue_ids": ["clue_025", "clue_028"],
       "unlocks_clue_ids": ["clue_029", "clue_030", "clue_031", "clue_032", "clue_033"],
       "unlocks_fact_ids": ["fact_034"]
@@ -50,8 +50,7 @@
       "description": "Thursday, midday. The laboratory has compared every piece of red cord in the case, including the one on Aarav's own wrist. He is suspended within the hour.",
       "required_clue_ids": ["clue_029", "clue_031", "clue_033"],
       "required_interviewed_suspect_ids": ["suspect_005"],
-      "unlocks_clue_ids": ["clue_034", "clue_035", "clue_036", "clue_053"],
-      "unlocks_fact_ids": ["fact_039"]
+      "unlocks_clue_ids": ["clue_034", "clue_035", "clue_036", "clue_053"]
     },
     {
       "stage_id": "stage_8",
@@ -59,7 +58,7 @@
       "description": "Thursday evening. Aarav's junior, Ira Sen, went on working after he was sent home. She leaves him a voicemail from headquarters, and does not come out. She had been reading the old file on Aarav's family, and only Chief Rathore can explain what is in it. Show it to him before you let him go.",
       "required_clue_ids": ["clue_034", "clue_035", "clue_036"],
       "required_interviewed_suspect_ids": ["suspect_004", "suspect_007"],
-      "unlocks_clue_ids": ["clue_037", "clue_038", "clue_039", "clue_040", "clue_041"],
+      "unlocks_clue_ids": ["clue_037", "clue_038", "clue_040", "clue_041"],
       "unlocks_fact_ids": ["fact_043"]
     },
     {
@@ -68,8 +67,8 @@
       "description": "Friday, before dawn. Chief Rathore is dead, and the last card says zero. In his house Aarav finds a biscuit tin and a letter, and at last he opens the notebook Ira kept. The deadline is 7:00 AM.",
       "required_clue_ids": ["clue_037", "clue_040", "clue_041"],
       "required_interviewed_suspect_ids": ["suspect_006"],
-      "unlocks_clue_ids": ["clue_042", "clue_043", "clue_044", "clue_045", "clue_046", "clue_047", "clue_048", "clue_049", "clue_050", "clue_051", "clue_052"],
-      "unlocks_fact_ids": ["fact_031", "fact_048"]
+      "unlocks_clue_ids": ["clue_039", "clue_042", "clue_043", "clue_044", "clue_045", "clue_046", "clue_047", "clue_048", "clue_049", "clue_050", "clue_051", "clue_052"],
+      "unlocks_fact_ids": ["fact_031", "fact_039", "fact_048"]
     }
   ],
   "suspect_availability": [

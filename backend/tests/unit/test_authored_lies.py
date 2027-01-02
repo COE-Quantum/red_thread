@@ -39,17 +39,17 @@ def test_authored_lie_changes_only_after_evidence_and_persists(
     state = replace(state, completed_objective_ids=stages + (reaction_marker(suspect, clue),))
     later = prepare(state)
     ongoing = next(r for r in later.reactions if r.clue_id == clue)
-    assert ongoing.is_repeat is True
-    assert ongoing.stated_position == ""
-    assert ongoing.limits == ""
+    assert ongoing.ongoing_account is True
+    assert ongoing.stated_position == revised.stated_position
+    assert ongoing.limits == revised.limits
 
     repeated_turn = prepare(state, (clue,))
     repeated = next(r for r in repeated_turn.reactions if r.clue_id == clue)
 
     assert repeated.is_repeat is True
-    assert repeated.stated_position == ""
+    assert repeated.stated_position == revised.stated_position
     assert repeated.emotional_response == ""
-    assert repeated.limits == ""
+    assert repeated.limits == revised.limits
     assert repeated.reveal_fact_ids == ()
     assert repeated.conceal_fact_ids == ()
 

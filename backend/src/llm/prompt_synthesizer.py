@@ -270,12 +270,24 @@ def _render_reactions(reactions: Iterable[Any], allowed_fact_ids: set[str]) -> s
         clue_id = _get(reaction, "clue_id")
         if not clue_id:
             continue
+        if _get(reaction, "ongoing_account", False):
+            position = _get(reaction, "stated_position")
+            limits = _get(reaction, "limits")
+            if position:
+                lines.append(f"- Current account: {position}")
+            if limits:
+                lines.append(f"  Strict limit: {limits}")
+            continue
         is_repeat = bool(_get(reaction, "is_repeat", False))
         if is_repeat:
             lines.append(
                 f"- You already reacted to {clue_id}; maintain the established account "
                 "without repeating its details or revealing anything new."
             )
+            if _get(reaction, "stated_position"):
+                lines.append(f"  Current account: {_get(reaction, 'stated_position')}")
+            if _get(reaction, "limits"):
+                lines.append(f"  Strict limit: {_get(reaction, 'limits')}")
             continue
         parts = [f"- Reaction to {clue_id} ({_get(reaction, 'reaction_type', 'react')})."]
         emotion = _get(reaction, "emotional_response")
@@ -495,7 +507,15 @@ def build_prompt(
                 "Do not introduce any fact beyond the authorized facts above.\n"
             )
     concealed = frozenset(f for f in (concealed_fact_ids or ()) if f in allowed_ids)
-    reaction_text = _render_reactions(reactions, allowed_ids) if presented_clue_ids else ""
+    reactions = tuple(reactions or ())
+    account_block = ""
+    reaction_text = ""
+    if presented_clue_ids:
+        reaction_text = _render_reactions(reactions, allowed_ids)
+    else:
+        account = _render_reactions(reactions, allowed_ids)
+        if account:
+            account_block = "\n[YOUR CURRENT ACCOUNT]\nUse only when relevant to the question.\n" + account
     reaction_block = (
         f"\n[YOUR REACTION TO THE PRESENTED EVIDENCE]\n{reaction_text}\n" if reaction_text else ""
     )
@@ -557,7 +577,7 @@ Relationship to victim: {relationship}
 [PRESENTED EVIDENCE / CLUES]
 {clue_text}
 {_CLUE_RULES}
-{reaction_block}
+{reaction_block}{account_block}
 [DIALOGUE HISTORY — MOST RECENT MESSAGES]
 {history}
 

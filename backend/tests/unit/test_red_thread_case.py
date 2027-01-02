@@ -164,7 +164,7 @@ def test_the_case_follows_the_final_story():
         "clue_005": "only the invitation",
         "clue_007": "smashed",
         "clue_020": "better player",
-        "clue_034": "cuff",
+        "clue_034": "red cord",
         "clue_036": "not in his book",
         "clue_040": "closing report",
         "clue_050": "since he was a boy",
@@ -176,35 +176,24 @@ def test_the_case_follows_the_final_story():
         assert dropped not in everything
 
 
-def test_the_memory_loss_is_gradual_and_comes_from_the_tablets():
-    """The player can notice the pattern early, but only Ira's notebook says what causes it."""
-    tablets = next(c for c in _json("clues.json") if c["clue_id"] == "clue_048")["description"]
-    for detail in ("a little more each month", "half a tablet", "forgot nothing"):
-        assert detail in tablets
+def test_the_notebook_reveals_what_the_lab_found():
+    clues = {c["clue_id"]: c["description"] for c in _json("clues.json")}
+    assert "fourteen months" in clues["clue_048"]
+    assert "same family" in clues["clue_048"]
+    assert "only when he was alone" in clues["clue_023"]
+    assert "without turning the page" in clues["clue_040"]
     stages = {s["stage_id"]: s for s in _json("progression.json")["stages"]}
-    assert "worse each month" in stages["stage_4"]["description"]
-    assert "forgot his tablets" in stages["stage_6"]["description"]
-    assert "clue_048" in stages["stage_9"]["unlocks_clue_ids"]
-    for stage_id, stage in stages.items():
-        assert "sedative" not in stage["description"], stage_id
+    assert {"clue_039", "clue_048"} <= set(stages["stage_9"]["unlocks_clue_ids"])
+    assert "paid the rent" not in clues["clue_052"]
+    assert "paid the rent" in _json("timeline.json")[-1]["event_description"]
 
 
-def test_the_loopholes_stay_closed():
-    """Each detail answers a question a careful player would ask."""
-    clues = {clue["clue_id"]: clue["description"] for clue in _json("clues.json")}
-    for clue_id, detail in {
-        "clue_021": "never saw him",  # why does Aarav not recognise Neel?
-        "clue_027": "yard door",  # why is the killer not on the street camera?
-        "clue_034": "Half the department",  # why does the cord point only at Aarav?
-        "clue_040": "searched the top of the box",  # why is the sheet still there?
-        "clue_044": "died in an ambulance",  # why did nobody ask for Tara's body?
-        "clue_051": "just seen her go down",  # how did Rana know where Ira was?
-    }.items():
-        assert detail in clues[clue_id], clue_id
-    # Only D'Costa and the drawing name the child; the register does not.
-    assert "Meera" not in clues["clue_029"]
-    facts = {fact["fact_id"]: fact["statement"] for fact in _json("facts.json")}
-    assert "never saw Neel's face" in facts["fact_050"]
+def test_nisha_identifies_the_photograph_and_attributes_the_exercise_to_neel():
+    nisha = next(k for k in _json("npc_knowledge.json") if k["suspect_id"] == "suspect_003")
+    reactions = {r["clue_id"]: r for r in nisha["evidence_reactions"]}
+    assert reactions["clue_011"]["required_stage_id"] == "stage_4"
+    assert "Neel Bhasin" in reactions["clue_011"]["stated_position"]
+    assert "Neel's exercise" in reactions["clue_018"]["stated_position"]
 
 
 def test_no_reaction_makes_the_culprit_confess_or_threaten_the_child():

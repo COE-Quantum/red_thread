@@ -21,7 +21,7 @@ STEPS = {
     7: ((RANA, DUTT), (34, 35, 36)),
     8: ((RATHORE,), (37, 40, 41)),
 }
-ESSENTIAL = ["clue_045", "clue_046", "clue_049", "clue_050"]
+ESSENTIAL = ["clue_045", "clue_046", "clue_049", "clue_051"]
 
 
 @pytest.fixture
@@ -61,6 +61,49 @@ def accuse(client, sid: str, suspect: str, clues=(), motive="motive_protect_iden
     })
 
 
+@pytest.mark.parametrize(("suspect", "clue", "expression", "admission"), [
+    (ANAYA, "clue_017", "sad", "you were on the telephone"),
+    (KABIR, "clue_014", "angry", "played a game with your brother"),
+    (NISHA, "clue_018", "nervous", "one knot for each thing"),
+])
+def test_confrontation_changes_the_account_once(live, engine, suspect, clue, expression, admission):
+    sid = new_session(live)
+    play_to(live, sid, 4)
+    evidence = ["clue_001", clue]
+    engine.responder = lambda _: json_reply("As an AI language model I cannot help with that.")
+    fallback = ok(talk(live, sid, suspect, presented_clue_ids=evidence))
+    assert fallback["is_fallback"] and fallback["expression"] == "neutral"
+    assert not fallback["evidence_reaction_consumed"] and fallback["consumed_clue_ids"] == []
+    engine.responder = lambda _: json_reply()
+    data = ok(talk(live, sid, suspect, presented_clue_ids=evidence))
+    assert data["expression"] == expression
+    assert data["evidence_reaction_consumed"] and data["consumed_clue_ids"] == [clue]
+    assert admission in engine.prompts[-1].lower()
+    repeat = ok(talk(live, sid, suspect, presented_clue_ids=evidence))
+    assert not repeat["evidence_reaction_consumed"] and repeat["consumed_clue_ids"] == []
+    follow_up = ok(talk(live, sid, suspect))
+    assert follow_up["expression"] == "neutral"
+    assert admission in engine.prompts[-1].lower()
+
+
+def test_nisha_names_neel_only_at_the_photograph_confrontation(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 2)
+    ok(discover(live, sid, "clue_011"))
+    before = prompt_for(live, engine, sid, NISHA, "Who is in the picture?", ["clue_011"])
+    assert "Neel Bhasin" not in before
+    for person in (ANAYA, KABIR, NISHA):
+        ok(talk(live, sid, person))
+        ok(complete_interview(live, sid, person))
+    for clue in (6, 8, 9, 14, 15, 17, 18):
+        ok(discover(live, sid, f"clue_{clue:03d}"))
+    assert stage_of(live, sid) == "stage_4"
+    engine.responder = lambda _: json_reply("His name was Neel Bhasin. They found his ring.")
+    reply = ok(talk(live, sid, NISHA, "Who is in the picture?", presented_clue_ids=["clue_011"]))
+    assert not reply["is_fallback"] and "Neel Bhasin" in reply["npc_response"]
+    assert reply["consumed_clue_ids"] == ["clue_011"]
+
+
 def test_the_case_can_be_solved(live):
     sid = new_session(live)
     play_to(live, sid, 9)
@@ -82,7 +125,14 @@ def test_people_enter_become_suspects_and_die_as_the_story_moves(live):
     play_to(live, sid, 5)
     anaya = people(live, sid)[ANAYA]
     assert anaya["available"] is False and "killed" in anaya["unavailable_note"]
+    history_url = f"{API}/sessions/{sid}/history"
+    history = ok(live.get(history_url))
+    assert any(m["speaker_id"] == ANAYA for m in history["messages"])
     err(talk(live, sid, ANAYA), 409, "SUSPECT_GONE")
+    err(live.post(f"{API}/sessions/{sid}/dialogue/stream", json={
+        "npc_id": ANAYA, "message": "Are you there?",
+    }), 409, "SUSPECT_GONE")
+    assert ok(live.get(history_url)) == history
 
 
 def test_rathore_cannot_die_before_he_is_confronted(live, engine):
@@ -124,12 +174,12 @@ def test_prompts_do_not_carry_the_ending_early(live, engine):
             assert secret not in prompt, (person, secret)
 
 
-def test_the_sketch_reaches_the_culprit_as_a_reaction(live, engine):
+def test_the_pass_identification_reaches_the_culprit_as_a_reaction(live, engine):
     sid = new_session(live)
     play_to(live, sid, 9)
-    ok(discover(live, sid, "clue_050"))
+    ok(discover(live, sid, "clue_051"))
     engine.prompts.clear()
-    ok(talk(live, sid, DUTT, "Look at this face.", presented_clue_ids=["clue_050"]))
+    ok(talk(live, sid, DUTT, "Look at this face.", presented_clue_ids=["clue_051"]))
     assert "she had a good eye" in engine.prompts[0].lower()
 
 
@@ -149,11 +199,11 @@ def reactions_in(prompt: str) -> str:
 def test_the_culprit_does_not_take_his_admission_back(live, engine):
     sid = new_session(live)
     play_to(live, sid, 9)
-    for clue in ("clue_047", "clue_050"):
+    for clue in ("clue_047", "clue_051"):
         ok(discover(live, sid, clue))
     before = prompt_for(live, engine, sid, DUTT, "And this number?", ["clue_047"])
     assert "Neel Bhasin" not in before and "confess" not in reactions_in(before)
-    prompt_for(live, engine, sid, DUTT, "Look at this face.", ["clue_050"])
+    prompt_for(live, engine, sid, DUTT, "Look at this face.", ["clue_051"])
 
     # Without evidence the admitted fact stays usable, and a reply that says it is accepted.
     engine.responder = lambda prompt: json_reply("Yes. I was Neel Bhasin before I was Samar Dutt.")
@@ -167,8 +217,8 @@ def test_the_culprit_does_not_take_his_admission_back(live, engine):
     later_prompt = prompt_for(live, engine, sid, DUTT, "And this number?", ["clue_047"])
     later = reactions_in(later_prompt)
     assert "[fact_049]" in later_prompt  # the admitted fact remains authorized
-    assert "already reacted to clue_050" in later.lower()
-    assert "she had a good eye" not in later.lower()
+    assert "she had a good eye" in later.lower()
+    assert "never confess" in later.lower()
     assert "fact_049" not in later and "any other name" not in later
 
 
@@ -213,3 +263,88 @@ def test_the_culprit_does_not_volunteer_which_day_he_got_the_files(live, engine)
     assert "Wednesday onwards" not in prompt_for(live, engine, sid, DUTT, "When did you get the files?")
     shown = prompt_for(live, engine, sid, DUTT, "How did you know?", ["clue_022"])
     assert "Inspector Rana sends you" in shown and "Wednesday onwards" not in shown
+
+def test_anaya_cannot_reveal_neel_before_his_identification(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 4)
+    engine.responder = lambda _: json_reply("His name was Neel Bhasin.")
+    result = ok(talk(live, sid, ANAYA, "Who did you hear?"))
+    assert result["is_fallback"]
+
+
+def test_anaya_can_say_she_believed_him_dead(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 3)
+    ok(discover(live, sid, "clue_017"))
+    engine.responder = lambda _: json_reply("I believed him dead.")
+    result = ok(talk(live, sid, ANAYA, "How did you hear him?", presented_clue_ids=["clue_017"]))
+    assert not result["is_fallback"]
+
+
+def test_nisha_can_identify_the_fourth_man(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 4)
+    ok(discover(live, sid, "clue_011"))
+    engine.responder = lambda _: json_reply("The fourth man is Neel Bhasin.")
+    result = ok(talk(live, sid, NISHA, "Who is in the photograph?", presented_clue_ids=["clue_011"]))
+    assert not result["is_fallback"]
+
+
+def test_unpresented_evidence_does_not_trigger_emotion(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 3)
+    engine.prompts.clear()
+    ok(talk(live, sid, ANAYA, "What do you know?"))
+    prompt = engine.prompts[-1].lower()
+    assert "relieved to stop pretending" not in prompt
+    assert "reaction to clue_017" not in prompt
+
+def test_gated_reaction_survives_concurrent_clue_discovery(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 2)
+    ok(discover(live, sid, "clue_011"))
+    def answer(prompt):
+        ok(discover(live, sid, "clue_006"))
+        return json_reply()
+    engine.responder = answer
+    reply = ok(talk(live, sid, NISHA, "Who is in the picture?", presented_clue_ids=["clue_011"]))
+    assert not reply["is_fallback"]
+
+
+def test_progress_only_shows_met_suspects_and_revealed_counts(live):
+    sid = new_session(live)
+    data = ok(live.get(f"{API}/sessions/{sid}/progress"))
+    counts = data["suspect_clue_counts"]
+    assert all(item["suspect_id"] != DCOSTA for item in counts)
+    assert all(set(item) == {"suspect_id", "revealed"} for item in counts)
+
+
+def test_repeated_identification_keeps_limits(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 9)
+    ok(discover(live, sid, "clue_051"))
+    ok(talk(live, sid, DUTT, "Explain this.", presented_clue_ids=["clue_051"]))
+    engine.prompts.clear()
+    ok(talk(live, sid, DUTT, "Explain this again.", presented_clue_ids=["clue_051"]))
+    assert "Do not threaten anyone" in engine.prompts[-1]
+    assert "Do not mention a child" in engine.prompts[-1]
+
+
+def test_anaya_photo_hint_does_not_reveal_neel(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 4)
+    ok(discover(live, sid, "clue_011"))
+    engine.prompts.clear()
+    ok(talk(live, sid, ANAYA, "Who is the man in this photograph?"))
+    assert "photograph_and_neel" not in engine.prompts[-1]
+
+
+def test_kabir_dinner_story_does_not_conflict_after_visit_admission(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 4)
+    ok(talk(live, sid, KABIR, "Explain this.", presented_clue_ids=["clue_014"]))
+    engine.prompts.clear()
+    ok(talk(live, sid, KABIR, "Where were you?"))
+    prompt = engine.prompts[-1].lower()
+    assert "played a game with your brother" in prompt
+    assert "from eight until midnight" not in prompt

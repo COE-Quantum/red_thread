@@ -275,7 +275,7 @@ class GameService:
             ),
             suspect_clue_counts=runtime.authorization.suspect_clue_counts(
                 state,
-                ("suspect_001", "suspect_002", "suspect_003"),
+                runtime.authorization.met_suspect_ids(state),
             ),
             discovered_clues=[
                 present_clue_summary(engine.get_clue(c)) for c in state.discovered_clue_ids

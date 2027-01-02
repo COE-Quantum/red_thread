@@ -44,7 +44,7 @@ Aarav Mehra looked down. There was a glass of tea in his hand, and it had gone c
 
 "You bought me one too," said Ira Sen, holding hers up. "In case you were wondering. It's Monday. It's ten past nine. We're at the stall behind headquarters and you were telling me about shoes."
 
-She said it lightly. In five months as his junior she had learned to do that: hand him back the pieces without making him ask. In her first month there had been two of them, a street and a surname. Now there was something most evenings. She was twenty-six, a sub-inspector, and she wrote everything down in a green notebook with an elastic band. On the cover, in small letters, it said *Things Sir Noticed.*
+She said it lightly. In five months as his junior she had learned to do that: hand him back the pieces without making him ask. She was twenty-six, a sub-inspector, and she wrote everything down in a green notebook with an elastic band. On the cover, in small letters, it said *Things Sir Noticed.*
 
 "Shoes," said Aarav.
 
@@ -310,8 +310,6 @@ Aarav hesitated. "Last night?"
 
 There was the smooth place in his mind again, like a missing tooth. He had learned not to put his tongue there.
 
-It had not always been so large. When he first sat in this chair he had lost one night of his life, and he had thought that was the worst of it. Then it was where he had left the car. Then the name of a man he had arrested, then a whole weekend, and by this summer the end of most evenings. It had come in slowly, like damp. Dr. Dutt had told him to expect it. Grief did that, he said. It took a little at a time.
-
 "It's coming back," Aarav lied.
 
 "Don't force it. What have we said? The mind puts things away for a reason." He nodded at Aarav's wrist, and at the thin red cord tied there, with its row of small knots. "Use the thread. One knot, one thing you're sure of."
@@ -328,7 +326,7 @@ They talked about the study. Aarav told him about the note, and the two cups, an
 
 Somewhere near the shelf a small silver chime rang three times.
 
-"And there's our time," said Dr. Dutt, with one hand in his waistcoat pocket. "Same time tomorrow. Are you sleeping?" He opened the drawer where he kept the spool, and took out a small brown bottle. There was never a chemist's label. He had them made up himself, he said, to spare people the queue. "I think two, this week. One isn't holding you." It had been half a tablet when they began. "Every night, Aarav, please."
+"And there's our time," said Dr. Dutt, with one hand in his waistcoat pocket. "Same time tomorrow. Are you sleeping?" He opened the drawer where he kept the spool, and took out a small brown bottle. There was never a chemist's label. He had them made up himself, he said, to spare people the queue. "Take the tablets, Aarav. Every night, please."
 
 It was not until he was halfway down the stairs that Aarav felt he ought to have noticed something. But he was tired, and it slid away into the smooth place, along with everything else.
 
@@ -448,7 +446,7 @@ Ira turned back a page. *Sutra Trust*, it said there. She drew a line from the o
 
 "And the thread on my wife's wrist?" said Aarav.
 
-"That was Neel's exercise. You tied a cord on the volunteer. One knot for each thing they were sure of." She shut her eyes. "And then, one at a time, you made them unsure. They never knew who. They sat in front of a lamp, and all they had of him was a pair of hands and a voice out of a loudspeaker. And the rest of us only had their numbers."
+"That was Neel's exercise. You tied a cord on the volunteer. One knot for each thing they were sure of." She shut her eyes. "And then, one at a time, you made them unsure."
 
 Aarav's hand was resting on the table. His cuff covered his wrist. He did not look at it. Something moved far down in the smooth place, and was gone.
 
@@ -530,17 +528,9 @@ Aarav's phone recorded the call: 3:44 pm, one minute and eleven seconds. He did 
 
 "I remember who he is," said Anaya.
 
-Aarav was standing in his kitchen with two tablets in his palm. He put them down by the sink, and did not think of them again that night.
+Aarav was standing in his kitchen with a tablet in his palm. He put it down.
 
-"I've been listening for him for five years, and I heard him today. I know the step and the voice and the bells. I'm not mad. Detective, listen, it isn't only that. There's something else, something wonderful, and I'm so afraid of getting it wrong." She was laughing, or crying.
-
-"Heard him today? Where?"
-
-"Not on the telephone. You won't believe me, and you'll go and ask him. I sat here until dark telling myself that I was mad. Then I rang your headquarters, and a man told me it was all over, they had her, and I should get some rest. So come here. Tell nobody where you're going, not even somebody you trust. I've left the door on the latch for you, and there's your constable on the step."
-
-"Miss Kapoor, there's no constable. Lock the—"
-
-But she had rung off, and when he rang back she did not answer.
+"I've been listening for him for five years, and I heard him today. I know the step and the voice and the bells. I'm not mad. Detective, listen, it isn't only that. There's something else, something wonderful, and I'm so afraid of getting it wrong." She was laughing, or crying. "Not on the telephone. Come here. Tell nobody where you're going. I've left the door on the latch for you."
 
 He drove badly and fast. He called Ira on the way because he always did. There was a lorry across the bridge, and it was twenty-five past nine before he got there.
 
@@ -579,14 +569,6 @@ The metronome ticked. After a while Ira came up the stairs, not running, and rea
 *Thursday, 9:00 am*
 
 "Zero-three with Dr. Malhotra," said Ira in the car. "Zero-two with her. He's not counting them, sir. He's counting what's left."
-
-"You said that last night, with your hand on the metronome." He had not slept at all, and the morning had hard edges to it. "And you've had no breakfast. You gave your sandwich to the constable."
-
-She turned and looked at him. It was the first time in weeks that he had handed a piece back to her.
-
-"What?" said Aarav.
-
-"Nothing, sir," said Ira, and wrote it down.
 
 Lantern House was an orphanage twenty minutes from the city, on a wooded hill. Twenty-six children, a vegetable garden, and a long balcony at the back that somebody had closed in with wire.
 
@@ -646,7 +628,7 @@ It was very quiet in the room. Aarav turned back his cuff.
 
 "I gave the lab my shirt last night," he said. "For elimination."
 
-"Yes. It was all down the cuff." Rana cleared his throat. "I know that half this building wears one. Half this building wasn't at the sitar shop. She had the same drug in her that he had. That's two of the three vials, and Dr. Verma was in my cells, so if it was hers then somebody else is using it. You were first to reach Miss Kapoor. You were on the phone to her twice. And on Monday, between nine and ten, there's nobody who puts you anywhere except your doctor. He was very kind about it. He says you were with him. He also says that it isn't in his book, and that you've no memory of it, and that he'd rather not be asked to swear." He held out his hand. "Your badge, please. I'm not arresting you. I want you to know that the chief had to talk me out of it."
+"Yes. It was all down the cuff." Rana cleared his throat. "She had the same drug in her that he had. That's two of the three vials, and Dr. Verma was in my cells, so if it was hers then somebody else is using it. You were first to reach Miss Kapoor. You were on the phone to her twice. And on Monday, between nine and ten, there's nobody who puts you anywhere except your doctor. He was very kind about it. He says you were with him. He also says that it isn't in his book, and that you've no memory of it, and that he'd rather not be asked to swear." He held out his hand. "Your badge, please. I'm not arresting you. I want you to know that the chief had to talk me out of it."
 
 Ira was on her feet. "I was with—"
 
@@ -668,7 +650,7 @@ She looked at his face, and shut the notebook on her finger. If she was right, t
 
 "Who gave you the cord, sir?" she asked instead.
 
-"It's an exercise. Everyone who sees Dutt has one. Half the department. The chief's got one in his drawer. He went first, to show the rest of us it didn't hurt. He didn't care for the colour either. Dutt told him that was the whole point of it."
+"It's an exercise. Everyone who sees Dutt has one. Half the department. The chief's got one in his drawer. He went first, to show the rest of us it didn't hurt."
 
 "The *chief* has?"
 
@@ -678,15 +660,9 @@ He had not thought about it until he said it.
 
 "Why?"
 
-"I'm being thorough," she said. "I had a very good teacher." She waited. "How many did you have last night?"
+"I'm being thorough," she said. "I had a very good teacher."
 
-"None. She rang, and I forgot." He tried to smile. "It's two a night now. It used to be a half."
-
-"Used to be," said Ira. "Since when?"
-
-"Fourteen months. It's only to help me sleep."
-
-She did not say anything to that. He found the little brown bottle and shook one out into her palm. She turned the bottle round, looking for a label, and gave it back to him. Then she folded the tablet into a clean page of the notebook, and wrote the time on it.
+He found the little brown bottle and shook one out into her palm. She turned the bottle round, looking for a label, and gave it back to him. Then she folded the tablet into a clean page of the notebook, and wrote the time on it.
 
 ## Chapter 15: The Fourth Mistake
 
@@ -704,11 +680,7 @@ He should not have gone. But the clock said three, and it was the only room wher
 
 "Ira. She's taken one of my tablets, for the lab. She's being thorough."
 
-"Is she?" said Dr. Dutt. "What a good friend to have." He thought about it. "You didn't take them last night, I think. You're very sharp today. It must hurt."
-
-"I forgot."
-
-"Then have them early. Two, at five o'clock, and go straight to bed. It will all be softer tomorrow." He let a moment go by. "Did your witness say anything before she died?"
+"Is she?" said Dr. Dutt. "What a good friend to have." He thought about it. "Did your witness say anything before she died?"
 
 Aarav rubbed his eyes. He was so tired. It would be such a relief to put it down.
 
@@ -812,25 +784,19 @@ They found her between the shelves. A red cord ran from her wrist to the light p
 
 One left, then. Aarav supposed that it was himself, and found he did not much mind.
 
-He had taken his two tablets at five, as he had been told to, and gone to bed. He had slept through her call. Rana had had to ring six times.
+He had taken his tablets at five, as he had been told to, and gone to bed. He had slept through her call. Rana had had to ring six times.
 
 He had no badge, and nobody tried to stop him. He sat on the floor beside her. Somebody had shut her eyes. There was a mark on her neck no bigger than a gnat's bite, and that would be the third vial. Her phone was gone. Her pencil was still behind her ear.
 
-After a time Rana came and stood there.
+After a time Rana came and stood there. He had nothing to say, and to his credit he did not say it.
 
-"I'd sent her home," he said. "I saw her go down these stairs at half past six, and I let it pass. She wanted to be you."
+"She wanted to be you," he managed finally.
 
 "No," said Aarav. "She was better than me. She wrote it down."
 
-"There's your doctor, too. He was in with your report, and he asked—"
+He took the MEHRA box from the floor. It was the one box in the building he had never asked to see. He had been advised not to. Rana saw him take it, and turned and studied the wall.
 
-"Not now," said Aarav.
-
-Rana looked at him, and to his credit he left it there.
-
-He took the MEHRA box from the floor. It was the one box in the building he had never asked to see. He had been advised not to. Somebody had been through the top of it in a hurry, and put the papers back crooked. They had not reached the bottom, and they had not cared to be seen carrying a police file out past the front desk. Rana saw him take it, and turned and studied the wall.
-
-On the way out Aarav stopped at her desk. She had left two things squared up on the blotter, ready for the morning. One was a page of Malhotra's telephone bill, with a number ringed on it six times in a fortnight, and he knew the number. The other was a still from the street camera outside the sitar shop, Wednesday, 8:20 pm, and he knew the car. She had pencilled along the edge of it: *Nobody else goes in till Sir. But there's a yard door, on the back lane. No camera there.* He saw the car, and did not stop to think about the door.
+On the way out Aarav stopped at her desk. She had left two things squared up on the blotter, ready for the morning. One was a page of Malhotra's telephone bill, with a number ringed on it six times in a fortnight, and he knew the number. The other was a still from the street camera outside the sitar shop, Wednesday, 8:20 pm, and he knew the car.
 
 He broke the lock on the drawer with a paper knife, and put the green notebook in his coat. He could not open it. Not yet.
 
@@ -843,8 +809,6 @@ She called everyone sir. She called the tea-seller sir. But she had not been afr
 *One step that landed. One that came late.*
 
 The chief's knee had been bad for years.
-
-*Not even somebody you trust*, Anaya had said.
 
 He opened the box under the dashboard light and saw the closing report, with an empty place beside his daughter's name. He saw that there was no post-mortem for her. He saw the scene log. The chief of police had arrived at 10:52 at night. He had written that in himself, in his square hand, being a man who could not put down a wrong time. Beneath it was the first emergency call, made from the flat's own telephone and logged at 11:05.
 
@@ -888,7 +852,7 @@ The clock in the hall ticked. It did not chime.
 
 "*Where is my daughter buried?* I've been trying to remember. I can't see it. I can see the garlands, and I can hear you telling me about it. But I can't see it, sir. I wasn't there, was I? You *told* me."
 
-"You were in a hospital bed. You didn't speak for nine days. And when you did, you'd lost that one night, son, and nothing else. You could tell me what she'd had for her birthday, and the name of her teacher. I thought you were mending. I got you a doctor, to be sure of it." He rubbed his face. "It was after that you started to get things wrong. Only little things. Then you said she was seven. Then you said six. Every time I saw you she was younger. By this spring she was two." The chief's voice broke. "Dr. Dutt said that was how grief went, and not to correct you. He sent me a letter about it, typed, and I had it read out to the whole floor. He said the shock could finish you. And I'd told you a thing already, by then, that I didn't know how to take back. There was a leak in the department; that animal always knew where you'd be. So I thought, whatever Aarav knows, he'll find out. I thought it was the only way to be safe."
+"You were in a hospital bed. You didn't know your own name for nine days. And later on, when I thought you were mending, you started to get things wrong. You said she was seven. Then you said six. Every time I saw you she was younger. By this spring she was two." The chief's voice broke. "Dr. Dutt said not to correct you. He sent me a letter about it, typed, and I had it read out to the whole floor. He said the shock could finish you. And I'd told you a thing already, by then, that I didn't know how to take back. There was a leak in the department; that animal always knew where you'd be. So I thought, whatever Aarav knows, he'll find out. I thought it was the only way to be safe."
 
 "The only way *who* would be safe?"
 
@@ -950,7 +914,7 @@ On top lay an envelope with his name on it.
 >
 > *Tara is alive.*
 >
-> *She was eight, son, not two. She'll be ten in the spring. She saw him kill Lavanya. She hid on the balcony, and when he came for her she fell. He thought she was dead. God forgive me, I let him think so, and then I let you. There are your thirteen minutes. I rang a nursing home two streets off, where a man owed me a favour, and they took her out through the garden with no name on her. When they had turned the corner I rang for everybody else. I told them that the child had gone ahead in an ambulance, and in the morning I told them that she had died in it. I signed for it myself. Nobody asks to see a thing like that when it is the chief who is weeping. I could hide their sheet in the file but I could not bring myself to burn it.*
+> *She was eight, son, not two. She'll be ten in the spring. She saw him kill Lavanya. She hid on the balcony, and when he came for her she fell. He thought she was dead. God forgive me, I let him think so, and then I let you. There are your thirteen minutes. I rang a nursing home two streets off, where a man owed me a favour, and they took her out through the garden with no name on her. When they had turned the corner I rang for everybody else. I could hide their sheet in the file but I could not bring myself to burn it.*
 >
 > *She is at Lantern House. She is called Meera there. Rishabh Malhotra looked after her mind and Anaya Kapoor gave her back music. She has not spoken since that night, but she draws, and what she draws is him. Rishabh believed he knew the man from it. He would not give me the name until he had given the man one chance to come in by himself. He wanted to tell you about her. I made him wait. Miss Kapoor guessed whose child she was, and on Wednesday I went and asked her to wait too. She had something else to tell me and I was in too much of a hurry to hear it. That's on me, both of them.*
 >
@@ -984,7 +948,7 @@ She had ruled a line under *Things Sir Noticed* and begun a new page. She had gi
 >
 > **3.** *Medical council number on Dr. Dutt's certificate belongs to a Samar Dutt who died abroad six years ago. Nobody here ever rang to ask.*
 >
-> **4.** *Sir's sleeping tablets (the one he gave me, Thurs.). LAB SAYS: same family as the poison, small dose. Taken every night it muddles memory, a bit more each month, and makes a person easy to lead. Half a tablet, then one, now two. My own notes: first month I worked here, Sir lost 2 things. Last month, 19. Wednesday night he forgot to take them. Thursday morning he lost NOTHING, and remembered my sandwich. Fourteen months!! It isn't grief. He isn't losing his memory. Someone is taking it.*
+> **4.** *Sir's sleeping tablets (the one he gave me, Thurs.). LAB SAYS: same family as the poison, small dose. Taken every night it muddles memory and makes a person easy to lead. Fourteen months!! He isn't losing his memory. Someone is taking it.*
 >
 > **5.** *The three chimes. Not three o'clock. Like the customs house clock: one for quarter past, two for half, three for QUARTER TO. There are old pocket watches that do it when you press them. (Repeaters.) The phone line to Anaya was open 9:38 to 9:46. So: 9:45. A 45-minute session ends at quarter to. Sir's call from Anaya on Wednesday: 3:44 pm. He was in a session. SHE HEARD IT THROUGH THE PHONE.*
 >
@@ -1011,13 +975,13 @@ The pad lay by the tray. The top sheet had been torn away, but Rathore had alway
 
 Dutt had had that for hours, and he had waited. In the middle of the night it was a locked door, with an old woman behind it who would open to nobody. At six she would be listening for the bell.
 
-It was four minutes past six. He picked up the telephone and rang Lantern House. He let it ring twenty times. Nobody came. Then he rang headquarters.
+It was four minutes past six. He picked up the telephone.
 
 "Rana. It's Mehra. Don't talk. You'll have a copy of Dutt's visitor's pass at the desk, with his photograph. Take it down to the cells and show it to Nisha Verma and ask her who it is. I'll hold."
 
 It took three minutes. He could hear Rana's shoes, first walking and then running. When Rana came back on the line, his voice was different.
 
-"She screamed," he said. "She says it's Neel Bhasin. Mehra, I gave that man your files. Scene photographs, everything, since Wednesday. He asked for them for your assessment. And he was here last night. He signed in at 6:31 with your report. He said Sen was worrying about your tablets, and he'd like to put her mind at rest, and where was she? I'd just watched her go down. I said, try the basement." There was a silence on the line. "He signed out at 7:05. I held the *door* for him. He said he hadn't found her. I started to tell you, last night. I thought it was only a courtesy to your doctor. I never thought of him as somebody who'd been here. He's always here."
+"She screamed," he said. "She says it's Neel Bhasin. Mehra, I gave that man your files. Scene photographs, everything, since Wednesday. He asked for them for your assessment. And he was here last night. He signed in at 6:31 with your report. He said Sen was worrying about your tablets, and he'd like to put her mind at rest, and where was she? I said, try the basement." There was a silence on the line. "He signed out at 7:05. I held the *door* for him. I never thought of him as somebody who'd been here. He's always here."
 
 "On Tuesday afternoon he told me about a chessboard with no king," said Aarav. "I'd never mentioned it, and you hadn't given him anything yet. I was too tired to hear it. The chief's dead, Rana. Send every car you have to Lantern House. There's a door there that's expecting somebody at six o'clock, and he's got the chief's notepaper. He'll walk straight in."
 
@@ -1033,7 +997,7 @@ It was ten past six. The sky was going grey. Aarav already had the keys in his h
 
 Mrs. D'Costa was sitting on the front step with blood in her white hair and a letter on police notepaper in her lap.
 
-"I thought it was Devraj," she said. "Six o'clock, he told me. I'd opened the door before I saw. He said that Devraj was taken ill and had sent him on ahead, and it was typed, and Devraj can't type. I said I'd just telephone." She touched her hair, and looked at her fingers. "It was ringing, after. I could hear it, and I couldn't get up. I'd hidden her in the loft, and he knew it, he went straight up. But she heard him walking. She knew the step. She *ran*." She gripped his arm. "The back balcony. He's taken down the wire."
+"I thought it was Devraj," she said. "Six o'clock, he told me. I'd opened the door before I saw. He said that Devraj was taken ill and had sent him on ahead, and it was typed, and Devraj can't type. I said I'd just telephone." She touched her hair, and looked at her fingers. "I'd hidden her in the loft, and he knew it, he went straight up. But she heard him walking. She knew the step. She *ran*." She gripped his arm. "The back balcony. He's taken down the wire."
 
 He went through the house. Twenty-five children stood in the corridors in their nightclothes, not making a sound.
 
@@ -1045,15 +1009,15 @@ Dr. Samar Dutt was sitting in a child's chair a few feet from her, with his bad 
 
 "Get away from her, Neel."
 
-"Ah. The girl with the notebook. I did wonder." He did not turn round. "It's lost its hours, poor old thing. It only has the quarters left, and it only speaks when I ask it to. I ought to have stopped asking when you told me about your recording. One gets fond of things. And then that poor woman heard it down your telephone, and I did stop, for a day. I thought I'd ask it this morning. I thought she'd remember it. I'd have come last night, but nobody opens an orphanage to a strange man after dark. I was sitting up, wondering how it might be done, when your chief rang and asked me round, and there it was, written down on his pad. Come and sit, Aarav. We've got a little time."
+"Ah. The girl with the notebook. I did wonder." He did not turn round. "It's lost its hours, poor old thing. It only has the quarters left, and it only speaks when I ask it to. I ought to have stopped asking when you told me about your recording. One gets fond of things. And then that poor woman heard it down your telephone, and I did stop, for a day. I thought I'd ask it this morning. I thought she'd remember it. Come and sit, Aarav. We've got a little time."
 
 Aarav moved one step along the balcony. The girl flinched, and her heel slid on the wet stone. He stopped.
 
-"Seven years ago," said Dutt, "you volunteered for a study. The police asked for people. You won't have it, of course. You told me about it in our first month, the lamp and the loudspeaker, as something odd that had happened to you once. You had no idea whom you were telling. So that was the first thing I took. The others never met you; they only had a number on a sheet. Subject Nine. I tied a cord on forty-one people and I made forty of them do whatever I liked. And one young man sat in front of that lamp for six weeks and drank my tea and did *none* of it. I asked how. You said, 'I just thought about what you wanted, and then I didn't.'" He laughed quietly. "I burned a building to become somebody new, and you were *still* there. On the television. In that tie. Telling the whole country what I'd do next. The old man turned his department inside out afterwards, looking for a leak. There never was one. I'd had you for six weeks. I just knew you."
+"Seven years ago," said Dutt, "you volunteered for a study. The police asked for people. You won't have it, of course. The others never met you; they only had a number on a sheet. Subject Nine. I tied a cord on forty-one people and I made forty of them do whatever I liked. And one young man sat in that chair for six weeks and drank my tea and did *none* of it. I asked how. You said, 'I just thought about what you wanted, and then I didn't.'" He laughed quietly. "I burned a building to become somebody new, and you were *still* there. On the television. In that tie. Telling the whole country what I'd do next. The old man turned his department inside out afterwards, looking for a leak. There never was one. I'd had you for six weeks. I just knew you."
 
 "So you killed my wife."
 
-"I took away what made you human. But that's an evening's work, Aarav; anybody can do that. The rest took patience. Half a tablet, to begin with. One has to go slowly, or people notice. They only loosen things, you know; they don't choose what goes. I did that. You came to me every Tuesday and handed me one more thing you were sure of. You gave me her voice. You gave me your little girl's birthdays, one after another, until there were only two left. She was two the year you sat for the study, you know. You showed me her picture. So that was where I walked you back to, one birthday at a time." For the first time he sounded truly happy. "I'd counted three mistakes. Your wife rang you four times, it was there on her telephone, and you didn't listen. You let that girl believe in you. You never asked the old man why. They were never *theirs*, Aarav. They were yours. I only needed somewhere to leave them. Anaya had done nothing but hear me. I picked up Rishabh's telephone and saw who was on the other end, and after that she had to be one of the three; you only brought her forward.
+"I took away what made you human. But that's an evening's work, Aarav; anybody can do that. The rest took patience. You came to me every Tuesday and handed me one more thing you were sure of. You gave me her voice. You gave me your little girl's birthdays, one after another, until there were only two left. She was two the year you sat for the study, you know. You showed me her picture. So that was where I walked you back to, one birthday at a time." For the first time he sounded truly happy. "I'd counted three mistakes. Your wife rang you four times, it was there on her telephone, and you didn't listen. You let that girl believe in you. You never asked the old man why. They were never *theirs*, Aarav. They were yours. I only needed somewhere to leave them. Anaya had done nothing but hear me. I picked up Rishabh's telephone and saw who was on the other end, and after that she had to be one of the three; you only brought her forward.
 
 "And then yesterday you made a fourth, one I hadn't even hoped for. I asked what a dead woman had said to you, and I asked how old a child was. That was all I asked. And you gave me the house on the hill, and the song, and the scar, and the way she'd looked at you, and whose money it was. You hadn't told a soul, and you told me, because it was three o'clock and that's what you do at three o'clock. You felt so much better afterwards. You gave me *her*. Nobody pulled a string. That's what I need you to understand. *You* did it."
 
@@ -1135,7 +1099,7 @@ Aarav thought of a dying man who had one move left, and had reached past everyth
 
 The trial took a year. Nisha Verma gave evidence for three days, and did not spare herself. The Sutra Trust, when somebody opened its books, turned out to have been paying the rent on a quiet room with a very deep carpet. Kabir Malhotra sold his company and put the money into Lantern House in his brother's name. Vivek Rana resigned. Aarav went to see him and made him take it back.
 
-The little brown bottle went into evidence, half full. Without it the memories returned as they had gone, slowly, a little at a time, and not in order. A birthday. A school play. A lost tooth, a quarrel, a kite. Some mornings he had to ask her, and she would tell him, with great patience, the way somebody once told him that it was Monday and he had bought the tea.
+The memories returned slowly, and not in order. A birthday. A school play. A lost tooth, a quarrel, a kite. Some mornings he had to ask her, and she would tell him, with great patience, the way somebody once told him that it was Monday and he had bought the tea.
 
 There was a drawer where he kept two things. One was a biscuit tin with ducks on it.
 
@@ -1172,8 +1136,7 @@ Where each discovery is made, what it seems to mean, what it really means, and w
 | 7 | Dutt says that Aarav was with him on Monday from nine to a quarter to ten | Aarav's memory has failed again | Dutt needs an alibi | Ira's first entry (21) |
 | 7 | Dutt mentions a chessboard with no king | A sympathetic remark | Aarav had not told him, and he had not yet seen the files | Aarav remembers it (21) |
 | 7 | Three chimes end the session | The clock on the shelf | The watch in Dutt's pocket | The recording (8); Anaya's call (11) |
-| 7 | Tablets in a bottle with no chemist's label: half of one at first, now two | A kindness | Fourteen months of a sedative, in a rising dose | Ira asks for one (14); the laboratory (16, 21) |
-| 1, 7 | Aarav forgets a little more each month | Grief, as Dutt says | It began with the tablets, and grows with the dose | Ira's count (21); the chief's account (19) |
+| 7 | Tablets in a bottle with no chemist's label | A kindness | Fourteen months of a sedative | Ira asks for one (14); the laboratory (16, 21) |
 | 8 | Rishabh's watch, glass smashed, hands at 9:17, crown pulled out | The time of the struggle, and so Kabir | Set by hand, by someone who saw Kabir reach the street at 9:17 | The visitor was waiting outside (10) |
 | 8 | An umbrella on a dry night, 9:22 to 10:24 | A careful stranger | He knew the cameras and had a copy of Kabir's card | Kabir's confession (9) |
 | 8 | Seventeen seconds of recording, with three chimes | Three o'clock | A quarter to ten, and the killer's own watch | Ira's reasoning (16, 21) |
@@ -1191,11 +1154,9 @@ Where each discovery is made, what it seems to mean, what it really means, and w
 | 9 | The king was "lent to a better player" | A joke between brothers | It was already with Tara | Her hand on her pocket (13) |
 | 9 | "He's coming at half past nine. I asked him to." | An ordinary appointment | Rishabh invited his killer, who came early to watch the door | The meaning of 9:17 (10) |
 | 10 | Neel Bhasin, dead in a fire | A dead end | Only a ring was found, and Rishabh had seen him alive | A man with a new name (16, 21) |
-| 10 | Echo's volunteers saw only a lamp and a pair of hands, and heard a loudspeaker | How the study was run | Aarav could sit opposite Neel for fourteen months and not know him | Dutt says so (22) |
 | 10 | Three vials missing from Nisha's hospital | Nisha is the poisoner | They were stolen to point at her | The visitors' log (16, 21) |
 | 10 | Dutt in Rana's office with the files on his knee | Proper procedure | The killer is reading the investigation | Ira knows his face (16); Rana's admission (21) |
 | 11 | Anaya's call at 3:44 pm | An interruption | She heard his voice and the chimes, and he saw her name | Her murder (12); Ira's fifth entry (21) |
-| 12 | "You'll go and ask him. Tell nobody, not even somebody you trust." | She is frightened of everyone | The killer is a man Aarav trusts | He thinks of the chief (18) |
 | 12 | "Lantern House. She hums it wrong." | The killer's address | She chose the child over the killer's name | The orphanage (13) |
 | 12 | The Braille slate beside her | Music | STEP AND DRAG. CLOVE. THREE BELLS AT QUARTER TO. | Ira translates it (16, 21) |
 | 12 | A faint sweetness in the room, like a dentist's | Nothing he can place | Cloves, from the dish in Dutt's room (7) | CLOVE on the slate, and Nisha's memory of Neel (16, 21) |
@@ -1205,7 +1166,6 @@ Where each discovery is made, what it seems to mean, what it really means, and w
 | Ch. | Discovery, and where it is made | What it seems to say | What it really says | What comes of it |
 |---|---|---|---|---|
 | 13 | The visitors' register: Rishabh, Monday 7:05 to 7:40 pm | He played chess with the children | He was giving the king to one of them | The memory card (Epilogue) |
-| 12, 13 | Aarav forgets his tablets on Wednesday night, and on Thursday morning he forgets nothing | Shock has woken him up | The tablets are what takes his memory | Ira asks how many he had (14); her fourth entry (21) |
 | 13 | The girl hums Lavanya's wrong note | Anaya taught it to her | Lavanya did | The letter (20) |
 | 13 | The girl runs from Aarav's wrist | She fears policemen | She fears the red cord | "Who gave you the cord?" (14); his bare wrist (22) |
 | 13 | Her drawing: a man with no face, a red line, three bells, a balcony | She saw Rishabh's killer | She saw her mother's | Aarav tells Dutt about it (15) |
@@ -1222,11 +1182,8 @@ Where each discovery is made, what it seems to mean, what it really means, and w
 | 17 | "Good evening, sir", and an uneven step, on the voicemail | The chief killed Ira | Dutt did. She called everyone sir, and he limps too | Aarav goes to the wrong man (19); the visitors' book (21) |
 | 18 | The scene log: the chief at 10:52, the first emergency call at 11:05 | He was the accomplice | He was getting Tara away | The letter (20) |
 | 18 | On Ira's desk: the chief's six calls to Rishabh, and his car outside Anaya's | He silenced them both | He had asked them both to wait | The confrontation (19); the letter (20) |
-| 18 | Ira's note on the still: nobody else goes in by the front, but the yard door has no camera | Only the chief was there | The killer came by the back lane | Aarav does not stop to think about it (18) |
-| 18 | The top of the Mehra box searched, and the papers put back crooked | (Aarav takes the box) | Dutt looked, and did not reach the bottom | The ambulance sheet and the drawing are still there (21) |
-| 18 | Rana starts to say that the doctor asked for something | A courtesy | Dutt had asked where Ira was | Rana finishes the sentence (21) |
 | 19 | Lavanya rang Aarav four times | A husband's guilt | The card left with Anaya was about Aarav, not about her | Dutt says so (22) |
-| 19 | Aarav left hospital missing one night only. Tara's age went down, year by year, after he started seeing Dutt | An injured mind | He was being drugged, and led | Dutt says so (22) |
+| 19 | Tara's age went down, year by year, in Aarav's memory | An injured mind | He was being led | Dutt says so (22) |
 
 ### Friday morning
 

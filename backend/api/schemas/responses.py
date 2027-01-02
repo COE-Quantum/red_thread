@@ -11,6 +11,8 @@ from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, Field
 
+from src.progression.evidence_reactions import SuspectExpression
+
 T = TypeVar("T")
 
 __all__ = [
@@ -190,9 +192,7 @@ class ClueCounts(BaseModel):
 
 class SuspectClueCounts(BaseModel):
     suspect_id: str
-    total: int
     revealed: int
-    remaining: int
 
 
 class ClueList(BaseModel):
@@ -282,6 +282,9 @@ class DialogueTurnInfo(BaseModel):
 
 
 class DialogueData(BaseModel):
+    expression: SuspectExpression
+    evidence_reaction_consumed: bool
+    consumed_clue_ids: list[str]
     npc_id: str
     npc_response: str
     turn: DialogueTurnInfo

@@ -237,3 +237,13 @@ def test_question_fact_ids_must_be_well_formed_and_in_scope():
             catalogue,
             valid_fact_ids={"fact_022"},
         )
+
+def test_every_authored_phrase_matches_its_own_question():
+    import json
+    path = Path(__file__).resolve().parents[2] / "case_data/case_001/question_catalogue.json"
+    catalogue = json.loads(path.read_text(encoding="utf-8"))
+    for question in catalogue["questions"]:
+        for phrase in question["example_phrasings"]:
+            assert match_question(phrase, question["suspect_id"], catalogue)["question_id"] == question["question_id"]
+    result = match_question("What was your relationship with him? I mean Rishabh.", "suspect_001", catalogue)
+    assert result is None or result["intent"] != "photograph"
