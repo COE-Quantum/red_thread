@@ -83,8 +83,7 @@ def test_confrontation_changes_the_account_once(live, engine, suspect, clue, exp
     assert not repeat["evidence_reaction_consumed"] and repeat["consumed_clue_ids"] == []
     follow_up = ok(talk(live, sid, suspect))
     assert follow_up["expression"] == "neutral"
-    assert f"already reacted to {clue}" in engine.prompts[-1].lower()
-    assert admission not in engine.prompts[-1].lower()
+    assert admission in engine.prompts[-1].lower()
 
 
 def test_nisha_names_neel_only_at_the_photograph_confrontation(live, engine):
@@ -218,8 +217,8 @@ def test_the_culprit_does_not_take_his_admission_back(live, engine):
     later_prompt = prompt_for(live, engine, sid, DUTT, "And this number?", ["clue_047"])
     later = reactions_in(later_prompt)
     assert "[fact_049]" in later_prompt  # the admitted fact remains authorized
-    assert "already reacted to clue_051" in later.lower()
-    assert "she had a good eye" not in later.lower()
+    assert "she had a good eye" in later.lower()
+    assert "never confess" in later.lower()
     assert "fact_049" not in later and "any other name" not in later
 
 
@@ -264,3 +263,38 @@ def test_the_culprit_does_not_volunteer_which_day_he_got_the_files(live, engine)
     assert "Wednesday onwards" not in prompt_for(live, engine, sid, DUTT, "When did you get the files?")
     shown = prompt_for(live, engine, sid, DUTT, "How did you know?", ["clue_022"])
     assert "Inspector Rana sends you" in shown and "Wednesday onwards" not in shown
+
+def test_anaya_cannot_reveal_neel_before_his_identification(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 4)
+    engine.responder = lambda _: json_reply("His name was Neel Bhasin.")
+    result = ok(talk(live, sid, ANAYA, "Who did you hear?"))
+    assert result["is_fallback"]
+
+
+def test_anaya_can_say_she_believed_him_dead(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 3)
+    ok(discover(live, sid, "clue_017"))
+    engine.responder = lambda _: json_reply("I believed him dead.")
+    result = ok(talk(live, sid, ANAYA, "How did you hear him?", presented_clue_ids=["clue_017"]))
+    assert not result["is_fallback"]
+
+
+def test_nisha_can_identify_the_fourth_man(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 4)
+    ok(discover(live, sid, "clue_011"))
+    engine.responder = lambda _: json_reply("The fourth man is Neel Bhasin.")
+    result = ok(talk(live, sid, NISHA, "Who is in the photograph?", presented_clue_ids=["clue_011"]))
+    assert not result["is_fallback"]
+
+
+def test_unpresented_evidence_does_not_trigger_emotion(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 3)
+    engine.prompts.clear()
+    ok(talk(live, sid, ANAYA, "What do you know?"))
+    prompt = engine.prompts[-1].lower()
+    assert "relieved to stop pretending" not in prompt
+    assert "reaction to clue_017" not in prompt

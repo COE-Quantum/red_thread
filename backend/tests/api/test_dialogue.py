@@ -255,7 +255,7 @@ def test_question_service_filters_unauthorized_mapped_fact(make_client, monkeypa
 
     prompt = client.app.state.container.dialogue._engine.prompts[-1]
     assert "[AUTHORED QUESTION FOCUS]" in prompt
-    assert "Relevant authorized fact IDs: fact_022" in prompt
+    assert "Relevant authorized fact IDs: fact_022" not in prompt
     assert "fact_051" not in prompt
 
 

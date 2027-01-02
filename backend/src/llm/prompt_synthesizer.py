@@ -270,6 +270,14 @@ def _render_reactions(reactions: Iterable[Any], allowed_fact_ids: set[str]) -> s
         clue_id = _get(reaction, "clue_id")
         if not clue_id:
             continue
+        if _get(reaction, "ongoing_account", False):
+            position = _get(reaction, "stated_position")
+            limits = _get(reaction, "limits")
+            if position:
+                lines.append(f"- Current account: {position}")
+            if limits:
+                lines.append(f"  Strict limit: {limits}")
+            continue
         is_repeat = bool(_get(reaction, "is_repeat", False))
         if is_repeat:
             lines.append(

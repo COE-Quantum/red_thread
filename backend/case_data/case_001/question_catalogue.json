@@ -20,9 +20,7 @@
       "suspect_id": "suspect_001",
       "intent": "photograph_and_neel",
       "example_phrasings": [
-        "Who is the man in this photograph?",
-        "Did you know him?",
-        "What was your relationship with him?"
+        "Who is the man in this photograph?"
       ],
       "required_stage": "stage_4",
       "clue_ids": ["clue_011"],

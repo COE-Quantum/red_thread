@@ -323,7 +323,7 @@ class DialogueService:
                         matched_fact_ids = tuple(
                             fact_id
                             for fact_id in matched["fact_ids"]
-                            if fact_id in authorized_ids
+                            if fact_id in authorized_ids and fact_id not in prepared.concealed_fact_ids
                         )
 
                         question_context = {
