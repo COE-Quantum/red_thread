@@ -246,4 +246,4 @@ def test_every_authored_phrase_matches_its_own_question():
         for phrase in question["example_phrasings"]:
             assert match_question(phrase, question["suspect_id"], catalogue)["question_id"] == question["question_id"]
     result = match_question("What was your relationship with him? I mean Rishabh.", "suspect_001", catalogue)
-    assert result is None or result["intent"] != "photograph_and_neel"
+    assert result is None or result["intent"] != "photograph"

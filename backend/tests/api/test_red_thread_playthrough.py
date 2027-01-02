@@ -298,3 +298,53 @@ def test_unpresented_evidence_does_not_trigger_emotion(live, engine):
     prompt = engine.prompts[-1].lower()
     assert "relieved to stop pretending" not in prompt
     assert "reaction to clue_017" not in prompt
+
+def test_gated_reaction_survives_concurrent_clue_discovery(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 2)
+    ok(discover(live, sid, "clue_011"))
+    def answer(prompt):
+        ok(discover(live, sid, "clue_006"))
+        return json_reply()
+    engine.responder = answer
+    reply = ok(talk(live, sid, NISHA, "Who is in the picture?", presented_clue_ids=["clue_011"]))
+    assert not reply["is_fallback"]
+
+
+def test_progress_only_shows_met_suspects_and_revealed_counts(live):
+    sid = new_session(live)
+    data = ok(live.get(f"{API}/sessions/{sid}/progress"))
+    counts = data["suspect_clue_counts"]
+    assert all(item["suspect_id"] != DCOSTA for item in counts)
+    assert all(set(item) == {"suspect_id", "revealed"} for item in counts)
+
+
+def test_repeated_identification_keeps_limits(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 9)
+    ok(discover(live, sid, "clue_051"))
+    ok(talk(live, sid, DUTT, "Explain this.", presented_clue_ids=["clue_051"]))
+    engine.prompts.clear()
+    ok(talk(live, sid, DUTT, "Explain this again.", presented_clue_ids=["clue_051"]))
+    assert "Do not threaten anyone" in engine.prompts[-1]
+    assert "Do not mention a child" in engine.prompts[-1]
+
+
+def test_anaya_photo_hint_does_not_reveal_neel(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 4)
+    ok(discover(live, sid, "clue_011"))
+    engine.prompts.clear()
+    ok(talk(live, sid, ANAYA, "Who is the man in this photograph?"))
+    assert "photograph_and_neel" not in engine.prompts[-1]
+
+
+def test_kabir_dinner_story_does_not_conflict_after_visit_admission(live, engine):
+    sid = new_session(live)
+    play_to(live, sid, 4)
+    ok(talk(live, sid, KABIR, "Explain this.", presented_clue_ids=["clue_014"]))
+    engine.prompts.clear()
+    ok(talk(live, sid, KABIR, "Where were you?"))
+    prompt = engine.prompts[-1].lower()
+    assert "played a game with your brother" in prompt
+    assert "from eight until midnight" not in prompt

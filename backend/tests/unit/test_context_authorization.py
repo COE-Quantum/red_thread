@@ -65,7 +65,7 @@ def test_suspect_clue_counts_use_canonical_clue_fact_links(
     later = replace(state, discovered_clue_ids=("clue_051",))
     after = authorization.suspect_clue_counts(later, ("suspect_003",))[0]
     assert after["revealed"] == nisha["revealed"] + 1
-    assert after["remaining"] == nisha["remaining"] - 1
+    assert set(after) == {"suspect_id", "revealed"}
 
 
 def test_stage_gated_fact_requires_stage_requirements_to_be_met():

@@ -18,7 +18,7 @@
     {
       "question_id": "Q_ANAYA_002",
       "suspect_id": "suspect_001",
-      "intent": "photograph_and_neel",
+      "intent": "photograph",
       "example_phrasings": [
         "Who is the man in this photograph?"
       ],

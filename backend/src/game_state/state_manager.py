@@ -238,7 +238,10 @@ class GameStateManager:
                 reactions = authorization.resolve_evidence_reactions(
                     state, turn.request.suspect_id, turn.request.presented_clue_ids
                 )
-                presented_reactions = tuple(r for r in turn.reactions if r.clue_id in turn.request.presented_clue_ids)
+                presented_reactions = tuple(
+                    r for r in turn.reactions
+                    if r.clue_id in turn.request.presented_clue_ids and not r.ongoing_account
+                )
                 if reactions != presented_reactions:
                     raise StateConflictError(
                         "Evidence reactions no longer match the game state.",

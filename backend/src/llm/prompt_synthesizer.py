@@ -284,6 +284,10 @@ def _render_reactions(reactions: Iterable[Any], allowed_fact_ids: set[str]) -> s
                 f"- You already reacted to {clue_id}; maintain the established account "
                 "without repeating its details or revealing anything new."
             )
+            if _get(reaction, "stated_position"):
+                lines.append(f"  Current account: {_get(reaction, 'stated_position')}")
+            if _get(reaction, "limits"):
+                lines.append(f"  Strict limit: {_get(reaction, 'limits')}")
             continue
         parts = [f"- Reaction to {clue_id} ({_get(reaction, 'reaction_type', 'react')})."]
         emotion = _get(reaction, "emotional_response")

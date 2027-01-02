@@ -326,10 +326,11 @@ class DialogueService:
                             if fact_id in authorized_ids and fact_id not in prepared.concealed_fact_ids
                         )
 
-                        question_context = {
-                            "intent": matched.get("intent", ""),
-                            "authorized_fact_ids": matched_fact_ids,
-                        }
+                        if matched_fact_ids:
+                            question_context = {
+                                "intent": matched.get("intent", ""),
+                                "authorized_fact_ids": matched_fact_ids,
+                            }
 
             except (OSError, ValueError, TypeError) as exc:
                 log.warning(

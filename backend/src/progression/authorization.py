@@ -358,9 +358,7 @@ class AuthorizationService:
             results.append(
                 {
                     "suspect_id": suspect_id,
-                    "total": len(clue_ids),
                     "revealed": len(revealed),
-                    "remaining": len(clue_ids - revealed),
                 }
             )
 
@@ -413,8 +411,8 @@ class AuthorizationService:
                     reaction_type=reaction.reaction_type,
                     expression=reaction.expression,
                     emotional_response="" if is_repeat else reaction.emotional_response,
-                    stated_position="" if is_repeat else reaction.stated_position,
-                    limits="" if is_repeat else reaction.limits,
+                    stated_position=reaction.stated_position,
+                    limits=reaction.limits,
                     statement_change=reaction.statement_change,
                     alters_alibi=reaction.alters_alibi,
                     repeatable=reaction.repeatable,
@@ -469,6 +467,10 @@ class AuthorizationService:
         ongoing = []
         for authored in self._knowledge[suspect_id].evidence_reactions:
             if not authored.initial_position:
+                continue
+            if (suspect_id == "suspect_002" and authored.clue_id == "clue_016"
+                    and reaction_marker(suspect_id, "clue_014") in state.completed_objective_ids
+                    and reaction_marker(suspect_id, "clue_016") not in state.completed_objective_ids):
                 continue
             if any(r.clue_id == authored.clue_id for r in reactions):
                 continue

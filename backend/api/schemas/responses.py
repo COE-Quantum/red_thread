@@ -192,9 +192,7 @@ class ClueCounts(BaseModel):
 
 class SuspectClueCounts(BaseModel):
     suspect_id: str
-    total: int
     revealed: int
-    remaining: int
 
 
 class ClueList(BaseModel):

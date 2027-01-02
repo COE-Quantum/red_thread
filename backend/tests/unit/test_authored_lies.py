@@ -47,9 +47,9 @@ def test_authored_lie_changes_only_after_evidence_and_persists(
     repeated = next(r for r in repeated_turn.reactions if r.clue_id == clue)
 
     assert repeated.is_repeat is True
-    assert repeated.stated_position == ""
+    assert repeated.stated_position == revised.stated_position
     assert repeated.emotional_response == ""
-    assert repeated.limits == ""
+    assert repeated.limits == revised.limits
     assert repeated.reveal_fact_ids == ()
     assert repeated.conceal_fact_ids == ()
 
