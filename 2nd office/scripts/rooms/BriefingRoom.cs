@@ -393,8 +393,8 @@ public partial class BriefingRoom : Node2D
                 break;
 
             case "screen_cctv":
-                _archiveView?.OpenTimeline("event_010");
-                result["opened_timeline"] = "event_010";
+                _archiveView?.OpenTimeline("event_015");
+                result["opened_timeline"] = "event_015";
                 break;
 
             case "table_conference":
@@ -403,8 +403,8 @@ public partial class BriefingRoom : Node2D
                 break;
 
             case "chair_head":
-                _archiveView?.OpenArchive("clue_013");
-                result["opened_archive"] = "clue_013";
+                _archiveView?.OpenArchive("clue_004");
+                result["opened_archive"] = "clue_004";
                 break;
         }
 

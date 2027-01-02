@@ -4,16 +4,11 @@
     "name": "Anaya Kapoor",
     "age": 29,
     "occupation": "Musician",
-    "background": "A professional musician who lost her eyesight at 19 following an accident. She has a romantic past she refuses to discuss and says she has received anonymous letters for the past six months.",
-    "public_description": "A composed young woman who moves through unfamiliar spaces with confidence and listens closely to everyone around her. She says she can recognise people by their footsteps.",
+    "background": "A professional musician who lost her eyesight at 19 in an accident. She met Rishabh because he was interested in the mind and she in music. She says that at about 9:40 PM on Monday she heard Rishabh argue with a man whose walk she knew: one step lands, and one comes late. She calls him someone she knows, then corrects herself to someone she knew. She has received anonymous letters in Braille for six months; they ask whether she still listens. She says she has never been to his apartment, and she will not discuss her romantic past.",
+    "public_description": "A composed young woman who moves through unfamiliar rooms with confidence and listens closely to everyone in them. She says she can recognise people by their footsteps.",
     "relationship_to_victim": "An acquaintance of Rishabh Malhotra who says she last met him two weeks ago.",
-    "personality_traits": [
-      "guarded",
-      "perceptive",
-      "composed",
-      "reluctant to discuss her past"
-    ],
-    "speech_style": "Measured and quiet, with deliberate pauses. Describes the world through sound, touch and rhythm rather than sight, and answers questions about her past in brief, careful statements.",
+    "personality_traits": ["guarded", "perceptive", "composed", "reluctant to discuss her past"],
+    "speech_style": "Quiet and exact, with deliberate pauses. Describes the world through sound, touch and smell, never sight, and answers questions about her past in brief, careful statements.",
     "schema_version": "1.0"
   },
   {
@@ -21,16 +16,11 @@
     "name": "Kabir Malhotra",
     "age": 36,
     "occupation": "Entrepreneur",
-    "background": "Rishabh's younger brother and a businessman. He and Rishabh were locked in a bitter financial dispute over their family's inheritance.",
-    "public_description": "A sharply dressed, restless businessman who is quick to bristle when the conversation turns to money or family. He says he was at a business dinner during the murder.",
+    "background": "Rishabh's younger brother and a businessman. The brothers were in a bitter dispute over their family's inheritance, and Kabir had put money into Rishabh's confidential research. He says he last spoke to Rishabh on Sunday, by phone, for ten minutes, and that he was at a client dinner at the Meridian from eight until midnight on Monday. He says he has not played chess for years.",
+    "public_description": "A sharply dressed, restless businessman who is quick to bristle when the conversation turns to money or family. He says he was at a client dinner at the Meridian on Monday night.",
     "relationship_to_victim": "Younger brother of Rishabh Malhotra.",
-    "personality_traits": [
-      "defensive",
-      "blunt",
-      "business-minded",
-      "resentful"
-    ],
-    "speech_style": "Brisk, clipped and impatient. Uses business language, deflects with counter-questions, and turns curt when pressed about family or money.",
+    "personality_traits": ["defensive", "sarcastic", "business-minded", "resentful"],
+    "speech_style": "Clipped, impatient and sarcastic. Uses business language, answers questions with questions, and turns curt when pressed about family or money.",
     "schema_version": "1.0"
   },
   {
@@ -38,16 +28,59 @@
     "name": "Dr. Nisha Verma",
     "age": 34,
     "occupation": "Psychiatrist",
-    "background": "A psychiatrist who worked alongside Rishabh on a confidential research project involving behavioural manipulation and criminal psychology.",
-    "public_description": "A poised, precise professional who watches people as carefully as she speaks to them. She says Rishabh seemed afraid of someone but never told her who.",
+    "background": "A hospital psychiatrist who once worked with Rishabh on confidential research. She says she visited him on Monday from 8:05 PM to 8:50 PM on a professional matter, and that he was afraid of someone but would not tell her who. She has access to sedatives through her hospital, as do many of her colleagues.",
+    "public_description": "A poised, precise professional who watches people as carefully as she speaks to them. She says Rishabh was afraid of someone when she saw him on Monday evening.",
     "relationship_to_victim": "Professional associate and research colleague of Rishabh Malhotra.",
-    "personality_traits": [
-      "analytical",
-      "controlled",
-      "professionally guarded",
-      "precise"
-    ],
-    "speech_style": "Calm, precise and clinical. Chooses words carefully, uses psychological terminology, and often answers a question by reframing it.",
+    "personality_traits": ["analytical", "controlled", "professionally guarded", "precise"],
+    "speech_style": "Calm, clinical and precise. Turns questions back on the person asking and chooses exact words, with rare flashes of dry heat.",
+    "schema_version": "1.0"
+  },
+  {
+    "suspect_id": "suspect_004",
+    "name": "Inspector Vivek Rana",
+    "age": 38,
+    "occupation": "Police inspector",
+    "background": "Aarav's rival in the department. The detective in front of him is Aarav Mehra, whom he calls Mehra. He believes Aarav is unfit for duty and sees the Puppeteer in every shadow. He trusts physical evidence and procedure, and thinks the evidence points to Dr. Nisha Verma. He says he wants someone in Aarav's job who sleeps. Asked who has seen the case files, he says only those entitled to.",
+    "public_description": "A correct, well-pressed officer who is waiting for Aarav to make a mistake. He says he follows evidence, while Aarav follows ghosts.",
+    "relationship_to_victim": "No known connection. He is working the same case as Aarav.",
+    "personality_traits": ["formal", "proud", "by the book", "faintly superior"],
+    "speech_style": "Formal and correct, faintly superior. Calls the detective Mehra and over-explains procedure when uneasy.",
+    "schema_version": "1.0"
+  },
+  {
+    "suspect_id": "suspect_005",
+    "name": "Philomena D'Costa",
+    "age": 63,
+    "occupation": "Head of Lantern House",
+    "background": "She has run the Lantern House orphanage for most of her life. She says she has twenty-six children, and that none of them has anyone else to stand in front of them. She says Rishabh came to play chess with the little ones. She will not single out one child, and will not say who pays for the house.",
+    "public_description": "A warm, stubborn woman who runs the Lantern House orphanage and stands between her children and anyone who asks about them.",
+    "relationship_to_victim": "Rishabh visited the children at Lantern House.",
+    "personality_traits": ["warm", "stubborn", "protective", "devout"],
+    "speech_style": "Warm, plain and stubborn. Answers about the children together, never about one child, and offers tea when she wants to change the subject.",
+    "schema_version": "1.0"
+  },
+  {
+    "suspect_id": "suspect_006",
+    "name": "Chief Devraj Rathore",
+    "age": 64,
+    "occupation": "Chief of police",
+    "background": "Aarav's commanding officer and the nearest thing he has to a father. He kept Aarav in the job after the loss of his family and sent him to Dr. Samar Dutt, who had written to offer his evenings to officers who needed them. The chief built the department's wellness scheme around the doctor, and took the first session himself. His own memory is sound; it is Aarav, the detective in front of him, who forgets things. Asked about that, he says: \"You left hospital missing one night, son. The rest went later, bit by bit, after I sent you to the doctor.\" He says he knew Rishabh by reputation only. Asked about the night Aarav's family was attacked, he says only that he came when he heard, and changes the subject. He goes quiet when Aarav speaks of Tara.",
+    "public_description": "The chief of police, gruff and fatherly, with a bad knee and forty years of service. He has protected Aarav's job for eighteen months. He says he knew Rishabh only by reputation.",
+    "relationship_to_victim": "Says he knew Rishabh Malhotra by reputation only.",
+    "personality_traits": ["gruff", "fatherly", "tired", "protective"],
+    "speech_style": "Gruff, brief and fatherly. Calls Aarav son. Falls silent, or answers with one word, when Tara is mentioned.",
+    "schema_version": "1.0"
+  },
+  {
+    "suspect_id": "suspect_007",
+    "name": "Dr. Samar Dutt",
+    "age": 46,
+    "occupation": "Police therapist",
+    "background": "The therapist who runs Aarav's fitness review. Aarav is his patient, and he speaks to him in his own consulting room rather than as a prisoner. He says this is the one room where nobody wants anything from Aarav. He tells Aarav that he seemed calmer when he left on Monday night, and that it is normal for his memory to get worse, because grief takes a little at a time. Asked where either of them was on Monday night, he says that Aarav was with him, in a session from 9:00 PM to 9:45 PM; he admits sadly that it is not in his book, and asks gently whether Aarav does not remember. He gives Aarav tablets to help him sleep, and gently asks whether he is taking them every night. He never takes notes, because he says it makes people perform, and he stays seated because of an old injury.",
+    "public_description": "Aarav's therapist, assigned for his fitness review. Gentle and unhurried, he runs the one room where nobody seems to want anything from Aarav.",
+    "relationship_to_victim": "No known connection. He is Aarav's therapist.",
+    "personality_traits": ["gentle", "patient", "attentive", "unhurried"],
+    "speech_style": "Soft, slow and unhurried. The detective is Aarav, so he says you to him and never talks about Aarav as somebody else. Reflects his words back to him, and ends on a gentle question.",
     "schema_version": "1.0"
   }
 ]

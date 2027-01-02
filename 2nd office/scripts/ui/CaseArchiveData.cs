@@ -46,9 +46,13 @@ public sealed class CaseArchiveData
         data.EntityNames["victim_001"] = "Dr. Rishabh Malhotra";
         data.EntityNames["player_detective"] = "Detective Aarav Mehra";
         data.EntityNames["entity_puppeteer"] = "The Puppeteer";
-        data.EntityNames["entity_unidentified_man"] = "Unidentified Man";
-        data.EntityNames["entity_meera_mehra"] = "Lavanya Mehra";
+        data.EntityNames["entity_lavanya_mehra"] = "Lavanya Mehra";
         data.EntityNames["entity_tara_mehra"] = "Tara Mehra";
+        data.EntityNames["entity_ira_sen"] = "Ira Sen";
+        data.EntityNames["entity_meera"] = "Meera";
+        data.EntityNames["entity_neel_bhasin"] = "Neel Bhasin";
+        data.EntityNames["entity_sutra_trust"] = "Sutra Trust";
+        data.EntityNames["entity_umbrella_man"] = "Umbrella Man";
 
         string suspectsJson = ReadText($"{suppliedDir}/suspects.json");
         if (!string.IsNullOrEmpty(suspectsJson))
@@ -218,10 +222,10 @@ public sealed class CaseArchiveData
     private static string ClassifyEra(string ts)
     {
         string lower = ts.ToLowerInvariant();
-        if (lower.Contains("to day 4") || lower.Contains("day 2") || lower.Contains("day 3"))
-            return "Day 1–4";
         if (lower.Contains("before day 1") || lower.Contains("before rishabh"))
             return "Before Day 1";
+        if (lower.Contains("day 2") || lower.Contains("day 3") || lower.Contains("day 4") || lower.Contains("day 5") || lower.Contains("to day 4"))
+            return "Day 2–5";
         if (lower.Contains("day 1"))
             return "Day 1";
         return "Other";

@@ -54,6 +54,7 @@ public partial class EvidenceArchiveView : CanvasLayer
     private string _searchQuery = "";
     private string _selectedClueId = "";
     private string _selectedEventId = "";
+    private string _archiveNotice = "";
 
     private Control _rootOverlay;
     private PanelContainer _outerFrame;
@@ -181,12 +182,24 @@ public partial class EvidenceArchiveView : CanvasLayer
     public void OpenArchive(string focusClueId = "")
     {
         _activeTab = TabKind.Archive;
-        if (!string.IsNullOrEmpty(focusClueId) && _data.Clues.Any(c => c.ClueId == focusClueId))
+        if (!string.IsNullOrEmpty(focusClueId))
         {
-            _selectedClueId = focusClueId;
-            _selectedCategory = "All";
-            _searchQuery = "";
-            if (_searchInput != null) _searchInput.Text = "";
+            if (_data.Clues.Any(c => c.ClueId == focusClueId))
+            {
+                _selectedClueId = focusClueId;
+                _selectedCategory = "All";
+                _searchQuery = "";
+                if (_searchInput != null) _searchInput.Text = "";
+                _archiveNotice = "";
+            }
+            else
+            {
+                _archiveNotice = "Requested evidence not discovered yet — showing collected archive";
+            }
+        }
+        else
+        {
+            _archiveNotice = "";
         }
         SetOpen(true);
         RefreshAll();
@@ -194,7 +207,9 @@ public partial class EvidenceArchiveView : CanvasLayer
 
     public void OpenTimeline(string focusEventId = "")
     {
+        // Timeline tab clear notice
         _activeTab = TabKind.Timeline;
+        _archiveNotice = "";
         if (!string.IsNullOrEmpty(focusEventId) && _data.Events.Any(e => e.EventId == focusEventId))
         {
             _selectedEventId = focusEventId;
@@ -227,9 +242,9 @@ public partial class EvidenceArchiveView : CanvasLayer
         else OpenArchive();
     }
 
-    public void SelectCategory(string category) { _selectedCategory = category; RefreshAll(); }
+    public void SelectCategory(string category) { _selectedCategory = category; _archiveNotice = ""; RefreshAll(); }
     public void SelectEra(string era) { _selectedEra = era; RefreshAll(); }
-    public void SetSearchQuery(string q) { _searchQuery = q?.Trim() ?? ""; if (_searchInput != null) _searchInput.Text = _searchQuery; RefreshAll(); }
+    public void SetSearchQuery(string q) { _searchQuery = q?.Trim() ?? ""; _archiveNotice = ""; if (_searchInput != null) _searchInput.Text = _searchQuery; RefreshAll(); }
     public void ToggleSortOrder() { _oldestFirst = !_oldestFirst; RefreshAll(); }
     public int GetFilteredClueCount() => GetFilteredClues().Count;
     public int GetFilteredEventCount() => GetFilteredEvents().Count;
@@ -375,7 +390,7 @@ public partial class EvidenceArchiveView : CanvasLayer
         _searchInput.AddThemeColorOverride("font_color", ColCream);
         _searchInput.AddThemeColorOverride("font_placeholder_color", ColMuted);
         _searchInput.AddThemeFontSizeOverride("font_size", 11);
-        _searchInput.TextChanged += txt => { _searchQuery = txt?.Trim() ?? ""; RefreshAll(); };
+        _searchInput.TextChanged += txt => { _searchQuery = txt?.Trim() ?? ""; _archiveNotice = ""; RefreshAll(); };
         subRow.AddChild(_searchInput);
 
         _btnSort = MakeButton("Oldest -> Newest", ColTealCard, ColTealBorder, ColGold, 11, 4, 8, 4);
@@ -572,6 +587,9 @@ public partial class EvidenceArchiveView : CanvasLayer
 
         if (isArchive)
         {
+            _subtitleLabel.Text = string.IsNullOrEmpty(_archiveNotice)
+                ? "> browse & inspect collected evidence"
+                : $"> {_archiveNotice}";
             _btnSort.Text = _oldestFirst ? "Oldest -> Newest" : "Newest -> Oldest";
             RebuildCategoryBar();
             var clues = GetFilteredClues();
@@ -622,7 +640,7 @@ public partial class EvidenceArchiveView : CanvasLayer
             ("All", new Color(0.36f, 0.56f, 0.94f)),
             ("Before Day 1", new Color(0.68f, 0.50f, 0.94f)),
             ("Day 1", new Color(0.88f, 0.62f, 0.26f)),
-            ("Day 1–4", new Color(0.30f, 0.78f, 0.54f)),
+            ("Day 2–5", new Color(0.30f, 0.78f, 0.54f)),
         };
         foreach (var (era, accent) in eras)
         {
@@ -720,7 +738,7 @@ public partial class EvidenceArchiveView : CanvasLayer
             info.AddChild(dateLbl);
 
             string cid = clue.ClueId;
-            card.Pressed += () => { _selectedClueId = cid; RefreshAll(); };
+            card.Pressed += () => { _selectedClueId = cid; _archiveNotice = ""; RefreshAll(); };
             _clueGrid.AddChild(card);
         }
 

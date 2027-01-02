@@ -436,13 +436,13 @@ public partial class EvidenceRoom : Node2D
                 break;
 
             case "table_exam":
-                _archiveView?.OpenArchive("clue_012");
-                result["opened_archive"] = "clue_012";
+                _archiveView?.OpenArchive("clue_013");
+                result["opened_archive"] = "clue_013";
                 break;
 
             case "desk_office":
-                _archiveView?.OpenArchive("clue_007");
-                result["opened_archive"] = "clue_007";
+                _archiveView?.OpenArchive("clue_010");
+                result["opened_archive"] = "clue_010";
                 break;
 
             case "shelf_binders":
@@ -451,18 +451,18 @@ public partial class EvidenceRoom : Node2D
                 break;
 
             case "cart_evidence":
-                _archiveView?.OpenArchive("clue_004");
-                result["opened_archive"] = "clue_004";
+                _archiveView?.OpenArchive("clue_003");
+                result["opened_archive"] = "clue_003";
                 break;
 
             case "screen_cctv":
-                _archiveView?.OpenArchive("clue_005");
-                result["opened_archive"] = "clue_005";
+                _archiveView?.OpenArchive("clue_008");
+                result["opened_archive"] = "clue_008";
                 break;
 
             case "locker_warning":
-                _archiveView?.OpenArchive("clue_010");
-                result["opened_archive"] = "clue_010";
+                _archiveView?.OpenArchive("clue_006");
+                result["opened_archive"] = "clue_006";
                 break;
         }
 
