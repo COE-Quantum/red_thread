@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import pytest
 
+from shared.contracts.errors import ResourceNotFoundError
+
 from .conftest import API, discover, err, new_session, ok, talk
 
 pytestmark = pytest.mark.sprint3
@@ -20,6 +22,12 @@ NOTES = {
     "motive_draft": "Money: he was about to lose the business.",
     "annotations": [{"text": "Check the CCTV timing."}],
 }
+
+
+@pytest.fixture(params=["memory", "sqlite"])
+def client(request, make_client, llm, tmp_path):
+    """Every test in this file runs against both session stores."""
+    return make_client(llm, session_store=request.param, session_db_path=tmp_path / "sessions.sqlite3")
 
 
 def url(session_id):
@@ -209,13 +217,14 @@ def test_unknown_session(client):
 
 # ------------------------------------------------------------ lifetime and browsers
 def test_deleting_a_session_deletes_its_notes(client):
-    notes = client.app.state.container.notes
+    repository = client.app.state.container.registry.get("case_001").repository
     sid = new_session(client)
     ok(save(client, sid, **NOTES))
-    assert notes.has_notes(sid)
+    assert repository.get(sid).notes.notes_revision == 1  # stored inside the session itself
     ok(client.delete(f"{API}/sessions/{sid}"))
     err(client.get(url(sid)), 404, "SESSION_NOT_FOUND")
-    assert not notes.has_notes(sid)  # nothing is left in memory
+    with pytest.raises(ResourceNotFoundError):
+        repository.get(sid)
 
 
 def test_browser_may_use_put(client):

@@ -98,6 +98,8 @@ _RULES: dict[str, _Rule] = {
     ),
     "DIALOGUE_MESSAGE_OUT_OF_ORDER": _Rule(409, "STATE_CONFLICT", "The conversation changed. Reload and retry"),
     "DIALOGUE_MESSAGE_ID_CONFLICT": _Rule(409, "STATE_CONFLICT", "The conversation changed. Reload and retry"),
+    "SESSION_STORE_UNAVAILABLE": _Rule(503, "SERVICE_UNAVAILABLE", "A required service is unavailable"),
+    "GAME_SESSION_UNREADABLE": _INVALID_STATE,
     "GAME_STATE_CASE_MISMATCH": _INVALID_STATE,
     "GAME_STATE_FOREIGN_ID": _INVALID_STATE,
     "STAGE_MARKER_UNKNOWN": _INVALID_STATE,

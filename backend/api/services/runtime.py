@@ -9,12 +9,17 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from shared.contracts.errors import RedThreadError, ResourceNotFoundError
+from shared.contracts.errors import ExternalServiceError, RedThreadError, ResourceNotFoundError
 from shared.contracts.game_state import GameState
 from src.case_engine import CaseEngine
 from src.case_engine.accusation_evaluator import AccusationEvaluator
 from src.case_engine.loader import DEFAULT_DATA_ROOT
-from src.game_state import GameStateManager, InMemoryGameStateRepository
+from src.game_state import (
+    GameStateManager,
+    GameStateRepository,
+    InMemoryGameStateRepository,
+    SqliteGameStateRepository,
+)
 from src.progression import AuthorizationService, ProgressionManager
 
 from ..errors import ApiError
@@ -45,7 +50,7 @@ class PublicCaseView:
 class CaseRuntime:
     engine: CaseEngine
     progression: ProgressionManager
-    repository: InMemoryGameStateRepository
+    repository: GameStateRepository
     manager: GameStateManager
     public: PublicCaseView
     evaluator: AccusationEvaluator | None = None  # None: resolution.json could not be loaded
@@ -83,17 +88,25 @@ def _public_view(engine: CaseEngine, progression: ProgressionManager) -> PublicC
     )
 
 
-def build_runtime(case_id: str, data_root: Path | None = None) -> CaseRuntime:
+def build_runtime(
+    case_id: str, data_root: Path | None = None, session_db: Path | None = None
+) -> CaseRuntime:
+    """``session_db`` is the SQLite file for the sessions; ``None`` keeps them in memory only."""
     engine = CaseEngine.load(case_id, data_root)
     progression = ProgressionManager.from_engine(engine, data_root)
-    repository = InMemoryGameStateRepository()  # NOT durable: sessions vanish on restart
-    manager = GameStateManager(engine, repository, progression)
     try:
         evaluator = AccusationEvaluator.from_engine(engine, data_root)
     except (RedThreadError, OSError, ValueError, TypeError):
         log.exception("case %s resolution could not be loaded", case_id)
         evaluator = None
     public = _public_view(engine, progression)
+    # Opened last, so a case that fails to load leaves no open database behind.
+    repository: GameStateRepository = (
+        InMemoryGameStateRepository()
+        if session_db is None
+        else SqliteGameStateRepository(session_db, engine.case_id)
+    )
+    manager = GameStateManager(engine, repository, progression)
     return CaseRuntime(engine, progression, repository, manager, public, evaluator, data_root)
 
 
@@ -105,7 +118,12 @@ class RuntimeRegistry:
         self.failed_case_ids = tuple(failed)
 
     @classmethod
-    def load(cls, case_ids: tuple[str, ...] | None, data_root: Path | None) -> RuntimeRegistry:
+    def load(
+        cls,
+        case_ids: tuple[str, ...] | None,
+        data_root: Path | None,
+        session_db: Path | None = None,
+    ) -> RuntimeRegistry:
         root = data_root if data_root is not None else DEFAULT_DATA_ROOT
         if case_ids is None:
             candidates = sorted(
@@ -120,13 +138,22 @@ class RuntimeRegistry:
         failed: list[str] = []
         for case_id in candidates:
             try:
-                runtimes[case_id] = build_runtime(case_id, data_root)
+                runtimes[case_id] = build_runtime(case_id, data_root, session_db)
                 log.info("loaded case %s", case_id)
+            except ExternalServiceError:
+                # The session database cannot be opened. Stop here: starting anyway would hide
+                # saved games, and falling back to memory would lose new ones.
+                cls(runtimes).close()
+                raise
             except (RedThreadError, OSError, ValueError, TypeError) as exc:
                 # Filesystem paths and data details stay in the server log only.
                 log.error("case %s failed to load: %s", case_id, exc)
                 failed.append(case_id)
         return cls(runtimes, failed)
+
+    def close(self) -> None:
+        for runtime in self._runtimes.values():
+            runtime.repository.close()
 
     def all(self) -> tuple[CaseRuntime, ...]:
         return tuple(self._runtimes.values())

@@ -30,10 +30,12 @@ Suspect replies come from a **local** LLM served by Ollama. The model never deci
 - **Reply safety:** robust JSON parsing, unauthorized citations stripped, hidden-fact leaks and "AI-speak" rejected, one retry, then a fallback line. The reply is re-validated at commit time.
 - **Accusation and verdict:** name a culprit, a motive and supporting clues. Fixed rules in the case data, not the model, decide the verdict and a score out of 100. A wrong suspect ends the game; an incomplete case gets three attempts.
 - **Session notes:** suspect hypotheses, a motive draft and annotations, saved with the session.
+- **Deduction board (Godot, in progress):** discovered clues as movable cards with typed connections, saved with the session. See [`godot/README.md`](godot/README.md).
 - **Safe API errors:** one response envelope for everything; file paths and hidden IDs never reach the client.
 - **Health and readiness:** `/health` and `/health/ready` report case data, progression, session store and LLM availability.
+- **Durable sessions (optional):** `API_SESSION_STORE=sqlite` keeps games and their notes across a backend restart. The default is in memory.
 
-**Not implemented yet:** durable storage (sessions are in memory), and use of the detective persona in `backend/player_background.json` (planned content).
+**Not implemented yet:** use of the detective persona in `backend/player_background.json` (planned content).
 
 ---
 
@@ -54,7 +56,7 @@ flowchart TB
         GSM --> PM[ProgressionManager + AuthorizationService]
         PM --> Engine[CaseEngine: read-only]
         Engine --> Data[(case_data/case_001/*.json)]
-        GSM --> Repo[(In-memory session store)]
+        GSM --> Repo[(Session store: memory or SQLite)]
     end
 
     subgraph LLM [LLM integration: backend/src/llm]
@@ -97,7 +99,7 @@ backend/
   api/                 FastAPI app: routes, schemas, services, middleware, error mapping
   src/case_engine/     load, validate and query case data (read-only)
   src/progression/     stages, clue/fact authorization, NPC knowledge, evidence reactions
-  src/game_state/      session state transitions and in-memory storage
+  src/game_state/      session state transitions and storage (in memory or SQLite)
   src/llm/             prompt synthesis, local engine client, extraction, reply checks, profiling
   shared/contracts/    shared dataclass contracts and the error hierarchy
   case_data/case_001/  case, suspects, facts, clues, timeline, npc_knowledge, progression,
@@ -106,6 +108,7 @@ backend/
   benchmarks/          latency and model benchmarks, live attack suite, dashboard
   docs/                architecture.md, api_documentation.md, llm_pipeline.md
 frontend/              React/Vite game client
+godot/                 Godot 4.7 client; so far only the deduction board (location not final)
 docs/                  team planning and handoff documents
 start.cmd, start.ps1   one-click local start (Ollama + backend + frontend)
 ```
@@ -183,6 +186,7 @@ Base path `/api/v1`. Full reference: [`backend/docs/api_documentation.md`](backe
 | POST | `/sessions/{id}/dialogue/stream` | Same, streamed as Server-Sent Events (used by the frontend) |
 | GET | `/sessions/{id}/progression` · `/unlocks` | Stage progress · what is currently unlocked |
 | GET · PUT | `/sessions/{id}/notes` | Read · replace the detective's notes (hypotheses, motive draft, annotations) |
+| GET · PUT | `/sessions/{id}/board` | Read · replace the deduction board (card positions, connections) |
 | POST | `/sessions/{id}/interviews/{suspect_id}/complete` | Mark an interview complete |
 | POST | `/sessions/{id}/accuse` | Accuse a suspect with a motive and supporting clues |
 | GET | `/sessions/{id}/resolution` | Result of the latest accusation (404 before the first one) |
@@ -212,7 +216,7 @@ The benchmark uses a short 42-token prompt; in-game prompts are much longer. Rep
 ---
 
 ## Known limitations
-- Sessions live in memory: lost on restart, and only one Uvicorn worker is supported.
+- Sessions and notes are lost on restart unless `API_SESSION_STORE=sqlite`. Only one Uvicorn worker is supported.
 - No authentication: the session ID is the only credential.
 
 ---

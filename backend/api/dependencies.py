@@ -15,6 +15,7 @@ from fastapi import Depends, Request
 from src.llm.engine_runner import EngineError, LocalLLMEngine
 
 from .config import Settings
+from .services.board_service import BoardService
 from .services.dialogue_service import DialogueService
 from .services.game_service import GameService
 from .services.guards import SessionGuards
@@ -23,6 +24,7 @@ from .services.runtime import RuntimeRegistry
 
 __all__ = [
     "AppContainer", "build_container", "RequestId", "Container", "Registry", "GameSvc", "DialogueSvc", "NoteSvc",
+    "BoardSvc",
 ]
 
 log = logging.getLogger("redthread.api")
@@ -35,10 +37,12 @@ class AppContainer:
     games: GameService
     dialogue: DialogueService
     notes: NoteService
+    boards: BoardService
     started: float = field(default_factory=time.monotonic)
 
     def close(self) -> None:
         self.dialogue.close()
+        self.registry.close()
 
 
 def _engine_from_environment() -> Any | None:
@@ -52,19 +56,20 @@ def _engine_from_environment() -> Any | None:
 
 def build_container(settings: Settings, llm_engine: Any | None = None) -> AppContainer:
     """Wire the services. ``llm_engine`` lets tests supply a scripted engine (no real LLM)."""
-    registry = RuntimeRegistry.load(settings.case_ids, settings.case_data_root)
+    session_db = settings.session_db_path if settings.session_store == "sqlite" else None
+    registry = RuntimeRegistry.load(settings.case_ids, settings.case_data_root, session_db)
     engine = llm_engine if llm_engine is not None else _engine_from_environment()
     guards = SessionGuards()
-    notes = NoteService(registry, guards)
     return AppContainer(
         settings=settings,
         registry=registry,
-        games=GameService(registry, guards, settings.interview_min_turns, notes),
+        games=GameService(registry, guards, settings.interview_min_turns),
         dialogue=DialogueService(
             registry, guards, engine, settings.dialogue_timeout_s, settings.llm_concurrency,
             reply_validation=settings.reply_validation,
         ),
-        notes=notes,
+        notes=NoteService(registry, guards),
+        boards=BoardService(registry, guards),
     )
 
 
@@ -92,9 +97,14 @@ def _notes(request: Request) -> NoteService:
     return _container(request).notes
 
 
+def _boards(request: Request) -> BoardService:
+    return _container(request).boards
+
+
 RequestId = Annotated[str, Depends(_request_id)]
 Container = Annotated[AppContainer, Depends(_container)]
 Registry = Annotated[RuntimeRegistry, Depends(_registry)]
 GameSvc = Annotated[GameService, Depends(_games)]
 DialogueSvc = Annotated[DialogueService, Depends(_dialogue)]
 NoteSvc = Annotated[NoteService, Depends(_notes)]
+BoardSvc = Annotated[BoardService, Depends(_boards)]

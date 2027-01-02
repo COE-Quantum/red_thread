@@ -294,24 +294,16 @@ class DialogueService:
         runtime, session_id, conv_id = turn.runtime, turn.session_id, turn.conv_id
         manager = runtime.manager
         with self._guards.commit():
-            current = manager.get_game_state(session_id)
-            if not result.is_fallback:
-                # Records one-time reactions. A fallback line delivered none, so it must not
-                # consume them.
-                current = manager.complete_dialogue_turn(
-                    session_id, turn.prepared, expected_revision=current.revision
-                ).state
             history = manager.get_dialogue_history(session_id)
             last = max((m.sequence_number for m in history if m.session_id == conv_id), default=0)
-            player_msg = _message(conv_id, current.case_id, "player", None, turn.message, last + 1)
+            player_msg = _message(conv_id, runtime.case_id, "player", None, turn.message, last + 1)
             npc_msg = _message(
-                conv_id, current.case_id, "suspect", turn.npc_id, result.draft.content, last + 2
+                conv_id, runtime.case_id, "suspect", turn.npc_id, result.draft.content, last + 2
             )
-            change = manager.append_dialogue_message(
-                session_id, player_msg, expected_revision=current.revision
-            )
-            final = manager.append_dialogue_message(
-                session_id, npc_msg, expected_revision=change.state.revision
+            # One write, so a crash cannot leave half a turn. A fallback line delivered no
+            # reactions, so it must not use up the one-time ones.
+            final = manager.record_dialogue_turn(
+                session_id, (player_msg, npc_msg), None if result.is_fallback else turn.prepared
             ).state
 
         turn_number = (npc_msg.sequence_number + 1) // 2

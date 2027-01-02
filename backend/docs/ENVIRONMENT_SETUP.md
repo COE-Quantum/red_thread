@@ -100,6 +100,8 @@ Copy `backend/.env.example` to `backend/.env`. All values are optional; unset va
 | `API_MAX_BODY_BYTES` | `16384` | Maximum accepted request body size |
 | `API_CASE_IDS` | All discovered cases | Optional comma-separated case allow-list |
 | `API_CASE_DATA_ROOT` | Backend case-data directory | Optional case-data directory override |
+| `API_SESSION_STORE` | `memory` | `memory` loses game sessions on restart; `sqlite` keeps them |
+| `API_SESSION_DB_PATH` | `backend/data/sessions.sqlite3` | SQLite file for `sqlite`; created when missing |
 | `LLM_BACKEND` | `ollama` | Local LLM backend |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Ollama server URL |
 | `OLLAMA_MODEL` | `qwen2.5:3b-instruct-q4_K_M` | Model tag |
@@ -199,7 +201,7 @@ curl http://127.0.0.1:8000/api/v1/health/ready
 ```
 
 - `/health` checks whether the API process is running.
-- `/health/ready` reports the state of case data, progression, in-memory session store and LLM. It returns `503 NOT_READY` if a required component is unavailable.
+- `/health/ready` reports the state of case data, progression, the session store in use (in-memory or sqlite) and LLM. It returns `503 NOT_READY` if a required component is unavailable.
 
 Open `/api/v1/docs` to inspect the generated API reference.
 
@@ -216,8 +218,9 @@ The API test suite uses a scripted fake LLM and does not require a live model se
 ## 12. Operational notes
 
 - The LLM must be available for NPC dialogue; most non-dialogue API operations can run without it.
-- Sessions are held in memory. They are lost when the backend restarts.
-- The current in-memory session implementation supports one Uvicorn worker.
+- By default sessions are held in memory and lost when the backend restarts. Set `API_SESSION_STORE=sqlite` to keep them. Notes are stored with their session.
+- To back up or move saved sessions, stop the backend first, then copy the `.sqlite3` file.
+- Run one Uvicorn worker with either store: the locks that protect a dialogue turn are per process.
 - There is no user authentication yet. Treat the session ID as a secret bearer capability.
 - Keep the frontend API URL, backend host/port and CORS origins consistent.
 - Do not expose the local Ollama service or backend publicly without an appropriate security review.
@@ -232,7 +235,8 @@ The API test suite uses a scripted fake LLM and does not require a live model se
 | Browser CORS error | Add the exact frontend origin to `API_CORS_ORIGINS`, restart the backend and reload the frontend. |
 | Frontend cannot reach API | Confirm backend is running, check `VITE_API_BASE_URL`, host and port. |
 | Swagger UI is unavailable | Check `API_ENABLE_DOCS`; it must be true. |
-| Old session returns `404 SESSION_NOT_FOUND` | Sessions are in memory and are lost after a backend restart; create a new session. |
+| Old session returns `404 SESSION_NOT_FOUND` | With the default `API_SESSION_STORE=memory`, sessions are lost after a backend restart; create a new session, or use `sqlite`. |
+| Backend stops at startup with `SESSION_STORE_UNAVAILABLE` | The file in `API_SESSION_DB_PATH` cannot be opened, is not a session database, or was written by a newer backend. |
 | Request rejected with `413` | Keep request body within `API_MAX_BODY_BYTES` (default 16384 bytes). |
 | Dialogue times out or returns LLM error | Check Ollama process, model tag and `LLM_*` timeout settings; inspect backend logs. |
 

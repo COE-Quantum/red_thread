@@ -1,15 +1,20 @@
 from __future__ import annotations
 
+import logging
 import time
 
 from fastapi import APIRouter
+
+from shared.contracts.errors import ExternalServiceError
 
 from ..config import API_VERSION, SERVICE_NAME
 from ..dependencies import Container, RequestId
 from ..envelope import failure, success
 from ..schemas.responses import ApiEnvelope, ComponentStatus, HealthData, ReadyData
+from ..services.runtime import CaseRuntime
 
 router = APIRouter(prefix="/health", tags=["Health"])
+log = logging.getLogger("redthread.api.health")
 
 
 @router.get("", response_model=ApiEnvelope[HealthData], summary="Is the backend running?")
@@ -18,6 +23,18 @@ def health(request_id: RequestId, container: Container):
     return success(
         request_id, HealthData(service=SERVICE_NAME, version=API_VERSION, uptime_seconds=uptime)
     )
+
+
+def _session_store(runtimes: tuple[CaseRuntime, ...]) -> ComponentStatus:
+    """Asks the stores themselves, so the answer is what is in use and not what was configured."""
+    if not runtimes:
+        return ComponentStatus(status="unavailable")
+    try:
+        details = {runtime.repository.describe() for runtime in runtimes}
+    except ExternalServiceError as exc:
+        log.error("session store check failed: %s", exc)  # may name the file: log only
+        return ComponentStatus(status="unavailable", detail="session database cannot be used")
+    return ComponentStatus(status="ok", detail="; ".join(sorted(details)))
 
 
 def _components(container) -> dict[str, ComponentStatus]:
@@ -39,10 +56,7 @@ def _components(container) -> dict[str, ComponentStatus]:
             status="ok" if loaded else "unavailable",
             detail=None if loaded else "no progression gate available",
         ),
-        "session_store": ComponentStatus(
-            status="ok" if loaded else "unavailable",
-            detail="in-memory (sessions are lost when the backend restarts)" if loaded else None,
-        ),
+        "session_store": _session_store(container.registry.all()),
         "llm": ComponentStatus(status="ok")
         if llm_problem is None
         else ComponentStatus(status="unavailable", detail=llm_problem),

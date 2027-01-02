@@ -13,5 +13,10 @@ build/
 docs/dialogue_fallback_and_repetition_fixes.md
 docs/story_progression_guide.md
 
+# Saved game sessions (API_SESSION_STORE=sqlite), with SQLite's -wal and -shm files
+backend/data/
+*.sqlite3
+*.sqlite3-*
+
 # Benchmark output
 latency_report.json

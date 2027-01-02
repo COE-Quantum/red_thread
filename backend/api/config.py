@@ -13,6 +13,9 @@ API_VERSION = "1.0.0"
 API_PREFIX = "/api/v1"
 SERVICE_NAME = "red-thread-backend"
 
+SESSION_STORES = ("memory", "sqlite")
+_DEFAULT_SESSION_DB = Path(__file__).resolve().parents[1] / "data" / "sessions.sqlite3"
+
 
 def _split(value: str) -> tuple[str, ...]:
     return tuple(part.strip() for part in value.split(",") if part.strip())
@@ -53,6 +56,10 @@ class Settings:
     case_ids: tuple[str, ...] | None = None
     #: ``API_CASE_DATA_ROOT`` - override of the ``case_data`` directory.
     case_data_root: Path | None = None
+    #: ``API_SESSION_STORE`` - ``memory`` (sessions are lost on restart) or ``sqlite`` (they are kept).
+    session_store: str = "memory"
+    #: ``API_SESSION_DB_PATH`` - the SQLite file; created when missing. Unused with ``memory``.
+    session_db_path: Path = _DEFAULT_SESSION_DB
     #: ``API_DIALOGUE_TIMEOUT_S`` - hard cap on one NPC reply (the LLM engine has its own
     #: finer-grained ``LLM_*`` timeouts; this is the API-level safety net).
     dialogue_timeout_s: float = 150.0
@@ -82,10 +89,16 @@ class Settings:
         env = os.environ if env is None else env
         case_ids = _split(env.get("API_CASE_IDS", ""))
         root = env.get("API_CASE_DATA_ROOT", "").strip()
+        session_db = env.get("API_SESSION_DB_PATH", "").strip()
+        store = env.get("API_SESSION_STORE", "").strip().lower() or "memory"
+        if store not in SESSION_STORES:
+            raise ValueError(f"API_SESSION_STORE must be one of {', '.join(SESSION_STORES)}, got {store!r}.")
         return cls(
             cors_origins=_split(env.get("API_CORS_ORIGINS", "")),
             case_ids=case_ids or None,
             case_data_root=Path(root) if root else None,
+            session_store=store,
+            session_db_path=Path(session_db) if session_db else _DEFAULT_SESSION_DB,
             dialogue_timeout_s=_read_number(env, "API_DIALOGUE_TIMEOUT_S", 150.0, 1.0),
             llm_concurrency=int(_read_number(env, "API_LLM_CONCURRENCY", 2, 1, cast=int)),
             llm_warmup=_read_bool(env, "API_LLM_WARMUP", True),
