@@ -39,6 +39,7 @@ class AppContainer:
 
     def close(self) -> None:
         self.dialogue.close()
+        self.registry.close()
 
 
 def _engine_from_environment() -> Any | None:
@@ -52,19 +53,19 @@ def _engine_from_environment() -> Any | None:
 
 def build_container(settings: Settings, llm_engine: Any | None = None) -> AppContainer:
     """Wire the services. ``llm_engine`` lets tests supply a scripted engine (no real LLM)."""
-    registry = RuntimeRegistry.load(settings.case_ids, settings.case_data_root)
+    session_db = settings.session_db_path if settings.session_store == "sqlite" else None
+    registry = RuntimeRegistry.load(settings.case_ids, settings.case_data_root, session_db)
     engine = llm_engine if llm_engine is not None else _engine_from_environment()
     guards = SessionGuards()
-    notes = NoteService(registry, guards)
     return AppContainer(
         settings=settings,
         registry=registry,
-        games=GameService(registry, guards, settings.interview_min_turns, notes),
+        games=GameService(registry, guards, settings.interview_min_turns),
         dialogue=DialogueService(
             registry, guards, engine, settings.dialogue_timeout_s, settings.llm_concurrency,
             reply_validation=settings.reply_validation,
         ),
-        notes=notes,
+        notes=NoteService(registry, guards),
     )
 
 

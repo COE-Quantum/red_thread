@@ -27,7 +27,7 @@ backend/
                         guards.py    one-turn-per-session check + one commit lock
   src/case_engine/      load + validate + query one case (read-only)
   src/progression/      stages, clue/fact authorization, NPC knowledge, evidence reactions
-  src/game_state/       session state transitions + in-memory session store
+  src/game_state/       session state transitions + session store (in memory or SQLite)
   src/llm/              prompt, local LLM client, reply parsing/checks (see llm_pipeline.md)
   shared/contracts/     frozen dataclass contracts, error hierarchy, shared field checks
   case_data/<case_id>/  the case JSON files (see case_data/readme.md)
@@ -46,7 +46,7 @@ anything based on HTTP.
 |---|---|---|
 | `engine` | `CaseEngine.load(case_id)` | parsed + validated case data; any validation ERROR stops that case from loading |
 | `progression` | `ProgressionManager.from_engine(engine)` | loads `progression.json` + `npc_knowledge.json`; `.authorization` is the `AuthorizationService` |
-| `repository` | `InMemoryGameStateRepository()` | sessions in a dict; **lost on restart** |
+| `repository` | `InMemoryGameStateRepository()`, or `SqliteGameStateRepository(path, case_id)` with `API_SESSION_STORE=sqlite` | the sessions of this case (see "Session store") |
 | `manager` | `GameStateManager(engine, repository, progression)` | the only code that changes a session |
 | `public` | derived from a fresh (unsaved) game state | facts, clues and timeline events visible without a session |
 | `evaluator` | `AccusationEvaluator.from_engine(engine, data_root)` | judges accusations against `resolution.json`; if that file is missing or invalid the case still loads, and accusations and motive options answer `500 RESOLUTION_UNAVAILABLE` |
@@ -93,6 +93,33 @@ build the new `GameState` → `progression.evaluate` (for clue/interview changes
 The repository rejects a save whose stored revision moved on (`REVISION_CONFLICT`) and never lets
 dialogue history be rewritten.
 
+Each `GameStateManager` method saves **at most once**, so a crash never leaves half a change. A
+dialogue turn (reaction markers + two messages) is one `record_dialogue_turn` call; its revision
+still rises by one per step. Anything new that must land together goes into the same call.
+
+The detective's notes are part of the stored `GameSession` but not of the game state:
+`save_notes` is the one change that keeps the game revision (notes have their own `notes_revision`).
+
+### Session store
+
+`GameStateRepository` (`state_repository.py`) is the interface: `create`, `get`,
+`save(session, expected_revision)`, `delete`, plus `describe` (for `/health/ready`) and `close`.
+
+| `API_SESSION_STORE` | Class | Behaviour |
+|---|---|---|
+| `memory` (default) | `InMemoryGameStateRepository` | a dict; sessions are lost on restart |
+| `sqlite` | `SqliteGameStateRepository` | one row per session in `API_SESSION_DB_PATH`, keyed by case and game ID; survives restarts and crashes |
+
+The SQLite store checks the revision and writes in one transaction. If its file cannot be opened,
+the backend refuses to start instead of silently using memory; a failure while running answers
+`503 SERVICE_UNAVAILABLE`.
+
+A session is stored as versioned JSON (`session_codec.py`). **Adding a field** to `GameSession` or a
+contract inside it: give it a default and list it in the codec. Records saved earlier then load with
+the default. An unlisted field fails at import, and a record with unknown fields or a newer version
+is refused (`500 SESSION_STATE_INVALID`), so data is never dropped silently. Renaming or removing a
+field needs a new `RECORD_VERSION` and an entry in `UPGRADES`.
+
 ## One dialogue turn
 
 `POST /sessions/{id}/dialogue` → `DialogueService.take_turn` (or `stream_turn` for `/dialogue/stream`):
@@ -113,8 +140,8 @@ dialogue history be rewritten.
 4. **Commit** (under the commit lock): for a real reply, one-time reaction markers are recorded.
    If the state is still at the prepared revision nothing can have changed, so nothing is
    re-checked; if it moved on during generation, the request and reactions are re-validated
-   (`DIALOGUE_TURN_STALE` if the reactions changed). A fallback records no reactions. Then the
-   player and NPC messages are appended.
+   (`DIALOGUE_TURN_STALE` if the reactions changed). A fallback records no reactions. The markers and
+   the player and NPC messages are saved in one write.
 5. **Respond** with the reply and the new `revision`. A turn never unlocks stages or clues.
 
 **Model warm-up** (`API_LLM_WARMUP`, default on): a 1-token background request at startup and
@@ -133,6 +160,8 @@ becomes a generic message for its exception class; an unexpected exception becom
 
 ## Limits of the current design
 
-- One process only: sessions and locks live in memory.
+- One process only: the turn and commit locks live in memory, whichever session store is used.
+- Stored sessions never expire, and one that refers to a clue, suspect or stage since removed from
+  the case data answers `500 SESSION_STATE_INVALID`.
 - No authentication: the session ID is the only credential.
 - `current_suspect_id` is never set.

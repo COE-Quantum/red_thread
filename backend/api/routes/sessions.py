@@ -25,7 +25,7 @@ router = APIRouter(prefix="/sessions", tags=["Sessions"], responses=ERROR_RESPON
     status_code=201,
     response_model=ApiEnvelope[SessionCreated],
     summary="Create a game session",
-    description="Sessions are held in memory and are lost when the backend restarts.",
+    description="Sessions are lost when the backend restarts unless `API_SESSION_STORE=sqlite`.",
 )
 def create_session(
     body: CreateSessionRequest, request_id: RequestId, games: GameSvc, container: Container

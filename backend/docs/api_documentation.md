@@ -44,6 +44,8 @@ Other API functionality can run without the LLM. `GET /health/ready` reports com
 | `API_MAX_BODY_BYTES` | `16384` | Larger request bodies get `413` |
 | `API_CASE_IDS` | all cases in `case_data/` | Restrict which cases load |
 | `API_CASE_DATA_ROOT` | `backend/case_data` | Case data directory |
+| `API_SESSION_STORE` | `memory` | `memory`: sessions are lost on restart. `sqlite`: they are kept in a file, notes included |
+| `API_SESSION_DB_PATH` | `backend/data/sessions.sqlite3` | The SQLite file, created when missing. Use a local disk, not a network share |
 | `API_ENABLE_DOCS` | `true` | Serve `/api/v1/docs` |
 | `API_LOG_LEVEL` | `INFO` | Python log level |
 | `SENTRY_DSN` | *(empty = off)* | Send errors, logs and traces to Sentry (`api/observability.py`). Player questions, prompts, replies and session IDs are never sent |
@@ -73,7 +75,7 @@ Clients may send `X-Request-ID` for request tracing. The value must be 8–128 c
 ## 2. Runtime and security behaviour
  
 - There is no user authentication yet. A session ID is a random bearer capability; treat it as a secret.
-- Sessions are stored in memory and are lost when the backend restarts.
+- Sessions are lost when the backend restarts unless `API_SESSION_STORE=sqlite`.
 - The implementation uses optimistic concurrency for state-changing requests through optional `expected_revision`.
 - Unknown request fields are rejected by strict Pydantic request models.
 - Responses use allow-listed schemas to avoid exposing internal NPC knowledge, prompts and unrevealed evidence.
@@ -87,9 +89,9 @@ Each response carries `request_id` and the `X-Request-ID` header. A client may s
 ### Authentication / session assumptions
 * **There is no user authentication yet.** A `session_id` (random 128-bit value) acts as a
   bearer capability: whoever holds it can read and play that session. Treat it as a secret.
-* Sessions are **in memory**. They are **lost when the backend restarts** and never expire
-  automatically. After a restart the old ID returns `404 SESSION_NOT_FOUND`; the frontend must
-  start a new session.
+* By default sessions are **in memory** and **lost when the backend restarts**: the old ID then
+  returns `404 SESSION_NOT_FOUND` and the frontend must start a new session. With
+  `API_SESSION_STORE=sqlite` they survive a restart. They never expire automatically.
 * Sessions are isolated from each other (separate state, history and progress).
  
 ### Optimistic concurrency
@@ -381,7 +383,7 @@ The backend controls progression. The client cannot directly set a stage. An int
  
 ## 10. Session-scoped Notes API (Sprint 3)
  
-Notes are private to one game session, stored in memory, removed with the session and are not sent to the LLM.
+Notes are private to one game session, stored and removed with the session and are not sent to the LLM.
  
 ### `GET /sessions/{session_id}/notes`
  
@@ -526,7 +528,7 @@ curl $BASE/sessions/$SID/resolution
 | 409 | `REVISION_CONFLICT`, `NOTES_REVISION_CONFLICT`, `DIALOGUE_TURN_IN_PROGRESS`, `DIALOGUE_TURN_STALE`, `INTERVIEW_NOT_READY`, `INTERVIEW_NOT_OPEN`, `SUSPECT_GONE`, `GAME_NOT_ACTIVE` |
 | 422 | `REQUEST_VALIDATION_ERROR` (details list `field: reason`) |
 | 500 | `RESOLUTION_UNAVAILABLE` (the case's `resolution.json` is missing or invalid), `SESSION_STATE_INVALID`, `INTERNAL_ERROR` (no stack traces, paths or internals are ever returned) |
-| 503 | `NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED` |
+| 503 | `NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED`, `SERVICE_UNAVAILABLE` (the session database cannot be used) |
  
 ### Error codes
 `SESSION_NOT_FOUND`, `CASE_NOT_FOUND`, `NPC_NOT_FOUND`, `CLUE_NOT_FOUND`, `RESOURCE_NOT_FOUND`, `ROUTE_NOT_FOUND`,
@@ -535,7 +537,7 @@ curl $BASE/sessions/$SID/resolution
 `SUSPECT_GONE`, `NOT_A_SUSPECT`, `GAME_NOT_ACTIVE`,
 `STATE_CONFLICT`, `INVALID_JSON`, `INVALID_REQUEST`, `REQUEST_VALIDATION_ERROR`, `PAYLOAD_TOO_LARGE`,
 `NOT_READY`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_NOT_CONFIGURED`, `RESOLUTION_UNAVAILABLE`,
-`SESSION_STATE_INVALID`, `INTERNAL_ERROR`.
+`SESSION_STATE_INVALID`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
  
 ## 13. Sprint 3 reply validation configuration
  
@@ -640,8 +642,8 @@ in Section 7, clear partial text on `reset`, and replace it with the final `done
  
 ## 17. Known limitations
  
-- **In-memory sessions:** sessions are lost when the backend restarts and do not expire automatically.
-  Run a single Uvicorn worker; per-session guards are process-local.
+- **Session storage:** sessions and their notes are lost on restart unless `API_SESSION_STORE=sqlite`.
+  Sessions do not expire automatically. Run a single Uvicorn worker; per-session guards are process-local.
 - **No authentication:** the session ID is the only credential and must be treated as a secret.
 - **No idempotency keys:** retrying a POST dialogue request after losing its response may create a
   second turn. Clients should avoid blind retries when the outcome is unknown.

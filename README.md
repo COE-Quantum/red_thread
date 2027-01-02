@@ -32,8 +32,9 @@ Suspect replies come from a **local** LLM served by Ollama. The model never deci
 - **Session notes:** suspect hypotheses, a motive draft and annotations, saved with the session.
 - **Safe API errors:** one response envelope for everything; file paths and hidden IDs never reach the client.
 - **Health and readiness:** `/health` and `/health/ready` report case data, progression, session store and LLM availability.
+- **Durable sessions (optional):** `API_SESSION_STORE=sqlite` keeps games and their notes across a backend restart. The default is in memory.
 
-**Not implemented yet:** durable storage (sessions are in memory), and use of the detective persona in `backend/player_background.json` (planned content).
+**Not implemented yet:** use of the detective persona in `backend/player_background.json` (planned content).
 
 ---
 
@@ -54,7 +55,7 @@ flowchart TB
         GSM --> PM[ProgressionManager + AuthorizationService]
         PM --> Engine[CaseEngine: read-only]
         Engine --> Data[(case_data/case_001/*.json)]
-        GSM --> Repo[(In-memory session store)]
+        GSM --> Repo[(Session store: memory or SQLite)]
     end
 
     subgraph LLM [LLM integration: backend/src/llm]
@@ -97,7 +98,7 @@ backend/
   api/                 FastAPI app: routes, schemas, services, middleware, error mapping
   src/case_engine/     load, validate and query case data (read-only)
   src/progression/     stages, clue/fact authorization, NPC knowledge, evidence reactions
-  src/game_state/      session state transitions and in-memory storage
+  src/game_state/      session state transitions and storage (in memory or SQLite)
   src/llm/             prompt synthesis, local engine client, extraction, reply checks, profiling
   shared/contracts/    shared dataclass contracts and the error hierarchy
   case_data/case_001/  case, suspects, facts, clues, timeline, npc_knowledge, progression,
@@ -212,7 +213,7 @@ The benchmark uses a short 42-token prompt; in-game prompts are much longer. Rep
 ---
 
 ## Known limitations
-- Sessions live in memory: lost on restart, and only one Uvicorn worker is supported.
+- Sessions and notes are lost on restart unless `API_SESSION_STORE=sqlite`. Only one Uvicorn worker is supported.
 - No authentication: the session ID is the only credential.
 
 ---

@@ -21,7 +21,7 @@ _DESCRIPTION = """
 REST API for **Red Thread - AI Detective Game**.
 
 Every response uses one envelope: `request_id`, `success`, `data`, `error`, `schema_version`.
-Sessions live in memory and are lost when the backend restarts. See `backend/docs/api_documentation.md`.
+Sessions are lost when the backend restarts unless `API_SESSION_STORE=sqlite`. See `backend/docs/api_documentation.md`.
 """
 
 

@@ -6,7 +6,7 @@ Each session has ONE notes document, made of three parts:
     motive_draft        the player's draft of the motive
     annotations         free comments, optionally attached to a clue the player has discovered
 
-The document is kept in memory, like game sessions, so it is lost when the backend restarts.
+The document is part of the stored ``GameSession``: it is kept, lost and deleted together with it.
 It never touches ``GameState``, and saving it never changes the game revision.
 
 Two separate revisions protect a save. Both are optional, and both answer 409 when they are stale:
@@ -20,7 +20,10 @@ Two separate revisions protect a save. Both are optional, and both answer 409 wh
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import datetime, timezone
+
+from shared.contracts.notes import Annotation, SessionNotes, SuspectHypothesis
 
 from ..errors import ApiError, revision_conflict
 from .guards import SessionGuards
@@ -31,24 +34,24 @@ class NoteService:
     def __init__(self, registry: RuntimeRegistry, guards: SessionGuards) -> None:
         self._registry = registry  # used to look up game sessions
         self._guards = guards  # the same lock the game uses, so a check and its save cannot be split up
-        self._notebooks: dict[str, dict] = {}  # session_id -> saved notes document
 
     @staticmethod
-    def _present(session_id: str, revision: int, saved: dict | None) -> dict:
+    def _present(session_id: str, revision: int, notes: SessionNotes) -> dict:
         """Build the response. A session with no saved notes gets an empty notebook."""
-        saved = saved or {
-            "notes_revision": 0,
-            "updated_at": None,
-            "suspect_hypotheses": [],
-            "motive_draft": "",
-            "annotations": [],
+        return {
+            "session_id": session_id,
+            "revision": revision,
+            "notes_revision": notes.notes_revision,
+            "updated_at": notes.updated_at.isoformat() if notes.updated_at else None,
+            "suspect_hypotheses": [asdict(item) for item in notes.suspect_hypotheses],
+            "motive_draft": notes.motive_draft,
+            "annotations": [asdict(item) for item in notes.annotations],
         }
-        return {"session_id": session_id, "revision": revision, **saved}
 
     def get_notes(self, session_id: str) -> dict:
         with self._guards.commit():
-            _, state = self._registry.find_session(session_id)  # 404 SESSION_NOT_FOUND
-            return self._present(session_id, state.revision, self._notebooks.get(session_id))
+            runtime, state = self._registry.find_session(session_id)  # 404 SESSION_NOT_FOUND
+            return self._present(session_id, state.revision, runtime.manager.get_notes(session_id))
 
     def save_notes(
         self,
@@ -62,8 +65,7 @@ class NoteService:
         """Replace the whole notes document of the session."""
         with self._guards.commit():  # check and save happen together: nobody can slip in between
             runtime, state = self._registry.find_session(session_id)
-            saved = self._notebooks.get(session_id)
-            notes_revision = saved["notes_revision"] if saved else 0
+            notes_revision = runtime.manager.get_notes(session_id).notes_revision
 
             # 1. Is the client looking at an old version of the game, or of the notes?
             if expected_revision is not None and expected_revision != state.revision:
@@ -88,20 +90,12 @@ class NoteService:
                     raise ApiError(403, "CLUE_NOT_DISCOVERED", "Only clues you have discovered can be annotated")
 
             # 3. Save.
-            saved = {
-                "notes_revision": notes_revision + 1,
-                "updated_at": datetime.now(timezone.utc).isoformat(),
-                "suspect_hypotheses": suspect_hypotheses,
-                "motive_draft": motive_draft,
-                "annotations": annotations,
-            }
-            self._notebooks[session_id] = saved
+            saved = SessionNotes(
+                notes_revision=notes_revision + 1,
+                updated_at=datetime.now(timezone.utc),
+                suspect_hypotheses=tuple(SuspectHypothesis(**item) for item in suspect_hypotheses),
+                motive_draft=motive_draft,
+                annotations=tuple(Annotation(**item) for item in annotations),
+            )
+            runtime.manager.save_notes(session_id, saved)
             return self._present(session_id, state.revision, saved)
-
-    def has_notes(self, session_id: str) -> bool:
-        """True if this session still has a saved notebook in memory (used to check clean-up)."""
-        return session_id in self._notebooks
-
-    def forget(self, session_id: str) -> None:
-        """Throw away a session's notes. Called when the game session itself is deleted."""
-        self._notebooks.pop(session_id, None)

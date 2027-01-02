@@ -2,9 +2,10 @@
 
 * ``turn(session_id)`` - only one NPC dialogue turn may be in flight per session; a second
   one gets 409 instead of racing the first and producing an out-of-order history.
-* ``commit()``         - one short lock around multi-step writes (e.g. a dialogue turn's
-  reaction markers + two history lines) so they land together. Writes are in-memory and
-  fast, and the LLM call happens outside it, so a single lock for all sessions is enough.
+* ``commit()``         - one short lock around "read the session, decide, save", so no other
+  request changes it in between. It does NOT make several saves crash-safe: whatever belongs
+  together must go into one ``GameStateManager`` call, which saves once. Saves take
+  milliseconds and the LLM call happens outside, so one lock for all sessions is enough.
 """
 
 from __future__ import annotations
