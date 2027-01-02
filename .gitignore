@@ -15,3 +15,21 @@ docs/story_progression_guide.md
 
 # Benchmark output
 latency_report.json
+
+# Godot 4
+.godot/
+*.tmp
+export_presets.cfg
+
+# C# / .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Local backups
+2nd office_backup/
+
+# Local test scripts
+2nd office/tests/

@@ -1,0 +1,30 @@
+{
+  "case_id": "case_001",
+  "title": "The Silent Witness",
+  "description": "Dr. Rishabh Malhotra, a clinical psychologist, is found dead in his 17th-floor apartment at Blackwood Residency. He sits upright in his study facing an empty chair, a half-finished chess game between them, and a numbered card in a handwriting Detective Aarav Mehra knows all too well. At seven in the morning a challenge reaches Aarav's phone. Rishabh is only the invitation. Now it begins: three people, three days, three mistakes. Aarav has 72 hours to find out who sat in that chair, and why a man he barely knew held a secret about the night Aarav's family was destroyed.",
+  "victim_id": "victim_001",
+  "suspect_ids": ["suspect_001", "suspect_002", "suspect_003", "suspect_004", "suspect_005", "suspect_006", "suspect_007"],
+  "fact_ids": [
+    "fact_001", "fact_002", "fact_003", "fact_004", "fact_005", "fact_006", "fact_007", "fact_008", "fact_009", "fact_010",
+    "fact_011", "fact_012", "fact_013", "fact_014", "fact_015", "fact_016", "fact_017", "fact_018", "fact_019", "fact_020",
+    "fact_021", "fact_022", "fact_023", "fact_024", "fact_025", "fact_026", "fact_027", "fact_028", "fact_029", "fact_030",
+    "fact_031", "fact_032", "fact_033", "fact_034", "fact_035", "fact_036", "fact_037", "fact_038", "fact_039", "fact_040",
+    "fact_041", "fact_042", "fact_043", "fact_044", "fact_045", "fact_046", "fact_047", "fact_048", "fact_049", "fact_050",
+    "fact_051"
+  ],
+  "clue_ids": [
+    "clue_001", "clue_002", "clue_003", "clue_004", "clue_005", "clue_006", "clue_007", "clue_008", "clue_009", "clue_010",
+    "clue_011", "clue_012", "clue_013", "clue_014", "clue_015", "clue_016", "clue_017", "clue_018", "clue_019", "clue_020",
+    "clue_021", "clue_022", "clue_023", "clue_024", "clue_025", "clue_026", "clue_027", "clue_028", "clue_029", "clue_030",
+    "clue_031", "clue_032", "clue_033", "clue_034", "clue_035", "clue_036", "clue_037", "clue_038", "clue_039", "clue_040",
+    "clue_041", "clue_042", "clue_043", "clue_044", "clue_045", "clue_046", "clue_047", "clue_048", "clue_049", "clue_050",
+    "clue_051", "clue_052", "clue_053"
+  ],
+  "timeline_event_ids": [
+    "event_001", "event_002", "event_003", "event_004", "event_005", "event_006", "event_007", "event_008", "event_009", "event_010",
+    "event_011", "event_012", "event_013", "event_014", "event_015", "event_016", "event_017", "event_018", "event_019", "event_020",
+    "event_021", "event_022", "event_023", "event_024", "event_025", "event_026", "event_027", "event_028", "event_029", "event_030",
+    "event_031", "event_032", "event_033", "event_034"
+  ],
+  "schema_version": "1.0"
+}

@@ -1,0 +1,111 @@
+[gd_scene format=3 uid="uid://3qbas5nwftax"]
+
+[ext_resource type="Script" uid="uid://bteil7klvhjtb" path="res://scenes/ui/LeadsObjectiveOverview.cs" id="1_8fdfc"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_045s1"]
+bg_color = Color(0.14117648, 0.23137255, 0.36862746, 1)
+corner_detail = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ggnm8"]
+bg_color = Color(0.23137255, 0.50980395, 0.9647059, 1)
+corner_detail = 5
+
+[node name="LeadsObjectiveOverview" type="Control" unique_id=1252580424]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_8fdfc")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1467724860]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05490196, 0.09019608, 0.15686275, 1)
+
+[node name="CaseProgress" type="ProgressBar" parent="." unique_id=1959954493]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 40.0
+offset_right = 693.0
+offset_bottom = 67.0
+theme_override_styles/background = SubResource("StyleBoxFlat_045s1")
+theme_override_styles/fill = SubResource("StyleBoxFlat_ggnm8")
+value = 59.0
+
+[node name="LeadsScroll" type="ScrollContainer" parent="." unique_id=385534069]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 105.0
+offset_right = 405.0
+offset_bottom = 500.0
+
+[node name="LeadsList" type="VBoxContainer" parent="LeadsScroll" unique_id=1168827804]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DetailsPanel" type="Panel" parent="." unique_id=371976694]
+layout_mode = 0
+offset_left = 420.0
+offset_top = 105.0
+offset_right = 693.0
+offset_bottom = 500.0
+
+[node name="LeadTitle" type="Label" parent="DetailsPanel" unique_id=684629121]
+custom_minimum_size = Vector2(249, 60)
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 261.0
+offset_bottom = 72.0
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="LeadInfo" type="RichTextLabel" parent="DetailsPanel" unique_id=1851635734]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 80.0
+offset_right = 261.0
+offset_bottom = 325.0
+theme_override_font_sizes/normal_font_size = 13
+bbcode_enabled = true
+
+[node name="CompleteButton" type="Button" parent="DetailsPanel" unique_id=2130284655]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 340.0
+offset_right = 261.0
+offset_bottom = 380.0
+theme_override_font_sizes/font_size = 14
+text = "Mark Objective Completed
+"
+
+[node name="PriorityFilters" type="HBoxContainer" parent="." unique_id=1136634637]
+layout_mode = 0
+offset_left = 420.0
+offset_top = 70.0
+offset_right = 693.0
+offset_bottom = 100.0
+
+[node name="AllButton" type="Button" parent="PriorityFilters" unique_id=1870207346]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "All
+"
+
+[node name="HighButton" type="Button" parent="PriorityFilters" unique_id=482367177]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "High
+"
+
+[node name="MediumButton" type="Button" parent="PriorityFilters" unique_id=580775092]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Medium
+"

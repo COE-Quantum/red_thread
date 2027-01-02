@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/CibWorkstation.cs" id="1_cibws"]
+
+[node name="WorkstationLayer" type="CanvasLayer"]
+layer = 30
+visible = false
+script = ExtResource("1_cibws")

@@ -1,0 +1,18 @@
+[gd_resource type="SpriteFrames" load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/door_swing/door_obs_00.png" id="d_00"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/door_swing/door_obs_01.png" id="d_01"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/door_swing/door_obs_02.png" id="d_02"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/door_swing/door_obs_03.png" id="d_03"]
+[ext_resource type="Texture2D" path="res://assets/rooms/observation/sprites/door_swing/door_obs_04.png" id="d_04"]
+
+[resource]
+animations = [{
+"frames": [{"duration": 1.0, "texture": ExtResource("d_00")}], "loop": false, "name": &"closed", "speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("d_00")}, {"duration": 1.0, "texture": ExtResource("d_01")}, {"duration": 1.0, "texture": ExtResource("d_02")}, {"duration": 1.0, "texture": ExtResource("d_03")}, {"duration": 1.0, "texture": ExtResource("d_04")}], "loop": false, "name": &"opening", "speed": 13.5
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("d_04")}], "loop": false, "name": &"open", "speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("d_04")}, {"duration": 1.0, "texture": ExtResource("d_03")}, {"duration": 1.0, "texture": ExtResource("d_02")}, {"duration": 1.0, "texture": ExtResource("d_01")}, {"duration": 1.0, "texture": ExtResource("d_00")}], "loop": false, "name": &"closing", "speed": 13.5
+}]
